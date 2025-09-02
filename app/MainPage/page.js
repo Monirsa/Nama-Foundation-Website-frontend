@@ -9,8 +9,10 @@ import Stats from "./Stats";
 import TestimonialSlider from "./TestimonialSlider";
 import { Video } from "./Video";
 import * as contentful from "contentful";
+import MapChart from "./MapChart";
 
 
+import * as echarts from 'echarts';
 
 export  function Collect() {
   
@@ -22,6 +24,7 @@ export  function Collect() {
       <Video />
       <Stats />
       <TestimonialSlider />
+<MapChart/>      
       <Blogs />
       {/* <Footer /> */}
     </main>

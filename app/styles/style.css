@@ -6779,3 +6779,44 @@ button.swiper-pagination-bullet {
 
 /* Make sure the grid aligns the tops of both columns */
 .row.ul-bs-row { align-items: flex-start; }
+
+
+
+.map{
+  background-color: white;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+  margin-top: 20px;
+}
+/* Responsive wrapper defines the height using aspect-ratio. */
+.world-map-container {
+  width: 100%;
+  /* 16:9 by default; the height is derived from the width. */
+  aspect-ratio: 16 / 9;
+  /* Constrain extremes */
+  min-height: 260px;
+  max-height: 100vh;
+ justify-content: center;
+  align-items: center;
+  position: relative;          /* for the inner absolute canvas */
+  background: #fff;
+  overflow: hidden;
+  border-radius: 12px;         /* optional */
+}
+
+/* The ECharts element fills the wrapper completely */
+#world-map-canvas {
+  position: absolute;
+  inset: 0;                    /* top:0; right:0; bottom:0; left:0 */
+}
+
+/* Tweak the aspect ratio on narrow screens (taller map) */
+@media (max-width: 640px) {
+  #world-map-container {
+    aspect-ratio: 3 / 4;       /* taller box on phones */
+    max-height: 30vh;
+  }
+}
