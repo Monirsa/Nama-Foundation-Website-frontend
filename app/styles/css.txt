@@ -1,0 +1,328 @@
+.ul-testimonial {
+  background-color: var(--ul-gray3);
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+.ul-testimonial-container {
+  max-width: clamp(1652px, 98.37vw, 1872px);
+  margin: auto;
+}
+@media screen and (max-width: 1599px) {
+  .ul-testimonial-container {
+    padding: 0 15px;
+  }
+}
+.ul-testimonial .ul-section-heading {
+  max-width: 35%;
+  margin-inline: auto;
+}
+@media screen and (max-width: 991px) {
+  .ul-testimonial .ul-section-heading {
+    max-width: 45%;
+  }
+}
+@media screen and (max-width: 767px) {
+  .ul-testimonial .ul-section-heading {
+    max-width: 65%;
+  }
+}
+@media screen and (max-width: 575px) {
+  .ul-testimonial .ul-section-heading {
+    max-width: 100%;
+  }
+}
+/* .ul-testimonial-slider {
+  --shadow-space: 35px;
+  padding: var(--shadow-space);
+  margin: calc(0px - var(--shadow-space));
+} */
+.ul-testimonial-slider-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  z-index: 10;
+  padding: 10px 0;
+}
+/* costums */
+/* .ul-testimonial-slider-pagination.swiper-pagination-bullets.swiper-pagination-horizontal {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  position: absolute;
+  bottom: 20px;
+  left: 0;
+  z-index: 10;
+} */
+/* 
+.ul-testimonial-slider-pagination .swiper-pagination-bullet {
+  margin: 0 5px !important;
+  width: 12px;
+  height: 12px;
+  background: #ccc;
+  opacity: 1;
+  transition: all 0.3s ease;
+}
+
+.ul-testimonial-slider-pagination .swiper-pagination-bullet-active {
+  background: #007aff;
+  transform: scale(1.2);
+} */
+/* coztums */
+/* Add this to your CSS file */
+.ul-testimonial-slider-pagination.swiper-pagination-bullets.swiper-pagination-horizontal {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  position: absolute !important;
+  bottom: 20px !important;
+  left: 0 !important;
+  z-index: 10 !important;
+  padding: 10px 0 !important;
+}
+
+.ul-testimonial-slider-pagination .swiper-pagination-bullet {
+  width: 12px !important;
+  height: 12px !important;
+  aspect-ratio: 1/1 !important;
+  background-color: var(--white) !important;
+  border-radius: 50% !important;
+  opacity: 1 !important;
+  transition: all 0.3s ease !important;
+  margin: 0 5px !important;
+  cursor: pointer !important;
+}
+
+.ul-testimonial-slider-pagination .swiper-pagination-bullet-active {
+  background-color: var(--ul-primary) !important;
+  width: clamp(25px, 1.58vw, 30px) !important;
+  border-radius: 999px !important;
+  padding: 0 !important;
+}
+
+/* If you want to ensure the orange color, add this: */
+/* .ul-testimonial-slider-pagination .swiper-pagination-bullet-active {
+  background-color: #ffa31a !important; /* Orange color */
+/* } */ 
+
+/* Make sure Swiper container has relative positioning */
+.ul-testimonial-slider {
+  position: relative !important;
+}
+/* .ul-testimonial-slider-pagination .swiper-pagination-bullet {
+  width: 12px;
+  height: 12px;
+  aspect-ratio: 1/1;
+  background-color: var(--white);
+  border-radius: 50%;
+  opacity: 1;
+  transition: 0.3s;
+  margin: 0 !important;
+  border-radius: 999px;
+} */
+/* .ul-testimonial-slider-pagination .swiper-pagination-bullet-active {
+  background-color: var(--ul-primary);
+  padding: 0;
+  width: clamp(25px, 1.58vw, 30px);
+} */
+
+.ul-reviews {
+  padding: clamp(40px, 4.2vw, 80px) 15px;
+}
+.ul-reviews-heading-descr {
+  margin-bottom: 0;
+  font-weight: 400;
+  font-size: clamp(15px, 0.95vw, 18px);
+  letter-spacing: -0.03em;
+  color: #4f536c;
+  margin-top: clamp(8px, 0.63vw, 12px);
+}
+
+.ul-review {
+  background-color: var(--white);
+  border-radius: 12px;
+  box-shadow: 0px 4px 40px rgba(0, 0, 0, 0.06);
+  padding: clamp(30px, 2.63vw, 50px) clamp(15px, 1.84vw, 35px);
+  margin: 10px;
+}
+.ul-review-rating {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 0.37vw, 7px);
+  font-size: var(--ul-primary);
+  color: #ffa31a;
+  margin-bottom: clamp(10px, 1.05vw, 20px);
+}
+.ul-review-descr {
+  font-weight: 400;
+  font-size: clamp(15px, 0.95vw, 18px);
+  line-height: 167%;
+  color: var(--ul-p);
+  margin-bottom: clamp(16px, 1.63vw, 31px);
+}
+.ul-review-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ul-review-reviewer {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 0.79vw, 15px);
+}
+.ul-review-reviewer .reviewer-image img {
+  width: clamp(45px, 3.15vw, 60px);
+  aspect-ratio: 1/1;
+  -o-object-fit: cover;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.ul-review-reviewer .reviewer-name {
+  font-weight: 700;
+  font-size: clamp(17px, 1.05vw, 20px);
+  color: var(--ul-black);
+  margin-bottom: clamp(1px, 0.21vw, 4px);
+  padding-top: 3px;
+}
+.ul-review-reviewer .reviewer-role {
+  display: block;
+  font-size: clamp(13px, 0.84vw, 16px);
+  color: var(--ul-p);
+}
+.ul-review-icon {
+  font-size: clamp(30px, 2.36vw, 45px);
+  color: var(--ul-primary);
+  display: inline-flex;
+  line-height: 1;
+}
+
+.ul-testimonial-2-overview {
+  background-color: #f5f0e2;
+  text-align: center;
+  padding: clamp(25px, 2.36vw, 45px) clamp(18px, 1.89vw, 36px);
+  border-radius: clamp(15px, 1.58vw, 30px);
+}
+.ul-testimonial-2-overview .rating {
+  display: block;
+  font-size: clamp(55px, 4.2vw, 80px);
+  font-weight: 700;
+  font-family: var(--font-quicksand);
+  line-height: 0.7;
+  margin-bottom: clamp(15px, 1.58vw, 30px);
+}
+.ul-testimonial-2-overview-stars {
+  font-size: clamp(20px, 1.31vw, 25px);
+  color: #ffa31a;
+  margin-bottom: clamp(1px, 0.21vw, 4px);
+}
+.ul-testimonial-2-overview-title {
+  color: var(--ul-p);
+  display: block;
+  margin-bottom: clamp(15px, 1.16vw, 22px);
+}
+.ul-testimonial-2-overview-descr {
+  color: var(--ul-p);
+  margin-bottom: clamp(20px, 2.1vw, 40px);
+}
+.ul-testimonial-2-overview-reviewers img {
+  width: clamp(60px, 3.68vw, 70px);
+  aspect-ratio: 1/1;
+  -o-object-fit: cover;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-left: calc(0% - clamp(18px, 1.31vw, 25px));
+}
+.ul-testimonial-2-overview-reviewers img:first-child {
+  margin-left: 0;
+}
+.ul-testimonial-2-slider {
+  margin-left: clamp(16px, 2.94vw, 56px);
+}
+@media screen and (max-width: 1399px) {
+  .ul-testimonial-2-slider {
+    margin-left: 15px;
+  }
+}
+@media screen and (max-width: 991px) {
+  .ul-testimonial-2-slider {
+    margin-left: 0;
+  }
+}
+.ul-testimonial-2-slider-nav {
+  display: flex;
+  gap: clamp(14px, 1.26vw, 24px);
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  z-index: 1;
+  background-color: var(--white);
+}
+@media screen and (max-width: 479px) {
+  .ul-testimonial-2-slider-nav {
+    display: none;
+  }
+}
+.ul-testimonial-2-slider-nav button {
+  width: clamp(40px, 2.63vw, 50px);
+  aspect-ratio: 1/1;
+  border: 1px solid var(--ul-black);
+  border-radius: 50%;
+  color: var(--ul-black);
+  transition: 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ul-testimonial-2-slider-nav button:hover {
+  background-color: var(--ul-primary);
+  border-color: var(--ul-primary);
+  color: var(--white);
+}
+
+.ul-review-2 {
+  box-shadow: none;
+  padding: 0;
+}
+.ul-review-2 .icon {
+  font-size: clamp(57px, 4.31vw, 82px);
+  color: var(--ul-primary);
+  display: flex;
+  margin-bottom: clamp(2px, 0.26vw, 5px);
+}
+.ul-review-2 .icon i {
+  transform: scaleX(-1) scaleY(-1);
+}
+.ul-review-2 .ul-review-descr {
+  font-size: clamp(17px, 1.05vw, 20px);
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ul-p);
+  margin-bottom: clamp(22px, 1.94vw, 37px);
+}
+.ul-review-2 .ul-review-descr::before {
+  content: open-quote;
+}
+.ul-review-2 .ul-review-descr::after {
+  content: close-quote;
+}
+.ul-review-2 .ul-review-reviewer {
+  gap: clamp(12px, 1.05vw, 20px);
+}
+.ul-review-2 .ul-review-reviewer .reviewer-image img {
+  width: clamp(50px, 3.68vw, 70px);
+}
+.ul-review-2 .ul-review-reviewer .reviewer-name {
+  font-family: var(--font-quicksand);
+  font-weight: 700;
+  font-size: clamp(22px, 1.68vw, 32px);
+  padding-top: 0;
+  margin-bottom: clamp(9px, 0.63vw, 12px);
+}
