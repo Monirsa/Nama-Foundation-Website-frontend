@@ -3,6 +3,7 @@ import Header from "../header/Header";
 import { About } from "./About";
 import { AboutPage } from "./AboutPage";
 import Gallary from "./Gallary";
+import Strategies from "./Strategies";
 import { VisionAndMission } from "./VisionAndMission";
 
 export default function Collect() {
@@ -11,7 +12,8 @@ export default function Collect() {
       <AboutPage />
       <About />
       <VisionAndMission />
-      <Gallary/>
+      <Strategies />
+      <Gallary />
     </main>
   );
 }

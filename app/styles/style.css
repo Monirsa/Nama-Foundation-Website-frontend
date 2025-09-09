@@ -73,7 +73,11 @@ CSS INDEX
 html {
   overflow-x: hidden;
 }
-html, body { max-width: 100%; overflow-x: hidden; }
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
 
 body {
   font-family: var(--font-primary);
@@ -97,7 +101,6 @@ a {
   display: inline-block;
   color: var(--black);
   text-decoration: none !important;
-
 }
 a:hover {
   color: var(--ul-primary) !important;
@@ -177,10 +180,11 @@ button {
 
 .ul-container {
   --container-space-x: 30px;
-  max-width: calc(clamp(1200px, 74.09vw, 1410px) + var(--container-space-x));
+  max-width: calc(clamp(1300px, 74.09vw, 1410px) + var(--container-space-x));
   padding-left: calc(var(--container-space-x) / 2);
   padding-right: calc(var(--container-space-x) / 2);
   margin: auto;
+  /* width:100%; */
 }
 
 .ul-inner-container {
@@ -464,7 +468,6 @@ button {
   background-color: var(--ul-primary);
   display: inline-block;
   margin-right: clamp(5px, 0.42vw, 8px);
-  
 }
 .ul-section-sub-title--2 i:last-child {
   display: none;
@@ -594,6 +597,104 @@ button {
   justify-content: center;
   align-items: center;
   gap: clamp(9px, 0.63vw, 12px);
+}
+
+/* 
+.ul-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ul-card-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ul-black);
+}
+
+.ul-card-accordion .icon i {
+  transition: transform 0.3s ease;
+  font-size: 18px;
+  color: var(--ul-black);
+}
+
+.ul-card-accordion.open .icon i {
+  transform: rotate(90deg);
+  color: var(--ul-primary);
+}
+
+.ul-card-accordion.open h3 {
+  color: var(--ul-primary);
+} */
+
+/* .ul-card-body {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ul-gray);
+} */
+
+.ul-card-accordion {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin-bottom: 15px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 15px 20px;
+  overflow: hidden;
+}
+
+.ul-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ul-card-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--ul-black);
+}
+
+.ul-card-accordion .icon i {
+  transition: transform 0.3s ease, color 0.3s ease;
+  font-size: 18px;
+  color: var(--ul-black);
+  -webkit-transition: transform 0.3s ease, color 0.3s ease;
+  -moz-transition: transform 0.3s ease, color 0.3s ease;
+  -ms-transition: transform 0.3s ease, color 0.3s ease;
+  -o-transition: transform 0.3s ease, color 0.3s ease;
+}
+
+.ul-card-accordion.open .icon i {
+  transform: rotate(90deg);
+  color: var(--ul-primary);
+}
+
+.ul-card-accordion.open h3 {
+  color: var(--ul-primary);
+}
+
+/* Body transition */
+.ul-card-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, padding-top 0.4s ease;
+}
+
+.ul-card-accordion.open .ul-card-body {
+  max-height: 300px; /* large enough to fit content */
+  padding-top: 10px;
+}
+
+.ul-card-body p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ul-gray);
+  margin: 0;
 }
 
 .ul-single-accordion-item {
@@ -3149,12 +3250,12 @@ button {
   mix-blend-mode: multiply;
   opacity: 40%;
 }
-
+/* 
 .ul-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 15px;
-}
+} */
 
 .ul-stats-row {
   display: flex;
@@ -3500,7 +3601,6 @@ button {
 .ul-team-row {
   --bs-gutter-x: clamp(20px, 3.15vw, 60px);
   --bs-gutter-y: clamp(20px, 3.15vw, 60px);
-  
 }
 .ul-team-row .col:nth-child(odd) .ul-team-member,
 .ul-inner-team .ul-team-row .col:nth-child(even) .ul-team-member {
@@ -3549,7 +3649,7 @@ button {
   width: 100%;
   height: auto;
   aspect-ratio: auto !important; /* cancels 308/320 */
-  object-fit: contain;           /* show whole image, no stretch */
+  object-fit: contain; /* show whole image, no stretch */
   display: block;
 }
 
@@ -4036,7 +4136,7 @@ button.swiper-pagination-bullet {
   box-shadow: 0px 4px 40px rgba(0, 0, 0, 0.08);
 }
 .ul-blog-img {
-    margin-top: 20px;
+  margin-top: 20px;
 
   position: relative;
   border-radius: 16px 16px 0 0;
@@ -4074,14 +4174,14 @@ button.swiper-pagination-bullet {
 .ul-blog-txt {
   box-shadow: 0px 4px 40px transparent;
   transition: 0.4s ease;
-  border-radius: 0 0 16px 16px ;
+  border-radius: 0 0 16px 16px;
   border-color: rgb(31, 31, 31);
   padding: clamp(15px, 1.58vw, 30px);
   padding-top: 0;
-  -webkit-border-radius: 0 0 16px 16px ;
-  -moz-border-radius: 0 0 16px 16px ;
-  -ms-border-radius: 0 0 16px 16px ;
-  -o-border-radius: 0 0 16px 16px ;
+  -webkit-border-radius: 0 0 16px 16px;
+  -moz-border-radius: 0 0 16px 16px;
+  -ms-border-radius: 0 0 16px 16px;
+  -o-border-radius: 0 0 16px 16px;
 }
 .ul-blog-infos {
   display: flex;
@@ -4938,8 +5038,8 @@ button.swiper-pagination-bullet {
   width: 100%;
   overflow: hidden;
   border-radius: clamp(10px, 0.8vw, 14px);
-  background: #1e2731;             /* blends with your footer theme */
-  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  background: #1e2731; /* blends with your footer theme */
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   margin-top: clamp(8px, 1vw, 14px);
 }
 
@@ -4963,13 +5063,19 @@ button.swiper-pagination-bullet {
 
 /* Use native aspect-ratio when supported */
 @supports (aspect-ratio: 4 / 3) {
-  .ul-footer-map { aspect-ratio: 4 / 3; }
-  .ul-footer-map::before { display: none; }
+  .ul-footer-map {
+    aspect-ratio: 4 / 3;
+  }
+  .ul-footer-map::before {
+    display: none;
+  }
 }
 
 /* Slightly taller map on large screens */
 @media (min-width: 1200px) {
-  .ul-footer-map { aspect-ratio: 5 / 4; }
+  .ul-footer-map {
+    aspect-ratio: 5 / 4;
+  }
 }
 
 /* optional link style */
@@ -4977,10 +5083,12 @@ button.swiper-pagination-bullet {
   display: inline-block;
   margin-top: 8px;
   font-size: 14px;
-  opacity: .85;
-  color : white ;
+  opacity: 0.85;
+  color: white;
 }
-.ul-footer-map-link:hover { opacity: 1; }
+.ul-footer-map-link:hover {
+  opacity: 1;
+}
 
 .ul-footer-widget-title::after {
   left: 24px;
@@ -6178,6 +6286,13 @@ button.swiper-pagination-bullet {
   background-color: var(--ul-gray3);
   border-color: var(--ul-gray3);
 }
+.ul-project-details-img-slider img {
+  width: 100%;          /* fill container width */
+  height: auto;         /* keep aspect ratio */
+  display: block;
+  object-fit: cover;    /* cover the area neatly */
+  border-radius: clamp(15px, 1.58vw, 30px); /* match container radius */
+}
 
 .ul-project-details-img-slider {
   border-radius: clamp(15px, 1.58vw, 30px);
@@ -6415,7 +6530,67 @@ button.swiper-pagination-bullet {
   color: var(--ul-black);
 }
 
+.ul-contact-infos {
+  padding: 40px 0;
+}
+
 .ul-contact-info {
+  background: #f5f5f5; /* light background for card */
+  border-radius: 12px;
+  padding: 30px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.3s ease;
+  height: 100%;
+}
+
+.ul-contact-info .icon {
+  background-color: var(--ul-primary);
+  color: #fff;
+  font-size: 28px;
+  border-radius: 50%;
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 15px;
+}
+
+.ul-contact-info .txt .title {
+  display: block;
+  font-size: 15px;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.ul-contact-info .txt a,
+.ul-contact-info .txt .descr {
+  font-size: 18px;
+  font-weight: 600;
+  color: #000;
+  text-decoration: none;
+}
+
+.ul-contact-info:hover {
+  background: #f3ecd7;
+  transform: translateY(-5px);
+  /*box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+  */
+  color: var(--ul-primary);
+}
+
+/* Responsive grid (Bootstrap already helps, but extra fix) */
+@media (max-width: 768px) {
+  .ul-contact-info {
+    margin-bottom: 20px;
+  }
+}
+
+/* . */
+/* .ul-contact-info {
   background-color: var(--ul-gray3);
   border-radius: 20px;
   padding: clamp(20px, 2.1vw, 40px) clamp(15px, 1.84vw, 35px);
@@ -6444,15 +6619,9 @@ button.swiper-pagination-bullet {
   font-weight: 700;
   font-size: clamp(18px, 1.26vw, 24px);
 }
-.ul-contact-info a:hover {
-  color: var(--ul-primary);
-}
-.ul-contact-map iframe {
-  width: 100%;
-  aspect-ratio: 1920/800;
-  vertical-align: top;
-}
 
+
+} */
 .ul-inner-contact-container {
   max-width: clamp(587px, 48.87vw, 930px);
   margin: auto;
@@ -6461,6 +6630,13 @@ button.swiper-pagination-bullet {
   .ul-inner-contact-container {
     margin: 0 15px;
   }
+}
+
+
+.ul-contact-map iframe {
+  width: 100%;
+  aspect-ratio: 1920/800;
+  vertical-align: top;
 }
 
 .ul-404-container {
@@ -6696,12 +6872,10 @@ button.swiper-pagination-bullet {
   color: var(--white);
 } /*# sourceMappingURL=style.css.map */
 
-
-
 /* CEO MESSAGE */
 /* CEO Message (matches Charitics theme) */
-.ul-ceo-quote p { 
-  margin-bottom: clamp(10px, .8vw, 16px);
+.ul-ceo-quote p {
+  margin-bottom: clamp(10px, 0.8vw, 16px);
   color: var(--ul-p);
   text-align: justify;
   padding: 0px 10px 0px 10px;
@@ -6724,7 +6898,7 @@ button.swiper-pagination-bullet {
 }
 .ul-ceo-sign__role {
   color: var(--ul-gray);
-  font-size: clamp(13px, .84vw, 16px);
+  font-size: clamp(13px, 0.84vw, 16px);
 }
 /* Responsive, constrained image container */
 .ceo-photo {
@@ -6732,7 +6906,7 @@ button.swiper-pagination-bullet {
   border-radius: clamp(12px, 1vw, 20px);
   overflow: hidden;
   background: var(--ul-gray3);
-  box-shadow: 0 12px 34px rgba(0,0,0,.08);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.08);
 }
 
 /* Keep the photo tidy and consistent */
@@ -6740,14 +6914,14 @@ button.swiper-pagination-bullet {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 4 / 5;        /* consistent portrait ratio */
-  object-fit: cover;           /* crop gracefully if needed */
+  aspect-ratio: 4 / 5; /* consistent portrait ratio */
+  object-fit: cover; /* crop gracefully if needed */
 }
 
 /* Prevent the second block from getting too wide on desktop */
 .ceo-photo--lg {
-  max-width: clamp(280px, 36vw, 460px);  /* <= key line */
-  margin-inline: auto;                   /* center on small screens */
+  max-width: clamp(280px, 36vw, 460px); /* <= key line */
+  margin-inline: auto; /* center on small screens */
 }
 
 /* Name card anchored to the image */
@@ -6756,10 +6930,10 @@ button.swiper-pagination-bullet {
   left: clamp(12px, 1.6vw, 24px);
   bottom: clamp(12px, 1.6vw, 24px);
   width: calc(100% - clamp(24px, 3.2vw, 48px));
-  padding: clamp(10px, .9vw, 16px) clamp(12px, 1.2vw, 20px);
+  padding: clamp(10px, 0.9vw, 16px) clamp(12px, 1.2vw, 20px);
   border-radius: clamp(12px, 1vw, 18px);
   background: #fff;
-  box-shadow: 0 10px 30px rgba(0,0,0,.12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
 
 .ceo-sign-name {
@@ -6774,15 +6948,17 @@ button.swiper-pagination-bullet {
 .ceo-sign-role {
   display: block;
   color: var(--ul-p);
-  font-size: clamp(12px, .9vw, 16px);
+  font-size: clamp(12px, 0.9vw, 16px);
 }
 
 /* Make sure the grid aligns the tops of both columns */
-.row.ul-bs-row { align-items: flex-start; }
-
-
-
-.map{
+.row.ul-bs-row {
+  align-items: flex-start;
+}
+.ul-contact-form .ul-bs-row {
+  row-gap: 20px;        /* space between rows */
+}
+.map {
   background-color: white;
   position: relative;
   z-index: 1;
@@ -6799,24 +6975,24 @@ button.swiper-pagination-bullet {
   /* Constrain extremes */
   min-height: 260px;
   max-height: 100vh;
- justify-content: center;
+  justify-content: center;
   align-items: center;
-  position: relative;          /* for the inner absolute canvas */
+  position: relative; /* for the inner absolute canvas */
   background: #fff;
   overflow: hidden;
-  border-radius: 12px;         /* optional */
+  border-radius: 12px; /* optional */
 }
 
 /* The ECharts element fills the wrapper completely */
 #world-map-canvas {
   position: absolute;
-  inset: 0;                    /* top:0; right:0; bottom:0; left:0 */
+  inset: 0; /* top:0; right:0; bottom:0; left:0 */
 }
 
 /* Tweak the aspect ratio on narrow screens (taller map) */
 @media (max-width: 640px) {
   #world-map-container {
-    aspect-ratio: 3 / 4;       /* taller box on phones */
+    aspect-ratio: 3 / 4; /* taller box on phones */
     max-height: 30vh;
   }
 }

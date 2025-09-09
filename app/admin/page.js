@@ -3,8 +3,19 @@
 import { DashboardIcon, CalendarIcon, ChatBubbleIcon } from "@radix-ui/react-icons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EventsAddAndList from "./EventsAddAndList";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function AdminPage() {
+  // const router = useRouter();
+
+  // useEffect(() => {
+  //   const token = localStorage.getItem("access"); // or check via API
+  //   if (!token) {
+  //     router.push("/login");
+  //   }
+  // }, [router]);
+
   return (
     // This div is inside the `.light` wrapper from admin/layout, so vars = light
     <div className="min-h-screen bg-background text-foreground">

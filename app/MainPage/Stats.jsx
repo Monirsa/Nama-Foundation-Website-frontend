@@ -1,3 +1,12 @@
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faGraduationCap } from "@fortawesome/free-solid-svg-icons";
+import { faSchool } from "@fortawesome/free-solid-svg-icons";
+import { faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faSeedling } from "@fortawesome/free-solid-svg-icons";
+
+// import { faSchool } from "@fortawesome/free-solid-svg-icons";
+// import { faGraduationCap } from "@fortawesome/free-brands-svg-icons";
+
 export default function Stats() {
   return (
     <>
@@ -19,18 +28,27 @@ export default function Stats() {
               </div>
             </div>
 
-            <div className="row row-cols-md-4 row-cols-sm-3 row-cols-2 row-cols-xxs-1 ul-bs-row justify-content-center">
+            <div className="row g-4 row-cols-1 row-cols-md-4">
               <div className="col">
                 <div className="ul-stats-item">
-                  <i className="flaticon-package"></i>
+                  <FontAwesomeIcon
+                    icon={faSchool}
+                    size="3x"
+                    style={{ marginBottom: "10px" }}
+                  />
+
                   <span className="number">110,000+</span>
                   <span className="txt">school Children</span>
                 </div>
               </div>
 
-              <div className="col">
+              <div className="col ">
                 <div className="ul-stats-item">
-                  <i className="flaticon-package"></i>
+                  <FontAwesomeIcon
+                    icon={faGraduationCap}
+                    size="3x"
+                    style={{ marginBottom: "10px" }}
+                  />
                   <span className="number">7,250+</span>
                   <span className="txt">University Student </span>
                 </div>
@@ -38,15 +56,19 @@ export default function Stats() {
 
               <div className="col">
                 <div className="ul-stats-item">
-                  <i className="flaticon-package"></i>
+                  <FontAwesomeIcon
+                    icon={faUsers}
+                    size="3x"
+                    style={{ marginBottom: "10px" }}
+                  />
                   <span className="number">6,100+</span>
                   <span className="txt">School Employees</span>
                 </div>
               </div>
 
-              <div className="col">
+              <div className="col ">
                 <div className="ul-stats-item">
-                  <i className="flaticon-relationship"></i>
+                  <FontAwesomeIcon icon={faSeedling} size="2x" />
                   <span className="number">750+</span>
                   <span className="txt">Communtiy Youth Projects</span>
                 </div>
@@ -58,52 +80,3 @@ export default function Stats() {
     </>
   );
 }
-
-// import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-// import { faThumbsUp } from "@fortawesome/free-solid-svg-icons";
-
-// import { faSchool } from "@fortawesome/free-solid-svg-icons";
-
-// export function Stats() {
-//   return (
-//     <div className="ul-stats ul-section-spacing">
-//       <div className="ul-container">
-//         <div className="ul-stats-wrapper wow animate__fadeInUp">
-//           <div className="row row-cols-md-4 row-cols-sm-3 row-cols-2 row-cols-xxs-1 ul-bs-row justify-content-center">
-//             <div className="col">
-//               <div className="ul-stats-item">
-//                 <i className="flaticon-package"></i>
-//                 <span className="number">260+</span>
-//                 <span className="txt">Total Happy Children</span>
-//               </div>
-//             </div>
-
-//             <div className="col">
-//               <div className="ul-stats-item">
-//                 <i className="flaticon-package"></i>
-//                 <span className="number">110+</span>
-//                 <span className="txt">Total Our Volunteer</span>
-//               </div>
-//             </div>
-
-//             <div className="col">
-//               <div className="ul-stats-item">
-//                 <i className="flaticon-package"></i>
-//                 <span className="number">190+</span>
-//                 <span className="txt">Our Products & Gifts</span>
-//               </div>
-//             </div>
-
-//             <div className="col">
-//               <div className="ul-stats-item">
-//                 <i className="flaticon-relationship"></i>
-//                 <span className="number">560+</span>
-//                 <span className="txt">Worldwide Donor</span>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
