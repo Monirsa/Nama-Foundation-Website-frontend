@@ -16,13 +16,16 @@ export default function Sidebar() {
 
   return (
     <div className="flex h-full w-64 flex-col bg-card border-r border-border">
-      <div className="flex h-16 items-center px-6 border-b border-border">
-        <h1 className="text-xl font-semibold text-foreground">Agentic AI CMS</h1>
-      </div>
+        <img src="/img/logo-2.png" className=""/>
+      {/* <div className="flex h-16 items-center px-6 border-b border-border"> */}
+
+        {/* <h1 className="text-xl font-semibold text-foreground">NAMA CMS</h1> */}
+      {/* </div> */}
 
       <nav className="flex-1 px-4 py-4 space-y-1">
         {navigation.map((item) => {
-          const active = pathname === item.href || pathname?.startsWith(item.href + "/");
+          const active =
+            pathname === item.href || pathname?.startsWith(item.href + "/");
           return (
             <Link
               key={item.name}
