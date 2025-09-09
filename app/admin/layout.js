@@ -1,22 +1,18 @@
-// "use client";
-import "./globals.css";
-import Link from "next/link";
-import { CalendarIcon, ChatBubbleIcon } from "@radix-ui/react-icons";
-import { Heading, Text } from "@radix-ui/themes";
-import "./App.css";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+// app/admin/layout.js
+import "./admin.css";
+import Sidebar from "./component/sidebar";
+import Topbar from "./component/topbar";
 
-// export default function AdminLayout({ children }) {
-//   return (
-//      <div className="light min-h-screen">{children}</div>
-
-//   );
-// }
 export default function AdminLayout({ children }) {
-  const token = cookies().get("access")?.value;
-  if (!token) redirect("/login");
-  return <div className="light" >{children}</div>;
+  return (
+    <div className="admin-theme min-h-screen bg-background">
+      <div className="flex h-[100svh]">
+        <Sidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <Topbar />
+          <main className="flex-1 overflow-auto p-6">{children}</main>
+        </div>
+      </div>
+    </div>
+  );
 }
-
-// return <div className="light" >{children}</div>;
