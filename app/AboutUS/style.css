@@ -1,0 +1,13 @@
+.world-map-container {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.world-map-canvas {
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  max-height: 70vh;
+  min-height: 280px;
+  border-radius: 12px;
+  overflow: hidden;
+}

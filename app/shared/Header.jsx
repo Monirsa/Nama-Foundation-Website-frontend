@@ -122,7 +122,7 @@ export default function Header() {
                 </div>
 
                 <div className="has-sub-menu">
-                  <a type="button">Sector</a>
+                  <a type="button">Areas of Focus</a>
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
@@ -150,9 +150,11 @@ export default function Header() {
                     </ul>
                   </div>
                 </div>
-                <div className="has-sub-menu">
-                  <a type="button">Partners</a>
-                  <div className="ul-header-submenu">
+                {/* <div className="has-sub-menu"> */}
+                {/* <a type="button">Our Partners</a> */}
+                <Link href="/contact">Our Partners</Link>
+
+                {/* <div className="ul-header-submenu">
                     <ul>
                       <li>
                         <Link href="/donations">Our Partners</Link>
@@ -161,8 +163,8 @@ export default function Header() {
                         <Link href="/donations/details">Potential Partner</Link>
                       </li>
                     </ul>
-                  </div>
-                </div>
+                  </div> */}
+                {/* </div> */}
 
                 <div className="has-sub-menu">
                   <a type="button">Application</a>
@@ -170,7 +172,6 @@ export default function Header() {
                     <ul>
                       <li>
                         <Link href="/services">Scholarship </Link>
-                        
                       </li>
                       <li>
                         <Link href="/services/details">Fund</Link>
@@ -184,10 +185,21 @@ export default function Header() {
                     </ul>
                   </div>
                 </div>
-
-                <Link href="/contact">Volunteer</Link>
-                <Link href="/contact">NIJED</Link>
-                <Link href="/contact">Publications</Link>
+                <div className="has-sub-menu">
+                  <a type="button">Publications</a>
+                  <div className="ul-header-submenu">
+                    <ul>
+                      <li>
+                        <Link href="/services">NIJED</Link>
+                      </li>
+                      <li>
+                        <Link href="/services/details">Other Publications</Link>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+                <Link href="/volunteer">Volunteer</Link>
+                
 
                 <Link href="/contact">Contact</Link>
               </nav>

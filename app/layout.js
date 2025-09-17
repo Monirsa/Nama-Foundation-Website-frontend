@@ -11,12 +11,12 @@ import "./globals.css";
 // Your Splide structure (from your screenshot) uses this path:
 import "@splidejs/splide/dist/css/splide.min.css"; // ✅ not /css/splide.min.css
 import ChariticsApp from "./js/ChariticsApp";
-import Header from "./header/Header";
-import { Footer } from "./MainPage/Footer";
+import Header from "./shared/Header";
+import { Footer } from "./shared/Footer";
 // import { config } from "@fortawesome/fontawesome-svg-core";
-// import "@fortawesome/fontawesome-svg-core/styles.css"; 
-// import "../"; 
-import "../lib/fontawesome"; 
+// import "@fortawesome/fontawesome-svg-core/styles.css";
+// import "../";
+import "../lib/fontawesome";
 
 export default function RootLayout({ children }) {
   return (

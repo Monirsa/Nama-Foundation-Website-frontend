@@ -1,11 +1,15 @@
-import Header from "../header/Header";
+import Header from "../shared/Header";
 // import Stats from "../sections/Stats";
 import { About } from "./About";
 import { AboutPage } from "./AboutPage";
+import AreaOfIntervention from "./AreaOfIntervention";
 import Gallary from "./Gallary";
-import Strategies from "./Strategies";
+import WorldMapStyled from "./MapChart";
+import StrategicGoals from "./StrategicGoals";
+import Strategies from "./Stratgies";
+import Values from "./Values";
 import { VisionAndMission } from "./VisionAndMission";
-
+WorldMapStyled;
 export default function Collect() {
   return (
     <main>
@@ -13,6 +17,10 @@ export default function Collect() {
       <About />
       <VisionAndMission />
       <Strategies />
+      <Values />
+      <StrategicGoals />
+      <AreaOfIntervention />
+      <WorldMapStyled />
       <Gallary />
     </main>
   );

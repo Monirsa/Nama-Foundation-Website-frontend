@@ -11,8 +11,8 @@ import "../globals.css";
 // Your Splide structure (from your screenshot) uses this path:
 import "@splidejs/splide/dist/css/splide.min.css"; // ✅ not /css/splide.min.css
 import ChariticsApp from "../js/ChariticsApp";
-import Header from "../header/Header";
-import { Footer } from "../MainPage/Footer";
+import Header from "../shared/Header";
+import { Footer } from "../shared/Footer";
 
 export default function RootLayout({ children }) {
   return (

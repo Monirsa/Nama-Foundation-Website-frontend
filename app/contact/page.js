@@ -1,4 +1,4 @@
-import Header from "../header/Header";
+import Header from "../shared/Header";
 // import Stats from "../sections/Stats";
 
 export default function Collect() {

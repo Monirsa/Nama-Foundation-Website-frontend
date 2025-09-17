@@ -1,13 +1,13 @@
 import Image from "next/image";
 import Accordion from "./js/Accordion";
 
-import Header from "./header/Header";
+import Header from "./shared/Header";
 import { Collect } from "./MainPage/page";
 import { SiderSection } from "./MainPage/SiderSection";
 import Tabs from "./js/Tabs";
 import ProgressBar from "./js/ProgressBar";
 import CountdownTimer from "./js/CountdownTimer";
-import { Footer } from "./MainPage/Footer";
+import { Footer } from "./shared/Footer";
 
 export default function Home() {
   return (
