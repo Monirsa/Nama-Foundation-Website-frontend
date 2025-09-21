@@ -109,10 +109,10 @@ export default function Header() {
                         <Link href="/AboutUS">Overview</Link>
                       </li>
                       <li>
-                        <Link href="/Team">Our Team</Link>
+                        <Link href="/Team/Trustees">Board of Trustees</Link>
                       </li>
                       <li>
-                        <Link href="/Team/Trustees">Board of Trustees</Link>
+                        <Link href="/Team">Our Team</Link>
                       </li>
                       <li>
                         <Link href="/CEO">CEO Message</Link>
@@ -126,7 +126,7 @@ export default function Header() {
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
-                        <Link href="/services">Education Sector</Link>
+                        <Link href="/education-sector">Education Sector</Link>
                       </li>
                       <li>
                         <Link href="/services/details">Third Sector</Link>
@@ -135,17 +135,17 @@ export default function Header() {
                   </div>
                 </div>
                 <div className="has-sub-menu">
-                  <a type="button">Event</a>
+                  <a type="button">Events</a>
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
-                        <Link href="/events">Upcoming Events</Link>
+                        <Link href="/upcoming-events">Upcoming Events</Link>
                       </li>
+                      {/* <li>
+                        <Link href="/events">Our Events</Link>
+                      </li> */}
                       <li>
-                        <Link href="/events/details">Our Events</Link>
-                      </li>
-                      <li>
-                        <Link href="/events/details">Archive</Link>
+                        <Link href="/past-events">Past Events</Link>
                       </li>
                     </ul>
                   </div>
@@ -174,7 +174,7 @@ export default function Header() {
                         <Link href="/services">Scholarship </Link>
                       </li>
                       <li>
-                        <Link href="/services/details">Fund</Link>
+                        <Link href="/services/details">Edu-loan</Link>
                       </li>
                       <li>
                         <Link href="/projects">Grant</Link>
@@ -182,11 +182,14 @@ export default function Header() {
                       <li>
                         <Link href="/projects/details">NAMA Index</Link>
                       </li>
+                      <li>
+                        <Link href="/volunteer">Volunteer</Link>{" "}
+                      </li>
                     </ul>
                   </div>
                 </div>
                 <div className="has-sub-menu">
-                  <a type="button">Publications</a>
+                  <a type="button">Resources</a>
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
@@ -198,8 +201,6 @@ export default function Header() {
                     </ul>
                   </div>
                 </div>
-                <Link href="/volunteer">Volunteer</Link>
-                
 
                 <Link href="/contact">Contact</Link>
               </nav>
