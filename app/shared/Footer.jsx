@@ -185,10 +185,10 @@ export function Footer() {
         <div className="ul-footer-container">
           <div className="ul-footer-bottom-wrapper">
             <p className="copyright-txt">
-              &copy; {new Date().getFullYear()} Charitics. All rights reserved
+              &copy; {new Date().getFullYear()} Copyright NAMA Foundation All Rights Reserved
             </p>
             <div className="ul-footer-bottom-nav">
-              <a href="#">Terms & Conditions</a> <a href="#">Privacy Policy</a>
+              {/* <a href="#">Terms & Conditions</a> <a href="#">Privacy Policy</a> */}
             </div>
           </div>
         </div>

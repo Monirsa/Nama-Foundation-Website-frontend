@@ -3238,15 +3238,14 @@ button {
   background-color: var(--ul-black);
   position: relative;
   z-index: 1;
-  padding: 60px 0;
 }
 
 .ul-stats::before {
   content: "";
-  position: relative;
-  z-index: 0;
+  position: absolute;
+  z-index: -1;
   inset: 0;
-  background: url(/img/stat-bg.png);
+  background: url(/img/stats-events-bg-shape.svg) no-repeat center top/cover;
   mix-blend-mode: multiply;
   opacity: 40%;
 }
@@ -3257,40 +3256,22 @@ button {
   padding: 0 15px;
 } */
 
-.ul-stats-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px;
-}
-
-.ul-stat-col {
-  flex: 1;
-  min-width: 200px;
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-
 .ul-stats-item {
   border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 30px 20px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
+  padding: 15px;
+  aspect-ratio: 1/1;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
   background: no-repeat center center/cover;
-  background-image: url(/img/stats-events-bg-shape.svg);
+  background-image: url(/img/stat-bg.png);
   transition: 0.4s ease;
   position: relative;
   z-index: 1;
   color: var(--white);
-  text-align: center;
 }
-
 .ul-stats-item::before {
   position: absolute;
   content: "";
@@ -3300,87 +3281,34 @@ button {
   border-radius: 50%;
   background-color: var(--ul-black);
 }
-
 .ul-stats-item:hover {
   border-color: transparent;
-  transform: translateY(-5px);
 }
-
 .ul-stats-item:hover::before {
   opacity: 0.6;
 }
-
 .ul-stats-item i {
-  font-size: 40px;
-  margin-bottom: 10px;
+  font-size: clamp(50px, 3.15vw, 60px);
 }
-
 .ul-stats-item .number {
   font-weight: 700;
-  font-size: 28px;
-  line-height: 1;
-  padding: 10px 0 5px;
+  font-size: clamp(30px, 2.1vw, 40px);
+  line-height: 0.7;
+  padding: clamp(20px, 1.58vw, 30px) 0;
   font-family: var(--font-quicksand);
-  display: block;
 }
-
+@media screen and (max-width: 479px) {
+  .ul-stats-item .number {
+    padding: clamp(14px, 1.58vw, 30px) 0;
+  }
+}
 .ul-stats-item .txt {
   font-weight: 500;
-  font-size: 14px;
-  display: block;
-  line-height: 1.2;
 }
 
-/* Mobile responsiveness - 1x1 layout */
-@media (max-width: 768px) {
-  .ul-stats-row {
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-  }
 
-  .ul-stat-col {
-    width: 100%;
-    max-width: 250px;
-  }
 
-  .ul-stats-item {
-    width: 180px;
-    height: 180px;
-    padding: 25px 15px;
-  }
 
-  .ul-stats-item .number {
-    font-size: 24px;
-    padding: 8px 0 4px;
-  }
-
-  .ul-stats-item .txt {
-    font-size: 13px;
-  }
-}
-
-/* Very small devices */
-@media (max-width: 479px) {
-  .ul-stats-item {
-    width: 160px;
-    height: 160px;
-    padding: 20px 15px;
-  }
-
-  .ul-stats-item i {
-    font-size: 32px;
-  }
-
-  .ul-stats-item .number {
-    font-size: 22px;
-    padding: 6px 0 3px;
-  }
-
-  .ul-stats-item .txt {
-    font-size: 12px;
-  }
-}
 .ul-events {
   background-color: var(--ul-black);
   position: relative;
@@ -6994,5 +6922,58 @@ button.swiper-pagination-bullet {
   #world-map-container {
     aspect-ratio: 3 / 4; /* taller box on phones */
     max-height: 30vh;
+  }
+}
+
+
+
+
+
+
+/* Section heading */
+.pc-title{
+  margin:0 0 .5rem;
+  font-weight:800;
+  font-size:clamp(2rem,4.2vw,3.6rem);
+  line-height:1.15;
+  color:#183a5a;
+}
+.pc-subtitle{
+  margin:0;
+  font-size:clamp(1rem,1.6vw,1.35rem);
+  color:#3a5874;
+}
+
+/* Item layout */
+.pc-item{
+  position:relative;
+  display:grid;
+  grid-template-columns:auto 1fr;
+  column-gap:1rem;
+  justify-content: center;
+  align-items:center;
+  padding:1.25rem 2rem 2rem 0;
+  width:100%;
+}
+
+.pc-badge{
+  width:50px;
+  height:50px;
+  border-radius:50%;
+  display:grid; place-items:center;
+  background:#393c4d; color:#fff;
+  font-weight:800; font-size:1.1rem;
+}
+
+.pc-text{
+  margin:.4rem 0 0;
+  color:#183a5a; line-height:1.7;
+  font-size:1.06rem; font-weight:500;
+}
+
+/* Thin vertical divider on ≥992px (desktop) */
+@media (min-width: 992px){
+  .border-start-lg{
+    border-left:1px solid #dfe6f0;
   }
 }

@@ -17,7 +17,7 @@ import { Footer } from "../shared/Footer";
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>
+      <body className="bg-gray-100">
         <Header />
         {children}
         {/* <ChariticsApp /> */}
