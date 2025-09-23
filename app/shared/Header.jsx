@@ -129,7 +129,7 @@ export default function Header() {
                         <Link href="/education-sector">Education Sector</Link>
                       </li>
                       <li>
-                        <Link href="/services/details">Third Sector</Link>
+                        <Link href="/third-sector">Third Sector</Link>
                       </li>
                     </ul>
                   </div>

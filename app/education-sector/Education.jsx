@@ -9,14 +9,14 @@ export function Education() {
           <h2 class="ul-breadcrumb-title">Education Sector</h2>
           <ul class="ul-breadcrumb-nav">
             <li>
-              <a href="index.html">Home</a>
+              <a href="/">Home</a>
             </li>
             <li>
               <span class="separator">
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>Education Sector</li>
+            <li>Third Sector</li>
           </ul>
         </div>
       </section>
@@ -344,23 +344,21 @@ export function Education() {
                     <div class="col">
                       <div class="ul-service ul-service--inner bg-white">
                         <div class="ul-service-img">
-                          <img src="/img/service-22.jpg" alt="Service Image" />
+                          <img src="/img/service-31.jpg" alt="Service Image" />
                         </div>
                         <div class="ul-service-txt">
                           <h3 class="ul-service-title">
-                            <a href="education-sector/school-improvement">
-                              SCHOOL IMPROVEMENT Towards a Conducive Enviroment
+                            <a href="education-sector/parents-school">
+                              Education Children Through Empowered Parents{" "}
                             </a>
                           </h3>
                           <p class="ul-service-descr">
-                            School Improvement enhances NAMA schools’ learning
-                            environments through better facilities—like
-                            internet, libraries, and computers—while engaging
-                            communities to contribute toward proposed
-                            development plans.
+                            Parent School is a project, which aims to improve
+                            parents’ involvement in the development of their
+                            children.
                           </p>
                           <a
-                            href="education-sector/school-improvement"
+                            href="education-sector/parents-school"
                             class="ul-service-btn"
                           >
                             <i class="flaticon-up-right-arrow"></i> View Details
@@ -456,16 +454,119 @@ export function Education() {
                       </div>
                     </div>
                   </section>
-                  {/* <!-- SERVICES SECTION END --> */}
 
-                  {/* <a href="blog-details.html" class="ul-btn">
-                      <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
-                      Read More
-                    </a> */}
+                  {/* <!-- SERVICES SECTION END --> */}
+                  {/* <!-- single blog --> */}
+                  <div class="ul-blog ul-blog-2 ul-blog-inner">
+                    <div class="ul-blog-img">
+                      <img src="/img/blog-b-3.jpg" alt="Blog Image" />
+                    </div>
+                    <div class="ul-blog-txt">
+                      <div class="ul-blog-infos">
+                        {/* <!-- single info --> */}
+                      </div>
+                      <a href="blog-details.html" class="ul-blog-title">
+                        Education Loans{" "}
+                      </a>
+                      {/* <p class="ul-blog-excerpt"></p> */}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              {/* <!-- pagination --> */}
-              {/* <div class="ul-pagination">
+                <section class=" ul-section-spacing overflow-hidden mt-0 pt-0">
+                  <div class="ul-container">
+                    <div class="row row-cols-md-3 row-cols-2 row-cols-xxs-1 ul-bs-row">
+                      {/* <!-- single slide --> */}
+
+                      {/* <!-- single slide --> */}
+                      <div class="col">
+                        <div class="ul-service ul-service--inner bg-white">
+                          <div class="ul-service-img">
+                            <img src="/img/AEDT.jpg" alt="Service Image" />
+                          </div>
+                          <div class="ul-service-txt">
+                            <h3 class="ul-service-title">
+                              <a href="education-sector/AEDT">
+                                Africa Education Development Trust{" "}
+                              </a>
+                            </h3>
+                            <p class="ul-service-descr">
+                              Africa Education Development Trust project
+                              provides education financial assistance to Kenya
+                              students to allow students to enroll in tertiary
+                              education
+                            </p>
+                            <a
+                              href="education-sector/AEDT"
+                              class="ul-service-btn"
+                            >
+                              <i class="flaticon-up-right-arrow"></i> View
+                              Details
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                      {/* <!-- single slide --> */}
+                      <div class="col">
+                        <div class="ul-service ul-service--inner bg-white">
+                          <div class="ul-service-img">
+                            <img src="/img/TEDT.jpg" alt="Service Image" />
+                          </div>
+                          <div class="ul-service-txt">
+                            <h3 class="ul-service-title">
+                              <a href="education-sector/TEDT">
+                                Tanzania Education Development Trust{" "}
+                              </a>
+                            </h3>
+                            <p class="ul-service-descr">
+                              Tanzania Education Development Trust project
+                              provides education financial assistance to
+                              Tanzania students to allow students to enroll in
+                              tertiary education.
+                            </p>
+                            <a
+                              href="education-sector/TEDT"
+                              class="ul-service-btn"
+                            >
+                              <i class="flaticon-up-right-arrow"></i> View
+                              Details
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                      {/* <!-- single slide --> */}
+                      <div class="col">
+                        <div class="ul-service ul-service--inner bg-white">
+                          <div class="ul-service-img">
+                            <img src="/img/IEDT.jpg" alt="Service Image" />
+                          </div>
+                          <div class="ul-service-txt">
+                            <h3 class="ul-service-title">
+                              <a href="education-sector/IEDT">
+                                Indonesia Education Development Trust{" "}
+                              </a>
+                            </h3>
+                            <p class="ul-service-descr">
+                              Indonesia Education Development Trust project
+                              provides education financial assistance to
+                              Indonesia students to allow students to enroll in
+                              tertiary education
+                            </p>
+                            <a
+                              href="education-sector/IEDT"
+                              class="ul-service-btn"
+                            >
+                              <i class="flaticon-up-right-arrow"></i> View
+                              Details
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* <!-- pagination --> */}
+                {/* <div class="ul-pagination">
                             <ul>
                                 <li><a href="#"><i class="flaticon-back"></i></a></li>
                                 <li class="pages">
@@ -476,9 +577,11 @@ export function Education() {
                                 <li><a href="#"><i class="flaticon-next"></i></a></li>
                             </ul>
                         </div> */}
+              </div>
             </div>
           </div>
         </div>
+        {/* Closing tag for <div class="ul-section-spacing"> */}
       </div>
     </main>
   );

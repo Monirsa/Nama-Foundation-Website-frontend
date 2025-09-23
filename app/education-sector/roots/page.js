@@ -5,35 +5,30 @@ import { faUsers } from "@fortawesome/free-solid-svg-icons";
 import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 
 export default function Roots() {
-  const items = [
-    {
-      title:
-        "Become the Certified Edulead Master Trainer for your home country",
-    },
-    {
-      title:
-        "Understand School Leadership in the 21st Century – professional competencies of the school leader and leading people",
-    },
-    {
-      title:
-        "Leading Learning: what is effective teaching and learning and how does an effective leader monitor and develop staff",
-    },
-  ];
+
   return (
     <main>
       <section class="ul-breadcrumb ul-section-spacing">
         <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">Education Sector</h2>
+          <h2 class="ul-breadcrumb-title">Roots</h2>
           <ul class="ul-breadcrumb-nav">
             <li>
-              <a href="index.html">Home</a>
+              <a href="/">Home</a>
             </li>
             <li>
               <span class="separator">
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>Education Sector</li>
+            <li>
+              <a href="/education-sector">Education Sector</a>
+            </li>
+             <li>
+              <span class="separator">
+                <i class="flaticon-right"></i>
+              </span>
+            </li>
+            <li>Roots</li>
           </ul>
         </div>
       </section>
@@ -44,7 +39,7 @@ export default function Roots() {
               <div className="ul-about-imgs">
                 <div className="img-wrapper">
                   <img
-                    src="/img/about-img.png"
+                    src="/img/service-11.jpg"
                     alt="Image"
                     className="img-about"
                   />
@@ -135,7 +130,7 @@ export default function Roots() {
                 </div>
 
                 <div className="col d-flex justify-content-center">
-                  <div className="ul-stats-item">
+                  <div className="ul-stats-item w-80 h-80">
                     <FontAwesomeIcon
                       icon={faUsers}
                       size="3x"
@@ -152,52 +147,7 @@ export default function Roots() {
           </div>
         </div>
       </section>
-      <section className="program-cover py-3">
-        <div className="container">
-          <div className="text-center mb-4">
-            <h2 className="pc-title">What Will The Program Cover</h2>
-            <p className="pc-subtitle">
-              Upon completing the program participants will
-            </p>
-          </div>
-
-          <div className="row g-5 justify-content-between">
-            {/* 1 */}
-            <div className="col-12 col-lg-4 d-flex">
-              <div className="pc-item">
-                <span className="pc-badge">1</span>
-                <p className="pc-text">
-                  Become the Certified Edulead Master Trainer for your home
-                  country
-                </p>
-              </div>
-            </div>
-
-            {/* 2 */}
-            <div className="col-12 col-lg-4 d-flex border-start-lg">
-              <div className="pc-item">
-                <span className="pc-badge">2</span>
-                <p className="pc-text">
-                  Understand School Leadership in the 21st Century –
-                  professional competencies of the school leader and leading
-                  people
-                </p>
-              </div>
-            </div>
-
-            {/* 3 */}
-            <div className="col-12 col-lg-4 d-flex border-start-lg">
-              <div className="pc-item">
-                <span className="pc-badge">3</span>
-                <p className="pc-text">
-                  Leading Learning: what is effective teaching and learning and
-                  how does an effective leader monitor and develop staff
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      
     </main>
   );
 }

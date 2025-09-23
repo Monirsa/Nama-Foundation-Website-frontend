@@ -4,7 +4,7 @@ import { faSchool } from "@fortawesome/free-solid-svg-icons";
 import { faUsers } from "@fortawesome/free-solid-svg-icons";
 import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 
-export default function Roots() {
+export default function EDULEAD() {
   const items = [
     {
       title:
@@ -23,28 +23,36 @@ export default function Roots() {
     <main>
       <section class="ul-breadcrumb ul-section-spacing">
         <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">Education Sector</h2>
+          <h2 class="ul-breadcrumb-title">Edulead</h2>
           <ul class="ul-breadcrumb-nav">
             <li>
-              <a href="index.html">Home</a>
+              <a href="/">Home</a>
             </li>
             <li>
               <span class="separator">
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>Education Sector</li>
+            <li>
+              <a href="/education-sector">Education Sector</a>
+            </li>
+            <li>
+              <span class="separator">
+                <i class="flaticon-right"></i>
+              </span>
+            </li>
+            <li>Edulead</li>
           </ul>
         </div>
       </section>
-      <section className="ul-about ul-section-spacing wow animate__fadeInUp">
-        <div className="ul-container">
+      <section className="ul-about ul-section-spacing wow animate__fadeInUp bg-white">
+        <div className="ul-container ">
           <div className="row row-cols-md-2 row-cols-1 align-items-center gy-4 ul-about-row">
             <div className="col">
               <div className="ul-about-imgs">
                 <div className="img-wrapper">
                   <img
-                    src="/img/about-img.png"
+                    src="/img/service-222.jpg"
                     alt="Image"
                     className="img-about"
                   />
@@ -71,7 +79,7 @@ export default function Roots() {
                   Institutional Development
                 </span>
                 <h2 className="ul-section-title">
-                  EDULEAD - Transforming school leaders
+                  EDULEAD - Transforming school leaders{" "}
                 </h2>
                 <p className="ul-section-descr ">
                   The need for a systematic approach to school leadership
@@ -112,16 +120,55 @@ export default function Roots() {
             </div>
           </div>
         </div>
+        <section className="program-cover p-10 bg-white">
+          <div className="container">
+            <div className="text-center m-8 ">
+              <h2 className="ul-section-title">What Will The Program Cover</h2>
+              <p className="pc-subtitle">
+                Upon completing the program participants will
+              </p>
+            </div>
 
+            <div className="row g-5 justify-content-between">
+              {/* 1 */}
+              <div className="col-12 col-lg-4 d-flex">
+                <div className="pc-item">
+                  <span className="pc-badge">1</span>
+                  <p className="pc-text">
+                    Become the Certified Edulead Master Trainer for your home
+                    country
+                  </p>
+                </div>
+              </div>
+
+              {/* 2 */}
+              <div className="col-12 col-lg-4 d-flex border-start-lg">
+                <div className="pc-item">
+                  <span className="pc-badge">2</span>
+                  <p className="pc-text">
+                    Understand School Leadership in the 21st Century –
+                    professional competencies of the school leader and leading
+                    people
+                  </p>
+                </div>
+              </div>
+
+              {/* 3 */}
+              <div className="col-12 col-lg-4 d-flex border-start-lg">
+                <div className="pc-item">
+                  <span className="pc-badge">3</span>
+                  <p className="pc-text">
+                    Leading Learning: what is effective teaching and learning
+                    and how does an effective leader monitor and develop staff
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
         {/* <!-- vector --> */}
-        <div className="ul-about-vectors mt-5">
-          {/* <img
-            src="/img/about-vector-1.png"
-            alt="vector"
-            className="vector-1"
-          /> */}
-        </div>
-        <div className="ul-stats ul-section-spacing">
+       
+        <div className="ul-stats ul-section-spacing py-5">
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
@@ -129,31 +176,28 @@ export default function Roots() {
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}
-              <div className="row  row-cols-1 row-cols-md-2 justify-content-center">
+              <div className="row  row-cols-1 gap-10 row-cols-md-4 justify-content-center">
                 <div className="col d-flex justify-content-center">
-                  <div className="ul-stats-item">
+                  <div className="ul-stats-item w-80 h-80">
                     <FontAwesomeIcon
                       icon={faSchool}
                       size="3x"
                       style={{ marginBottom: 10 }}
                     />
-                    <span className="number">480+</span>
-                    <span className="txt">Teachers & School Leaders</span>
+                    <span className="number">87 438</span>
+                    <span className="txt">Students</span>
                   </div>
                 </div>
 
                 <div className="col d-flex justify-content-center">
-                  <div className="ul-stats-item">
+                  <div className="ul-stats-item w-80 h-80">
                     <FontAwesomeIcon
                       icon={faUsers}
                       size="3x"
                       style={{ marginBottom: 10 }}
                     />
-                    <span className="number">5</span>
-                    <span className="txt">
-                      Schools improved leadership competencies at the top
-                      management
-                    </span>
+                    <span className="number"> 7 180 </span>
+                    <span className="txt">Teachers</span>
                   </div>
                 </div>
               </div>
