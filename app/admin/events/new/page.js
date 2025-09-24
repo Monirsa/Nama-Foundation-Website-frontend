@@ -31,7 +31,7 @@ import {
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/hooks/use-toast";
 import { store } from "@/store";
-import EventDescriptionEditor from "../../EventDescriptionEditor";
+import EventDescriptionEditor from "../../component/EventDescriptionEditor";
 
 export default function NewEventPage() {
   const router = useRouter();

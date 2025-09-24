@@ -18,31 +18,33 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 15% 15%;
 
-    /* Brand */
-    --primary: 214 84% 56%;
+    /* Brand (NAMA dark blue + gold) */
+    /* Dark Blue ~ #1E2F97 => hsl(231 62% 34%) */
+    --primary: 231 62% 34%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 214 84% 51%;
-    --primary-subtle: 214 100% 97%;
+    --primary-hover: 231 62% 29%;
+    --primary-subtle: 217 57% 96%;
 
-    /* Secondary */
+    /* Secondary (light surface) */
     --secondary: 210 11% 96%;
     --secondary-foreground: 222 15% 15%;
     --secondary-hover: 210 11% 91%;
 
-    /* Muted / Accent */
+    /* Muted / Accent (Gold ~ #D4AF37 => hsl(46 65% 52%)) */
     --muted: 210 11% 96%;
     --muted-foreground: 215 14% 52%;
-    --accent: 210 11% 96%;
-    --accent-foreground: 222 15% 15%;
+    --accent: 46 65% 52%;
+    --accent-foreground: 0 0% 10%;
 
     /* Status */
     --success: 142 76% 36%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 142 76% 96%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
-    --warning-subtle: 38 92% 96%;
+    /* Use gold as warning */
+    --warning: 46 65% 52%;
+    --warning-foreground: 0 0% 10%;
+    --warning-subtle: 46 65% 96%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -51,19 +53,19 @@
     /* Borders & Inputs */
     --border: 214 20% 90%;
     --input: 214 20% 94%;
-    --ring: 214 84% 56%;
+    --ring: 231 62% 34%;
 
     --radius: 0.5rem;
 
     /* Sidebar */
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-primary: 231 62% 34%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 46 65% 52%;
+    --sidebar-accent-foreground: 0 0% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 231 62% 34%;
   }
 
   /* Dark (when html has .dark) */
@@ -76,10 +78,11 @@
     --popover: 222 47% 11%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 214 84% 56%;
+    /* Brand */
+    --primary: 231 62% 40%;
     --primary-foreground: 0 0% 100%;
-    --primary-hover: 214 84% 61%;
-    --primary-subtle: 214 84% 15%;
+    --primary-hover: 231 62% 45%;
+    --primary-subtle: 217 57% 15%;
 
     --secondary: 217 32% 17%;
     --secondary-foreground: 210 40% 98%;
@@ -87,16 +90,16 @@
 
     --muted: 217 32% 17%;
     --muted-foreground: 215 20% 65%;
-    --accent: 217 32% 17%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 46 65% 52%;
+    --accent-foreground: 0 0% 10%;
 
     --success: 142 76% 41%;
     --success-foreground: 0 0% 100%;
     --success-subtle: 142 76% 15%;
 
-    --warning: 38 92% 55%;
-    --warning-foreground: 0 0% 100%;
-    --warning-subtle: 38 92% 15%;
+    --warning: 46 65% 52%;
+    --warning-foreground: 0 0% 10%;
+    --warning-subtle: 46 65% 15%;
 
     --destructive: 0 84% 65%;
     --destructive-foreground: 0 0% 100%;
@@ -104,16 +107,16 @@
 
     --border: 217 32% 17%;
     --input: 217 32% 17%;
-    --ring: 214 84% 56%;
+    --ring: 231 62% 40%;
 
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary: 231 62% 40%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-accent: 46 65% 52%;
+    --sidebar-accent-foreground: 0 0% 10%;
     --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 217 57% 40%;
   }
 
   /* Admin-only base reset */
@@ -124,4 +127,12 @@
   .admin-theme {
     @apply bg-background text-foreground;
   }
+
+  /* Force button primary color inside admin even if other CSS sets :root vars */
+  .admin-theme .bg-primary { background-color: hsl(var(--primary)) !important; }
+  .admin-theme .text-primary-foreground { color: hsl(var(--primary-foreground)) !important; }
+  .admin-theme .hover\:bg-primary\/90:hover { background-color: hsl(var(--primary) / 0.9) !important; }
+  /* Force text link primary color inside admin */
+  .admin-theme .text-primary { color: hsl(var(--primary)) !important; }
+  .admin-theme .hover\:text-primary\/80:hover { color: hsl(var(--primary) / 0.8) !important; }
 }

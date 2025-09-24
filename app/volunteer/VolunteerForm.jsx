@@ -55,7 +55,7 @@ export default function VolunteerApplicationForm() {
     // Pre-validate file sizes to avoid 413 from server
     const cvFile = fd.get("cv");
     const resumeFile = fd.get("resume");
-    const MAX_MB = 2; // adjust to match backend limit
+    const MAX_MB = 5; // API docs: max 5MB for CV/resume
     const MAX_BYTES = MAX_MB * 1024 * 1024;
     if ((cvFile instanceof File && cvFile.size > MAX_BYTES) || (resumeFile instanceof File && resumeFile.size > MAX_BYTES)) {
       const which = (cvFile instanceof File && cvFile.size > MAX_BYTES) ? "CV" : "Resume";
@@ -81,9 +81,9 @@ export default function VolunteerApplicationForm() {
       languages: (fd.get("languages") || "").toString(),
       education_level_1: fd.get("educationLevel1") || "",
       program_1: fd.get("program1") || "",
-      education_2: fd.get("educationLevel2") || "",
+      education_level_2: fd.get("educationLevel2") || "",
       program_2: fd.get("program2") || "",
-      education_3: fd.get("educationLevel3") || "",
+      education_level_3: fd.get("educationLevel3") || "",
       program_3: fd.get("program3") || "",
       availability_days: getAll("days"),
       availability_times: getAll("preferredTime"),
@@ -92,13 +92,12 @@ export default function VolunteerApplicationForm() {
       experience_1_name: fd.get("organization1") || "",
       experience_1_role: fd.get("role1") || "",
       experience_1_duration: fd.get("duration1") || "",
-      experience_2: [
-        fd.get("organization2"),
-        fd.get("role2"),
-        fd.get("duration2"),
-      ]
-        .filter(Boolean)
-        .join(" | "),
+      experience_2_name: fd.get("organization2") || "",
+      experience_2_role: fd.get("role2") || "",
+      experience_2_duration: fd.get("duration2") || "",
+      experience_3_name: fd.get("organization3") || "",
+      experience_3_role: fd.get("role3") || "",
+      experience_3_duration: fd.get("duration3") || "",
       motivation: fd.get("motivation") || "",
       emergency_name: fd.get("emergencyName") || "",
       emergency_relationship: fd.get("relationship") || "",
@@ -114,10 +113,7 @@ export default function VolunteerApplicationForm() {
 
     // Compose optional nested objects expected by backend (as JSON strings)
     const additionalEducation = {};
-    if (payload.education_2) additionalEducation.education_2 = payload.education_2;
-    if (payload.program_2) additionalEducation.program_2 = payload.program_2;
     const additionalExperience = {};
-    if (payload.experience_2) additionalExperience.experience_2 = payload.experience_2;
 
     try {
       // Build multipart form so optional files can be uploaded
@@ -125,66 +121,53 @@ export default function VolunteerApplicationForm() {
       const resume = resumeFile;
 
       let res, data;
-      const hasFiles = (cv instanceof File && cv.size > 0) || (resume instanceof File && resume.size > 0);
-      if (hasFiles) {
-        const out = new FormData();
+      // Option B: Always send multipart/form-data
+      const out = new FormData();
+      const scalarKeys = [
+        "first_name","last_name","email","nationality","phone_number","date_of_birth",
+        "address_line_1","address_line_2","city","state","zip_code","country","languages",
+        "education_level_1","program_1","education_level_2","program_2","education_level_3","program_3",
+        "skills_description","experience_1_name","experience_1_role","experience_1_duration",
+        "experience_2_name","experience_2_role","experience_2_duration",
+        "experience_3_name","experience_3_role","experience_3_duration",
+        "motivation","emergency_name","emergency_relationship","emergency_phone",
+        "reference_1_name","reference_1_contact","reference_2_name","reference_2_contact",
+        "condition_details"
+      ];
+      scalarKeys.forEach((k)=>{ if (payload[k] != null) out.append(k, String(payload[k])); });
+      out.append("has_medical_condition", String(payload.has_medical_condition));
+      out.append("agreed_to_terms", String(payload.agreed_to_terms));
 
-        // Helper to append array values as repeated fields (no JSON.stringify)
-        const appendArray = (fd, key, arr) => {
-          (arr || []).forEach((val) => fd.append(key, String(val)));
-        };
+      // Arrays as JSON strings (to satisfy backends that say "must be valid JSON")
+      out.append("availability_days", JSON.stringify(payload.availability_days || []));
+      out.append("availability_times", JSON.stringify(payload.availability_times || []));
+      out.append("interests", JSON.stringify(payload.interests || []));
 
-        // Append scalars first
-        const scalarKeys = [
-          "first_name","last_name","email","nationality","phone_number","date_of_birth",
-          "address_line_1","address_line_2","city","state","zip_code","country","languages",
-          "education_level_1","program_1","education_2","program_2","education_3","program_3",
-          "skills_description","experience_1_name","experience_1_role","experience_1_duration",
-          "experience_2","motivation","emergency_name","emergency_relationship","emergency_phone",
-          "reference_1_name","reference_1_contact","reference_2_name","reference_2_contact",
-          "condition_details"
-        ];
-        scalarKeys.forEach((k)=>{ if (payload[k] != null) out.append(k, String(payload[k])); });
-        out.append("has_medical_condition", String(payload.has_medical_condition));
-        out.append("agreed_to_terms", String(payload.agreed_to_terms));
+      // Files if present
+      if (cv instanceof File && cv.size > 0) out.append("cv", cv);
+      if (resume instanceof File && resume.size > 0) out.append("resume", resume);
 
-        // Arrays: backend requires these keys and array values encoded as JSON strings
-        if (Array.isArray(payload.availability_days)) {
-          out.append("availability_days", JSON.stringify(payload.availability_days));
+      // Debug log
+      try {
+        const dbg = {};
+        for (const [k, v] of out.entries()) {
+          if (v instanceof File) {
+            const info = `${v.name} (${v.type || "application/octet-stream"}, ${v.size} bytes)`;
+            dbg[k] = dbg[k] ? [].concat(dbg[k], info) : info;
+          } else {
+            dbg[k] = dbg[k] ? [].concat(dbg[k], v) : v;
+          }
         }
-        if (Array.isArray(payload.availability_times)) {
-          out.append("availability_times", JSON.stringify(payload.availability_times));
-        }
-        if (Array.isArray(payload.interests)) {
-          out.append("interests", JSON.stringify(payload.interests));
-        }
-        // Optional nested JSON blobs (backend may accept as JSON strings in multipart)
-        if (Object.keys(additionalEducation).length) {
-          out.append("additional_education", JSON.stringify(additionalEducation));
-        }
-        if (Object.keys(additionalExperience).length) {
-          out.append("additional_experience", JSON.stringify(additionalExperience));
-        }
-        if (cv instanceof File && cv.size > 0) out.append("cv", cv);
-        if (resume instanceof File && resume.size > 0) out.append("resume", resume);
+        // eslint-disable-next-line no-console
+        console.groupCollapsed("Volunteer submit (multipart, Option B)");
+        // eslint-disable-next-line no-console
+        console.log(dbg);
+        // eslint-disable-next-line no-console
+        console.groupEnd();
+      } catch {}
 
-        res = await fetch("/api/volunteers", { method: "POST", body: out });
-        data = await res.json().catch(() => null);
-      } else {
-        // Send arrays as true JSON arrays in JSON body
-        const jsonBody = {
-          ...payload,
-        };
-        // Include optional nested objects as real JSON objects
-        if (Object.keys(additionalEducation).length) jsonBody.additional_education = additionalEducation;
-        if (Object.keys(additionalExperience).length) jsonBody.additional_experience = additionalExperience;
-        res = await fetch("/api/volunteers", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(jsonBody),
-        });
-        data = await res.json().catch(() => null);
-      }
+      res = await fetch("/api/volunteers/", { method: "POST", body: out });
+      data = await res.json().catch(() => null);
       if (!res.ok) {
         // Map backend errors to inline fields where possible
         const backend = (data && typeof data === "object") ? data : {};

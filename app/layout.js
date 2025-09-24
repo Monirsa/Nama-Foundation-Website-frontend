@@ -17,6 +17,7 @@ import { Footer } from "./shared/Footer";
 // import "@fortawesome/fontawesome-svg-core/styles.css";
 // import "../";
 import "../lib/fontawesome";
+import { Toaster } from "@/components/ui/toaster";
 
 export default function RootLayout({ children }) {
   return (
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
       <body>
         {/* <Header /> */}
         {children}
+        <Toaster />
         <ChariticsApp />
         {/* <Footer /> */}
       </body>

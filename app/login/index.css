@@ -17,8 +17,9 @@ All colors MUST be HSL.
     --popover: 240 5.9% 10%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222.2 84% 4.9%;
+    /* Brand dark blue */
+    --primary: 231 62% 34%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
@@ -34,7 +35,7 @@ All colors MUST be HSL.
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 217 91% 60%;
+    --ring: 231 62% 34%;
 
     --radius: 0.75rem;
 
@@ -42,19 +43,19 @@ All colors MUST be HSL.
     --admin-bg: 0 0% 98%;
     --admin-sidebar: 0 0% 100%;
     --admin-content: 0 0% 98%;
-    --admin-accent: 217 91% 60%;
-    --admin-accent-hover: 217 91% 55%;
+    --admin-accent: 231 62% 34%;
+    --admin-accent-hover: 231 62% 29%;
     --admin-success: 142 76% 36%;
     --admin-warning: 38 92% 50%;
     --admin-error: 0 72% 51%;
     
     /* Gradients - Light Mode */
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(217 91% 45%));
+    --gradient-primary: linear-gradient(135deg, hsl(231 62% 34%), hsl(231 62% 28%));
     --gradient-success: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 31%));
     --gradient-admin: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 0% 96%));
     
     /* Shadows - Light Mode */
-    --shadow-admin: 0 10px 30px -10px hsl(217 91% 60% / 0.2);
+    --shadow-admin: 0 10px 30px -10px hsl(231 62% 34% / 0.2);
     --shadow-card: 0 4px 12px -4px hsl(220 13% 91% / 0.4);
     
     /* Transitions */
@@ -87,7 +88,7 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 217 91% 60%;
+    --primary: 231 62% 34%;
     --primary-foreground: 0 0% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -104,17 +105,17 @@ All colors MUST be HSL.
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 217 91% 60%;
+    --ring: 231 62% 34%;
     
     /* Admin Panel - Light Mode Override */
     --admin-bg: 0 0% 98%;
     --admin-sidebar: 0 0% 100%;
     --admin-content: 0 0% 98%;
-    --admin-accent: 217 91% 60%;
-    --admin-accent-hover: 217 91% 55%;
+    --admin-accent: 231 62% 34%;
+    --admin-accent-hover: 231 62% 29%;
     
     --gradient-admin: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 0% 96%));
-    --shadow-admin: 0 10px 30px -10px hsl(217 91% 60% / 0.2);
+    --shadow-admin: 0 10px 30px -10px hsl(231 62% 34% / 0.2);
     --shadow-card: 0 4px 12px -4px hsl(220 13% 91% / 0.4);
     
     --sidebar-background: 240 5.9% 10%;

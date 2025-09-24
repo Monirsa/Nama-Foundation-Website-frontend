@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const handleInputChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -46,7 +47,8 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/admin");
+      const next = searchParams.get("next") || "/admin";
+      router.push(next);
     } catch {
       setError("Unable to sign in. Please try again.");
     } finally {
@@ -142,7 +144,7 @@ export default function LoginPage() {
             <CardFooter className="flex flex-col gap-4">
               <Button
                 type="submit"
-                className="w-full h-11 rounded-lg text-base"
+                className="w-full h-11 rounded-lg text-base bg-[hsl(231_62%_34%)] hover:bg-[hsl(231_62%_29%)] text-white"
                 disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign In"}

@@ -3,11 +3,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Calendar, Terminal } from "lucide-react";
+import { Calendar, Terminal, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { name: "Events", href: "/admin/events", icon: Calendar },
+  { name: "Volunteers", href: "/admin/volunteers", icon: Users },
   { name: "Commands", href: "/admin/commands", icon: Terminal },
 ];
 
