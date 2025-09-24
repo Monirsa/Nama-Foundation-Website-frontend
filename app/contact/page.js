@@ -9,7 +9,7 @@ export default function Collect() {
           <h2 class="ul-breadcrumb-title m-2">Contact us</h2>
           <ul class="ul-breadcrumb-nav">
             <li>
-              <a href="index.html">Home</a>
+              <a href="/">Home</a>
             </li>
             <li>
               <span class="separator">

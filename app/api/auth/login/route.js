@@ -1,6 +1,7 @@
 // app/api/auth/login/route.js
 import { NextResponse } from "next/server";
-const DJANGO_TOKEN_URL = `${process.env.BACK_END}/api/token/`; // your URL
+
+const DJANGO_TOKEN_URL = `${process.env.BACK_END}/api/token/`;
 
 export async function POST(req) {
   const body = await req.json(); // { username, password }

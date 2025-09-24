@@ -185,6 +185,9 @@ export default function Header() {
                       <li>
                         <Link href="/volunteer">Volunteer</Link>{" "}
                       </li>
+                      <li>
+                        <Link href="/volunteer">Internship</Link>{" "}
+                      </li>
                     </ul>
                   </div>
                 </div>
@@ -196,7 +199,7 @@ export default function Header() {
                         <Link href="/services">NIJED</Link>
                       </li>
                       <li>
-                        <Link href="/services/details">Other Publications</Link>
+                        <Link href="/Resources">Other Publications</Link>
                       </li>
                     </ul>
                   </div>

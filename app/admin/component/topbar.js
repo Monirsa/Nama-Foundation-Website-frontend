@@ -22,10 +22,7 @@ export default function Topbar() {
       </div>
 
       <div className="flex items-center space-x-4">
-        <div className="relative hidden md:block">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search events... (⌘K)" className="w-64 pl-9" />
-        </div>
+        
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -46,10 +43,7 @@ export default function Topbar() {
                 </p>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Profile Settings</DropdownMenuItem>
-            <DropdownMenuItem>Account Settings</DropdownMenuItem>
-            <DropdownMenuSeparator />
+            
             <DropdownMenuItem>Sign out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

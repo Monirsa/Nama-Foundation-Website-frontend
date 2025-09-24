@@ -1,0 +1,47 @@
+// app/api/events/route.js
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+
+const DJANGO_EVENTS_URL = `${process.env.BACK_END}/api/events/`; // e.g. http://3.107.236.25
+
+export async function GET(req) {
+  const token = cookies().get("access")?.value;
+
+  // forward any query params (?page=...&search=... etc.)
+  const url = new URL(req.url);
+  const qs = url.search; // includes leading "?"
+  const target = DJANGO_EVENTS_URL + (qs || "");
+
+  const dj = await fetch(target, {
+    method: "GET",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    // no cache while developing
+    cache: "no-store",
+  });
+
+  const data = await dj.json().catch(() => ({}));
+  return NextResponse.json(data, { status: dj.status });
+}
+
+export async function POST(req) {
+  try {
+    const flatBody = await req.json(); // same flat shape you used in Postman
+    const token = cookies().get("access")?.value;
+
+    const dj = await fetch(DJANGO_EVENTS_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(flatBody),
+    });
+
+    const data = await dj.json().catch(() => ({}));
+    return NextResponse.json(data, { status: dj.status });
+  } catch (e) {
+    return NextResponse.json({ error: "Proxy error", details: String(e) }, { status: 500 });
+  }
+}

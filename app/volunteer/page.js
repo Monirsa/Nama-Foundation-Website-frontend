@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import VolunteerForm from './VolunteerForm';
 
 export default function VolunteerPage() {
   const [openIndex, setOpenIndex] = useState(null);
@@ -84,6 +85,7 @@ export default function VolunteerPage() {
           </div>
         </div>
       </section>
+      <VolunteerForm/>
     </main>
   );
 }

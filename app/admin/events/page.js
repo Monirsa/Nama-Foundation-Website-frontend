@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,12 +12,16 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { store } from "@/store";
+import { store } from "@/store"; // keep if you still want local actions for now
 
 export default function EventsIndexPage() {
   const { toast } = useToast();
 
-  const [events, setEvents] = useState(() => store.getEvents());
+  // --- NEW: bootstrap from API instead of local store
+  const [events, setEvents] = useState([]);
+  const [count, setCount] = useState(0); // if you need total later
+  const [loading, setLoading] = useState(true);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [rowSelection, setRowSelection] = useState({});
@@ -28,6 +32,36 @@ export default function EventsIndexPage() {
     onConfirm: () => {},
     variant: "default",
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/events", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        // Expecting { count, next, previous, results: [...] }
+        const list = Array.isArray(data?.results) ? data.results : [];
+        if (!cancelled) {
+          setEvents(list);
+          setCount(data?.count ?? list.length);
+        }
+      } catch (e) {
+        if (!cancelled) {
+          toast({
+            title: "Failed to load events",
+            description: String(e?.message || e),
+            variant: "destructive",
+          });
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => { cancelled = true; };
+  }, [toast]);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -42,10 +76,12 @@ export default function EventsIndexPage() {
     });
   }, [events, searchQuery, statusFilter]);
 
+  // Keep your existing local actions for now (optional to replace with API later)
   const handleStatusChange = (eventId, newStatus) => {
     const updatedEvent = store.updateEvent(eventId, { status: newStatus });
     if (updatedEvent) {
-      setEvents(store.getEvents());
+      // Ideally: re-fetch from API; for demo we just sync local
+      setEvents((prev) => prev.map((e) => (e.id === eventId ? { ...e, status: newStatus } : e)));
       toast({ title: "Event updated", description: `Event status changed to ${String(newStatus).toLowerCase()}.` });
     }
   };
@@ -58,7 +94,7 @@ export default function EventsIndexPage() {
       variant: "destructive",
       onConfirm: () => {
         if (store.deleteEvent(eventId)) {
-          setEvents(store.getEvents());
+          setEvents((prev) => prev.filter((e) => e.id !== eventId));
           toast({ title: "Event deleted", description: "The event has been successfully deleted." });
         }
         setConfirmDialog((prev) => ({ ...prev, open: false }));
@@ -67,7 +103,7 @@ export default function EventsIndexPage() {
   };
 
   const handleBulkDelete = () => {
-    const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]);
+    const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]).map((x) => Number(x));
     if (selectedIds.length === 0) return;
 
     setConfirmDialog({
@@ -76,24 +112,21 @@ export default function EventsIndexPage() {
       description: `Are you sure you want to delete ${selectedIds.length} event(s)? This action cannot be undone.`,
       variant: "destructive",
       onConfirm: () => {
-        const deletedCount = store.deleteEvents(selectedIds);
-        setEvents(store.getEvents());
+        selectedIds.forEach((id) => store.deleteEvent(id));
+        setEvents((prev) => prev.filter((e) => !selectedIds.includes(e.id)));
         setRowSelection({});
-        toast({ title: "Events deleted", description: `${deletedCount} event(s) have been successfully deleted.` });
+        toast({ title: "Events deleted", description: `${selectedIds.length} event(s) have been successfully deleted.` });
         setConfirmDialog((prev) => ({ ...prev, open: false }));
       },
     });
   };
 
   const handleBulkPublish = () => {
-    const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]);
+    const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]).map((x) => Number(x));
     if (selectedIds.length === 0) return;
 
-    selectedIds.forEach((id) => {
-      store.updateEvent(id, { status: "PUBLISHED" });
-    });
-
-    setEvents(store.getEvents());
+    selectedIds.forEach((id) => store.updateEvent(id, { status: "PUBLISHED" }));
+    setEvents((prev) => prev.map((e) => (selectedIds.includes(e.id) ? { ...e, status: "PUBLISHED" } : e)));
     setRowSelection({});
     toast({ title: "Events published", description: `${selectedIds.length} event(s) have been published.` });
   };
@@ -117,7 +150,7 @@ export default function EventsIndexPage() {
       header: "Start Date",
       cell: ({ row }) => {
         const date = new Date(row.getValue("eventDate"));
-        return isNaN(date) ? "—" : date.toLocaleDateString();
+        return isNaN(date) ? "—" : date.toLocaleString();
       },
     },
     {
@@ -134,8 +167,10 @@ export default function EventsIndexPage() {
       accessorKey: "updatedAt",
       header: "Updated",
       cell: ({ row }) => {
-        const date = new Date(row.getValue("updatedAt"));
-        return isNaN(date) ? "—" : date.toLocaleDateString();
+        const d = row.getValue("updatedAt");
+        if (!d) return "—";
+        const date = new Date(d);
+        return isNaN(date) ? "—" : date.toLocaleString();
       },
     },
     {
@@ -144,7 +179,6 @@ export default function EventsIndexPage() {
       cell: ({ row }) => {
         const ev = row.original;
         const nextStatus = ev.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
-
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -215,19 +249,9 @@ export default function EventsIndexPage() {
         </Select>
       </div>
 
-      {selectedCount > 0 && (
-        <div className="flex items-center gap-2 p-4 bg-primary/5 rounded-lg">
-          <span className="text-sm font-medium">{selectedCount} event(s) selected</span>
-          <Button size="sm" onClick={handleBulkPublish}>
-            Publish Selected
-          </Button>
-          <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
-            Delete Selected
-          </Button>
-        </div>
-      )}
-
-      {filteredEvents.length === 0 ? (
+      {loading ? (
+        <div className="py-12 text-center text-muted-foreground">Loading events…</div>
+      ) : filteredEvents.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <div className="p-6 bg-muted rounded-full mb-4">
             <Calendar className="h-8 w-8 text-muted-foreground" />
