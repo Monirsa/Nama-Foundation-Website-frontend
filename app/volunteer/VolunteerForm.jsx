@@ -1,725 +1,544 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
+import React, { useMemo, useState } from "react";
 
-export default function VolunteerApplicationForm() {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState("");
+// Hit your Next.js proxy (recommended) or swap to full Django URL.
+const API_URL = "/api/volunteers/";
 
-  function validate(fd) {
-    const err = {};
-    const required = [
-      "firstName",
-      "lastName",
+// Optional: centralize common lists
+const DAYS = [
+  "Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
+];
+const TIMES = ["Morning", "Afternoon", "Evening"];
+const INTERESTS = [
+  "Children","Disabled","Old folks","Orphanage","Environment",
+  "Technology","Advocacy","Student and Education","Refugee"
+];
+
+export default function VolunteerForm() {
+  const initialData = useMemo(
+    () => ({
+      first_name: "",
+      last_name: "",
+      email: "",
+      nationality: "",
+      phone_number: "",
+      date_of_birth: "", // YYYY-MM-DD
+      address_line_1: "",
+      address_line_2: "",
+      city: "",
+      state: "",
+      zip_code: "",
+      country: "",
+      languages: "",
+      education_level_1: "",
+      program_1: "",
+      availability_days: [],          // user picks
+      availability_times: [],         // user picks
+      interests: [],                  // user picks
+      skills_description: "",
+      motivation: "",
+      emergency_name: "",
+      emergency_relationship: "",
+      emergency_phone: "",
+      reference_1_name: "",
+      reference_1_contact: "",
+      has_medical_condition: false,
+      condition_details: "",
+      agreed_to_terms: false,
+    }),
+    []
+  );
+
+  const [formData, setFormData] = useState(initialData);
+  const [file, setFile] = useState(null); // PDF file
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+
+  // ------- Generic handlers -------
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const handleArrayToggle = (field, item) => {
+    setFormData((prev) => {
+      const set = new Set(prev[field]);
+      set.has(item) ? set.delete(item) : set.add(item);
+      return { ...prev, [field]: Array.from(set) };
+    });
+  };
+
+  const handleFileChange = (e) => {
+    const f = e.target.files?.[0] ?? null;
+    setFile(f);
+  };
+
+  // ------- Simple front-end validation -------
+  const validate = () => {
+    const errors = [];
+
+    // Basic required text fields
+    const requiredText = [
+      "first_name",
+      "last_name",
       "email",
-      "phone",
-      "nationality",
-      "dob",
-      "address1",
-      "city",
-      "state",
-      "zip",
+      "phone_number",
+      "date_of_birth",
       "country",
-      "educationLevel1",
-      "program1",
     ];
-    for (const k of required) {
-      if (!fd.get(k)) err[k] = "Required";
-    }
-    const days = fd.getAll("days");
-    if (!days || days.length === 0) err["days"] = "Select at least one day";
-    const times = fd.getAll("preferredTime");
-    if (!times || times.length === 0) err["preferredTime"] = "Select at least one time";
-    if (!fd.get("declarationAgree")) err["declarationAgree"] = "Please agree to the declaration";
-    return err;
-  }
+    requiredText.forEach((k) => {
+      if (!String(formData[k] || "").trim()) errors.push(`${k} is required`);
+    });
 
-  async function handleSubmit(e) {
+    if (!formData.agreed_to_terms) {
+      errors.push("You must agree to terms.");
+    }
+
+    // Require at least one availability day/time and one interest (customize if not needed)
+    if (formData.availability_days.length === 0)
+      errors.push("Select at least one availability day.");
+    if (formData.availability_times.length === 0)
+      errors.push("Select at least one availability time.");
+    if (formData.interests.length === 0)
+      errors.push("Select at least one interest.");
+
+    // If user says they have a condition, details are required
+    if (formData.has_medical_condition && !formData.condition_details.trim()) {
+      errors.push("Please provide details for the medical condition.");
+    }
+
+    // Require PDF
+    if (!file) errors.push("Please upload your PDF (CV/Resume).");
+    else if (file.type !== "application/pdf") {
+      errors.push("Only PDF files are accepted.");
+    }
+
+    return errors;
+  };
+
+  // ------- Submit (multipart/form-data) -------
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
-    const err = validate(fd);
-    setErrors(err);
-    setFormError("");
-    if (Object.keys(err).length) {
-      toast({ title: "Missing information", description: "Please fill all required fields.", variant: "destructive" });
+    setMessage("");
+
+    const errors = validate();
+    if (errors.length) {
+      setMessage("Error: " + errors.join(" | "));
       return;
     }
-    setSubmitting(true);
-    const getAll = (name) => Array.from(fd.getAll(name) || []);
-    // Pre-validate file sizes to avoid 413 from server
-    const cvFile = fd.get("cv");
-    const resumeFile = fd.get("resume");
-    const MAX_MB = 5; // API docs: max 5MB for CV/resume
-    const MAX_BYTES = MAX_MB * 1024 * 1024;
-    if ((cvFile instanceof File && cvFile.size > MAX_BYTES) || (resumeFile instanceof File && resumeFile.size > MAX_BYTES)) {
-      const which = (cvFile instanceof File && cvFile.size > MAX_BYTES) ? "CV" : "Resume";
-      const msg = `${which} is too large. Max ${MAX_MB}MB.`;
-      setFormError(msg);
-      toast({ title: "File too large", description: msg, variant: "destructive" });
-      setSubmitting(false);
-      return;
-    }
-    const payload = {
-      first_name: fd.get("firstName") || "",
-      last_name: fd.get("lastName") || "",
-      email: fd.get("email") || "",
-      nationality: fd.get("nationality") || "",
-      phone_number: fd.get("phone") || "",
-      date_of_birth: fd.get("dob") || "",
-      address_line_1: fd.get("address1") || "",
-      address_line_2: fd.get("address2") || "",
-      city: fd.get("city") || "",
-      state: fd.get("state") || "",
-      zip_code: fd.get("zip") || "",
-      country: fd.get("country") || "",
-      languages: (fd.get("languages") || "").toString(),
-      education_level_1: fd.get("educationLevel1") || "",
-      program_1: fd.get("program1") || "",
-      education_level_2: fd.get("educationLevel2") || "",
-      program_2: fd.get("program2") || "",
-      education_level_3: fd.get("educationLevel3") || "",
-      program_3: fd.get("program3") || "",
-      availability_days: getAll("days"),
-      availability_times: getAll("preferredTime"),
-      interests: getAll("interests"),
-      skills_description: fd.get("skills") || "",
-      experience_1_name: fd.get("organization1") || "",
-      experience_1_role: fd.get("role1") || "",
-      experience_1_duration: fd.get("duration1") || "",
-      experience_2_name: fd.get("organization2") || "",
-      experience_2_role: fd.get("role2") || "",
-      experience_2_duration: fd.get("duration2") || "",
-      experience_3_name: fd.get("organization3") || "",
-      experience_3_role: fd.get("role3") || "",
-      experience_3_duration: fd.get("duration3") || "",
-      motivation: fd.get("motivation") || "",
-      emergency_name: fd.get("emergencyName") || "",
-      emergency_relationship: fd.get("relationship") || "",
-      emergency_phone: fd.get("emergencyPhone") || "",
-      reference_1_name: fd.get("referenceName1") || "",
-      reference_1_contact: fd.get("referenceContact1") || "",
-      reference_2_name: fd.get("referenceName2") || "",
-      reference_2_contact: fd.get("referenceContact2") || "",
-      has_medical_condition: String(fd.get("medicalCondition")) === "Yes",
-      condition_details: fd.get("medicalDetails") || "",
-      agreed_to_terms: !!fd.get("declarationAgree"),
-    };
 
-    // Compose optional nested objects expected by backend (as JSON strings)
-    const additionalEducation = {};
-    const additionalExperience = {};
-
+    setLoading(true);
     try {
-      // Build multipart form so optional files can be uploaded
-      const cv = cvFile;
-      const resume = resumeFile;
+      const payload = new FormData();
 
-      let res, data;
-      // Option B: Always send multipart/form-data
-      const out = new FormData();
-      const scalarKeys = [
-        "first_name","last_name","email","nationality","phone_number","date_of_birth",
-        "address_line_1","address_line_2","city","state","zip_code","country","languages",
-        "education_level_1","program_1","education_level_2","program_2","education_level_3","program_3",
-        "skills_description","experience_1_name","experience_1_role","experience_1_duration",
-        "experience_2_name","experience_2_role","experience_2_duration",
-        "experience_3_name","experience_3_role","experience_3_duration",
-        "motivation","emergency_name","emergency_relationship","emergency_phone",
-        "reference_1_name","reference_1_contact","reference_2_name","reference_2_contact",
-        "condition_details"
-      ];
-      scalarKeys.forEach((k)=>{ if (payload[k] != null) out.append(k, String(payload[k])); });
-      out.append("has_medical_condition", String(payload.has_medical_condition));
-      out.append("agreed_to_terms", String(payload.agreed_to_terms));
-
-      // Arrays as JSON strings (to satisfy backends that say "must be valid JSON")
-      out.append("availability_days", JSON.stringify(payload.availability_days || []));
-      out.append("availability_times", JSON.stringify(payload.availability_times || []));
-      out.append("interests", JSON.stringify(payload.interests || []));
-
-      // Files if present
-      if (cv instanceof File && cv.size > 0) out.append("cv", cv);
-      if (resume instanceof File && resume.size > 0) out.append("resume", resume);
-
-      // Debug log
-      try {
-        const dbg = {};
-        for (const [k, v] of out.entries()) {
-          if (v instanceof File) {
-            const info = `${v.name} (${v.type || "application/octet-stream"}, ${v.size} bytes)`;
-            dbg[k] = dbg[k] ? [].concat(dbg[k], info) : info;
-          } else {
-            dbg[k] = dbg[k] ? [].concat(dbg[k], v) : v;
-          }
+      // Append all fields
+      for (const key in formData) {
+        const val = formData[key];
+        if (Array.isArray(val)) {
+          payload.append(key, JSON.stringify(val)); // DRF JSON parse on server
+        } else if (typeof val === "boolean") {
+          payload.append(key, val ? "true" : "false");
+        } else {
+          payload.append(key, val ?? "");
         }
-        // eslint-disable-next-line no-console
-        console.groupCollapsed("Volunteer submit (multipart, Option B)");
-        // eslint-disable-next-line no-console
-        console.log(dbg);
-        // eslint-disable-next-line no-console
-        console.groupEnd();
-      } catch {}
-
-      res = await fetch("/api/volunteers/", { method: "POST", body: out });
-      data = await res.json().catch(() => null);
-      if (!res.ok) {
-        // Map backend errors to inline fields where possible
-        const backend = (data && typeof data === "object") ? data : {};
-        const map = {
-          first_name: "firstName",
-          last_name: "lastName",
-          email: "email",
-          phone_number: "phone",
-          nationality: "nationality",
-          date_of_birth: "dob",
-          address_line_1: "address1",
-          address_line_2: "address2",
-          city: "city",
-          state: "state",
-          zip_code: "zip",
-          country: "country",
-          languages: "languages",
-          education_level_1: "educationLevel1",
-          program_1: "program1",
-          education_2: "educationLevel2",
-          program_2: "program2",
-          education_3: "educationLevel3",
-          program_3: "program3",
-          availability_days: "days",
-          availability_times: "preferredTime",
-          interests: "interests",
-          skills_description: "skills",
-          experience_1_name: "organization1",
-          experience_1_role: "role1",
-          experience_1_duration: "duration1",
-          motivation: "motivation",
-          emergency_name: "emergencyName",
-          emergency_relationship: "relationship",
-          emergency_phone: "emergencyPhone",
-          reference_1_name: "referenceName1",
-          reference_1_contact: "referenceContact1",
-          reference_2_name: "referenceName2",
-          reference_2_contact: "referenceContact2",
-          cv: "cv",
-          resume: "resume",
-          agreed_to_terms: "declarationAgree",
-        };
-        const errObj = {};
-        if (backend && typeof backend === "object") {
-          Object.entries(backend).forEach(([k, v]) => {
-            const key = map[k] || k;
-            const msg = Array.isArray(v) ? v.join(", ") : String(v);
-            errObj[key] = msg || "Invalid";
-          });
-        }
-        if (Object.keys(errObj).length) setErrors(errObj);
-        // Prefer API-provided messages verbatim
-        let message = "";
-        if (backend?.detail) message = String(backend.detail);
-        else if (backend?.non_field_errors) message = Array.isArray(backend.non_field_errors) ? backend.non_field_errors.join("; ") : String(backend.non_field_errors);
-        else if (typeof data === "string") message = data;
-        else if (Object.values(errObj)[0]) message = String(Object.values(errObj)[0]);
-        else message = `HTTP ${res.status}`;
-        setFormError(message);
-        throw new Error(String(message));
       }
-      toast({ title: "Submitted successfully", description: "Thank you for applying!" });
-      form.reset();
-      router.push("/");
+
+      // Append file under the exact field name your backend expects
+      // Adjust "cv" / "resume" to match your DRF serializer
+      payload.append("cv", file);
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: payload,
+        // credentials: "include", // enable if you rely on cookies/CSRF behind your Next proxy
+      });
+
+      if (res.status === 201) {
+        setMessage("Submission successful! ✅");
+        setFormData(initialData);
+        setFile(null);
+      } else {
+        const err = await safeJson(res);
+        setMessage("Error: " + JSON.stringify(err));
+      }
     } catch (err) {
-      toast({ title: "Submission failed", description: formError || err?.message || "Please try again.", variant: "destructive" });
+      setMessage("Network error: " + err.message);
+    } finally {
+      setLoading(false);
     }
-    finally { setSubmitting(false); }
-  }
+  };
 
   return (
-    <div className="ul-inner-contact-container">
-      {formError && (
-        <div className="mb-4 p-3 rounded-md border border-red-300 bg-red-50 text-red-700">
-          {formError}
+    <div style={{ maxWidth: 760, margin: "auto", padding: 16 }}>
+      <h2 style={{ marginBottom: 8 }}>Volunteer Application</h2>
+      <p style={{ margin: 0 }}>
+        Fill the fields below and upload your <strong>PDF</strong> resume/CV.
+      </p>
+
+      <form onSubmit={handleSubmit} style={{ marginTop: 16 }}>
+        {/* Basic Info */}
+        <Section title="Personal Information">
+          <Row>
+            <Input
+              label="First Name *"
+              name="first_name"
+              value={formData.first_name}
+              onChange={handleChange}
+              required
+            />
+            <Input
+              label="Last Name *"
+              name="last_name"
+              value={formData.last_name}
+              onChange={handleChange}
+              required
+            />
+          </Row>
+
+          <Row>
+            <Input
+              label="Email *"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
+            <Input
+              label="Phone Number *"
+              name="phone_number"
+              value={formData.phone_number}
+              onChange={handleChange}
+              required
+            />
+          </Row>
+
+          <Row>
+            <Input
+              label="Nationality"
+              name="nationality"
+              value={formData.nationality}
+              onChange={handleChange}
+            />
+            <Input
+              label="Date of Birth *"
+              name="date_of_birth"
+              type="date"
+              value={formData.date_of_birth}
+              onChange={handleChange}
+              required
+            />
+          </Row>
+        </Section>
+
+        {/* Address */}
+        <Section title="Address">
+          <Row>
+            <Input
+              label="Address Line 1"
+              name="address_line_1"
+              value={formData.address_line_1}
+              onChange={handleChange}
+            />
+            <Input
+              label="Address Line 2"
+              name="address_line_2"
+              value={formData.address_line_2}
+              onChange={handleChange}
+            />
+          </Row>
+          <Row>
+            <Input label="City" name="city" value={formData.city} onChange={handleChange} />
+            <Input label="State" name="state" value={formData.state} onChange={handleChange} />
+          </Row>
+          <Row>
+            <Input
+              label="Zip Code"
+              name="zip_code"
+              value={formData.zip_code}
+              onChange={handleChange}
+            />
+            <Input
+              label="Country *"
+              name="country"
+              value={formData.country}
+              onChange={handleChange}
+              required
+            />
+          </Row>
+        </Section>
+
+        {/* Education & Languages */}
+        <Section title="Education & Languages">
+          <Row>
+            <Input
+              label="Education Level"
+              name="education_level_1"
+              value={formData.education_level_1}
+              onChange={handleChange}
+            />
+            <Input
+              label="Program / Major"
+              name="program_1"
+              value={formData.program_1}
+              onChange={handleChange}
+            />
+          </Row>
+          <Row>
+            <Input
+              label="Languages (comma separated)"
+              name="languages"
+              value={formData.languages}
+              onChange={handleChange}
+              placeholder="e.g., English, Arabic, Malay"
+            />
+          </Row>
+        </Section>
+
+        {/* Availability & Interests */}
+        <Section title="Availability & Interests">
+          <CheckboxGroup
+            label="Days *"
+            items={DAYS}
+            values={formData.availability_days}
+            onToggle={(v) => handleArrayToggle("availability_days", v)}
+          />
+          <CheckboxGroup
+            label="Times *"
+            items={TIMES}
+            values={formData.availability_times}
+            onToggle={(v) => handleArrayToggle("availability_times", v)}
+          />
+          <CheckboxGroup
+            label="Interests *"
+            items={INTERESTS}
+            values={formData.interests}
+            onToggle={(v) => handleArrayToggle("interests", v)}
+          />
+        </Section>
+
+        {/* Skills & Motivation */}
+        <Section title="Skills & Motivation">
+          <Textarea
+            label="Skills / Experience"
+            name="skills_description"
+            value={formData.skills_description}
+            onChange={handleChange}
+            placeholder="Briefly describe your skills and relevant experience"
+          />
+          <Textarea
+            label="Motivation"
+            name="motivation"
+            value={formData.motivation}
+            onChange={handleChange}
+            placeholder="Why do you want to volunteer?"
+          />
+        </Section>
+
+        {/* Emergency & Reference */}
+        <Section title="Emergency Contact & Reference">
+          <Row>
+            <Input
+              label="Emergency Name"
+              name="emergency_name"
+              value={formData.emergency_name}
+              onChange={handleChange}
+            />
+            <Input
+              label="Relationship"
+              name="emergency_relationship"
+              value={formData.emergency_relationship}
+              onChange={handleChange}
+            />
+          </Row>
+          <Row>
+            <Input
+              label="Emergency Phone"
+              name="emergency_phone"
+              value={formData.emergency_phone}
+              onChange={handleChange}
+            />
+          </Row>
+          <Row>
+            <Input
+              label="Reference Name"
+              name="reference_1_name"
+              value={formData.reference_1_name}
+              onChange={handleChange}
+            />
+            <Input
+              label="Reference Contact"
+              name="reference_1_contact"
+              value={formData.reference_1_contact}
+              onChange={handleChange}
+              placeholder="email@domain.com | +60-xxx"
+            />
+          </Row>
+        </Section>
+
+        {/* Health */}
+        <Section title="Health">
+          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <input
+              type="checkbox"
+              name="has_medical_condition"
+              checked={formData.has_medical_condition}
+              onChange={handleChange}
+            />
+            I have a medical condition to declare
+          </label>
+
+          {formData.has_medical_condition && (
+            <Textarea
+              label="Condition Details *"
+              name="condition_details"
+              value={formData.condition_details}
+              onChange={handleChange}
+            />
+          )}
+        </Section>
+
+        {/* File upload & Terms */}
+        <Section title="Upload & Consent">
+          <div>
+            <label style={{ display: "block", marginBottom: 6 }}>
+              Resume/CV (PDF only) *
+            </label>
+            <input type="file" accept="application/pdf" onChange={handleFileChange} />
+            {file && (
+              <div style={{ fontSize: 12, marginTop: 6 }}>
+                Selected: {file.name} ({Math.round(file.size / 1024)} KB)
+              </div>
+            )}
+          </div>
+
+          <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
+            <input
+              type="checkbox"
+              name="agreed_to_terms"
+              checked={formData.agreed_to_terms}
+              onChange={handleChange}
+            />
+            I agree to the terms and privacy policy *
+          </label>
+        </Section>
+
+        <button type="submit" disabled={loading} style={{ marginTop: 12 }}>
+          {loading ? "Submitting..." : "Submit Application"}
+        </button>
+      </form>
+
+      {message && (
+        <div
+          style={{
+            marginTop: 16,
+            color: message.startsWith("Error") ? "red" : "green",
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+          }}
+        >
+          {message}
         </div>
       )}
-      <form onSubmit={handleSubmit} className="ul-contact-form ul-form">
-        <div className="row row-cols-1 row-cols-xxs-1 ul-bs-row">
-          {/* ================= Header ================= */}
-          <div className="col-12 text-center">
-            <h2 className="ul-title">Name Foundation Volunteer Application Form</h2>
-          </div>
-
-          {/* ================= Personal Information ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Personal Information:</h3>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="firstName">
-                First Name <span className="required">*</span>
-              </label>
-              <input type="text" id="firstName" name="firstName" placeholder="First Name" required />
-              {errors.firstName && <small className="text-red-600">{errors.firstName}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="lastName">
-                Last Name <span className="required">*</span>
-              </label>
-              <input type="text" id="lastName" name="lastName" placeholder="Last Name" required />
-              {errors.lastName && <small className="text-red-600">{errors.lastName}</small>}
-            </div>
-          </div>
-
-          {/* Address block: two-column rows */}
-          <div className="col-12">
-            <div className="form-group">
-              <label>Address</label>
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="address1">
-                Address Line 1 <span className="required">*</span>
-              </label>
-              <input type="text" id="address1" name="address1" placeholder="Address Line 1" required />
-              {errors.address1 && <small className="text-red-600">{errors.address1}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="address2">
-                Address Line 2 <span className="required">*</span>
-              </label>
-              <input type="text" id="address2" name="address2" placeholder="Address Line 2" />
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="city">
-                City <span className="required">*</span>
-              </label>
-              <input type="text" id="city" name="city" placeholder="City" required />
-              {errors.city && <small className="text-red-600">{errors.city}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="state">
-                State <span className="required">*</span>
-              </label>
-              <input type="text" id="state" name="state" placeholder="State" required />
-              {errors.state && <small className="text-red-600">{errors.state}</small>}
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="zip">
-                Zip Code <span className="required">*</span>
-              </label>
-              <input type="text" id="zip" name="zip" placeholder="Zip" required />
-              {errors.zip && <small className="text-red-600">{errors.zip}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="country">
-                Country <span className="required">*</span>
-              </label>
-              <select id="country" name="country" defaultValue="" required>
-                <option value="">Select Country</option>
-                <option value="Malaysia">Malaysia</option>
-                <option value="Saudi Arabia">Saudi Arabia</option>
-                <option value="Syria">Syria</option>
-                <option value="Indonesia">Indonesia</option>
-                <option value="Other">Other</option>
-              </select>
-              {errors.country && <small className="text-red-600">{errors.country}</small>}
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="email">
-                Email <span className="required">*</span>
-              </label>
-              <input type="email" id="email" name="email" placeholder="Email Address" required />
-              {errors.email && <small className="text-red-600">{errors.email}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="phone">
-                Phone Number <span className="required">*</span>
-              </label>
-              <input type="text" id="phone" name="phone" placeholder="Phone Number" required />
-              {errors.phone && <small className="text-red-600">{errors.phone}</small>}
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="nationality">
-                Nationality <span className="required">*</span>
-              </label>
-              <select id="nationality" name="nationality" defaultValue="" required>
-                <option value="">Select Country</option>
-                <option value="Malaysian">Malaysian</option>
-                <option value="Syrian">Syrian</option>
-                <option value="Saudi">Saudi</option>
-                <option value="Other">Other</option>
-              </select>
-              {errors.nationality && <small className="text-red-600">{errors.nationality}</small>}
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="dob">
-                Date of Birth <span className="required">*</span>
-              </label>
-              <input type="date" id="dob" name="dob" required />
-              {errors.dob && <small className="text-red-600">{errors.dob}</small>}
-            </div>
-          </div>
-
-          <div className="col-12">
-            <div className="form-group">
-              <label htmlFor="languages">Language Proficiency (Please list languages spoken)</label>
-              <textarea id="languages" name="languages" placeholder=""></textarea>
-            </div>
-          </div>
-
-          {/* ================= Education ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Education</h3>
-            <p className="ul-section-desc">Some description about this section</p>
-          </div>
-
-          {/* Education row #1 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="educationLevel1">
-                Education Level <span className="required">*</span>
-              </label>
-              <select id="educationLevel1" name="educationLevel1" defaultValue="" required>
-                <option value="">- Select -</option>
-                <option>High School</option>
-                <option>Diploma</option>
-                <option>Bachelor</option>
-                <option>Master</option>
-                <option>PhD</option>
-              </select>
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="program1">
-                Program <span className="required">*</span>
-              </label>
-              <input type="text" id="program1" name="program1" placeholder="Program" required />
-              {errors.program1 && <small className="text-red-600">{errors.program1}</small>}
-            </div>
-          </div>
-
-          {/* Education row #2 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="educationLevel2">Education Level</label>
-              <select id="educationLevel2" name="educationLevel2" defaultValue="">
-                <option value="">- Select -</option>
-                <option>High School</option>
-                <option>Diploma</option>
-                <option>Bachelor</option>
-                <option>Master</option>
-                <option>PhD</option>
-              </select>
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="program2">Program</label>
-              <input type="text" id="program2" name="program2" placeholder="Program" />
-            </div>
-          </div>
-
-          {/* Education row #3 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="educationLevel3">Education Level</label>
-              <select id="educationLevel3" name="educationLevel3" defaultValue="">
-                <option value="">- Select -</option>
-                <option>High School</option>
-                <option>Diploma</option>
-                <option>Bachelor</option>
-                <option>Master</option>
-                <option>PhD</option>
-              </select>
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="program3">Program</label>
-              <input type="text" id="program3" name="program3" placeholder="Program" />
-            </div>
-          </div>
-
-          {/* ================= Availability ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Availability</h3>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label>
-                Days of the Week Available <span className="required">*</span>
-              </label>
-              <div className="checkbox-group">
-                {["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((d) => (
-                  <label key={d}><input type="checkbox" name="days" value={d} /> {d}</label>
-                ))}
-              </div>
-              {errors.days && <small className="text-red-600">{errors.days}</small>}
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label>
-                Preferred Time <span className="required">*</span>
-              </label>
-              <div className="checkbox-group">
-                {["Morning","Afternoon","Evening"].map((t) => (
-                  <label key={t}><input type="checkbox" name="preferredTime" value={t} /> {t}</label>
-                ))}
-              </div>
-              {errors.preferredTime && <small className="text-red-600">{errors.preferredTime}</small>}
-            </div>
-          </div>
-
-          {/* ================= Skills & Interests ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Skills and Interests</h3>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label>
-                Interests <span className="required">*</span>
-              </label>
-              <div className="checkbox-group">
-                {[
-                  "Children","Disabled","Old folks","Orphanage",
-                  "Environment","Technology","Advocacy",
-                  "Student and Education","Refugee",
-                ].map((i) => (
-                  <label key={i}><input type="checkbox" name="interests" value={i} /> {i}</label>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="skills">
-                Do you possess any particular skills that you can apply here? Please specify.
-              </label>
-              <textarea id="skills" name="skills" placeholder=""></textarea>
-            </div>
-          </div>
-
-          {/* ================= Previous Volunteer Experience ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Previous Volunteer Experience:</h3>
-          </div>
-
-          {/* Experience row #1 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="org1">
-                Organization Name <span className="required">*</span>
-              </label>
-              <input type="text" id="org1" name="organization1" placeholder="Organization Name" required />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="role1">
-                Role/Responsibilities <span className="required">*</span>
-              </label>
-              <input type="text" id="role1" name="role1" placeholder="Role/Responsibilities" required />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="duration1">
-                Duration <span className="required">*</span>
-              </label>
-              <input type="text" id="duration1" name="duration1" placeholder="Duration" required />
-            </div>
-          </div>
-
-          {/* Experience row #2 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="org2">Organization Name</label>
-              <input type="text" id="org2" name="organization2" placeholder="Organization Name" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="role2">Role/Responsibilities</label>
-              <input type="text" id="role2" name="role2" placeholder="Role/Responsibilities" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="duration2">Duration</label>
-              <input type="text" id="duration2" name="duration2" placeholder="Duration" />
-            </div>
-          </div>
-
-          <div className="col-12">
-            <div className="form-group">
-              <label htmlFor="motivation">
-                Why do you want to volunteer with us? <span className="required">*</span>
-              </label>
-              <input type="text" id="motivation" name="motivation" placeholder="" />
-            </div>
-          </div>
-
-          {/* ================= References ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">References</h3>
-          </div>
-
-          {/* Reference #1 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="refName1">
-                Name <span className="required">*</span>
-              </label>
-              <input type="text" id="refName1" name="referenceName1" placeholder="First Name" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="refContact1">
-                Contact Information <span className="required">*</span>
-              </label>
-              <input type="text" id="refContact1" name="referenceContact1" placeholder="Contact Information" />
-            </div>
-          </div>
-
-          {/* Reference #2 */}
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="refName2">Name</label>
-              <input type="text" id="refName2" name="referenceName2" placeholder="First Name" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="refContact2">Contact Information</label>
-              <input type="text" id="refContact2" name="referenceContact2" placeholder="Contact Information" />
-            </div>
-          </div>
-
-          {/* ================= Emergency Contact ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Emergency Contact</h3>
-            <p className="ul-section-desc">Some description about this section</p>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="emergencyName">Emergency Contact Name</label>
-              <input type="text" id="emergencyName" name="emergencyName" placeholder="Emergency Contact Name" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="relationship">Relationship</label>
-              <input type="text" id="relationship" name="relationship" placeholder="Relationship" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="emergencyPhone">Emergency Contact Phone</label>
-              <input type="text" id="emergencyPhone" name="emergencyPhone" placeholder="Emergency Contact Phone" />
-            </div>
-          </div>
-
-          {/* ================= Documents (optional) ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Documents (optional)</h3>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="cv">CV (PDF/DOC)</label>
-              <input type="file" id="cv" name="cv" accept=".pdf,.doc,.docx" />
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="resume">Resume (PDF/DOC)</label>
-              <input type="file" id="resume" name="resume" accept=".pdf,.doc,.docx" />
-            </div>
-          </div>
-
-          {/* ================= Declaration ================= */}
-          <div className="col-12">
-            <h3 className="ul-section-title">Declaration</h3>
-          </div>
-
-          <div className="col">
-            <div className="form-group">
-              <label>
-                Do you have any medical/other conditions which might limit your performance as a volunteer?{" "}
-                <span className="required">*</span>
-              </label>
-              <div className="radio-group">
-                <label><input type="radio" name="medicalCondition" value="No" required /> No</label>
-                <label><input type="radio" name="medicalCondition" value="Yes" required /> Yes</label>
-              </div>
-            </div>
-          </div>
-          <div className="col">
-            <div className="form-group">
-              <label htmlFor="medicalDetails">If yes, please specify.</label>
-              <input type="text" id="medicalDetails" name="medicalDetails" placeholder="" />
-            </div>
-          </div>
-
-          <div className="col-12">
-            <div className="form-group">
-              <label className="checkbox-inline">
-                <input type="checkbox" name="declarationAgree" />{" "}
-                I commit to performing the duties outlined in the job's duty statement to the best of my ability and adhere
-                to the guidelines set forth by NAMA Foundation. I affirm that my responses to the preceding questions are
-                accurate, complete, and truthful to the best of my knowledge. I acknowledge that any misrepresentation or
-                omission in this application may result in the disqualification of my candidacy or, if selected as a
-                full-time volunteer, may lead to the early termination of my contract.
-              </label>
-              {errors.declarationAgree && <small className="text-red-600">{errors.declarationAgree}</small>}
-            </div>
-          </div>
-
-          {/* ================= Submit ================= */}
-          <div className="col-12 text-left">
-            <button type="submit" className="ul-btn" disabled={submitting}>
-              {submitting ? "Submitting..." : "Submit Form"}
-            </button>
-          </div>
-        </div>
-      </form>
     </div>
   );
+}
+
+/* ---------- Small presentational helpers ---------- */
+
+function Section({ title, children }) {
+  return (
+    <fieldset style={{ border: "1px solid #3333", borderRadius: 8, padding: 12, marginTop: 12 }}>
+      <legend style={{ padding: "0 6px", fontWeight: 600 }}>{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+function Row({ children }) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+        gap: 12,
+        marginBottom: 8,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Input({ label, ...props }) {
+  return (
+    <label style={{ display: "grid", gap: 6 }}>
+      <span style={{ fontSize: 12, opacity: 0.9 }}>{label}</span>
+      <input
+        {...props}
+        style={{
+          padding: "8px 10px",
+          border: "1px solid #ccc",
+          borderRadius: 6,
+          outline: "none",
+        }}
+      />
+    </label>
+  );
+}
+
+function Textarea({ label, ...props }) {
+  return (
+    <label style={{ display: "grid", gap: 6, marginTop: 8 }}>
+      <span style={{ fontSize: 12, opacity: 0.9 }}>{label}</span>
+      <textarea
+        {...props}
+        rows={4}
+        style={{
+          padding: "8px 10px",
+          border: "1px solid #ccc",
+          borderRadius: 6,
+          outline: "none",
+          resize: "vertical",
+        }}
+      />
+    </label>
+  );
+}
+
+function CheckboxGroup({ label, items, values, onToggle }) {
+  return (
+    <div style={{ marginTop: 8, marginBottom: 8 }}>
+      <div style={{ fontSize: 12, opacity: 0.9, marginBottom: 6 }}>{label}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+        {items.map((it) => {
+          const checked = values.includes(it);
+          return (
+            <label key={it} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => onToggle(it)}
+              />
+              {it}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Safely parse JSON error bodies (or return plain text) */
+async function safeJson(res) {
+  try {
+    const txt = await res.text();
+    return JSON.parse(txt);
+  } catch {
+    return { status: res.status, statusText: res.statusText };
+  }
 }

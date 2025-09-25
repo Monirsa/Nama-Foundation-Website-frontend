@@ -2,44 +2,85 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
-const BASE = process.env.BACK_END; // e.g., http://host
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
+const BASE = process.env.BACK_END || "http://3.107.236.25";
+const API_BASE = BASE.replace(/\/+$/, "");
+
+function targetUrl(id) {
+  return `${API_BASE}/api/volunteers/${id}/`;
+}
+function unauthorized() {
+  return NextResponse.json(
+    { detail: "Authentication credentials were not provided." },
+    { status: 401 }
+  );
+}
 function authHeader() {
   const token = cookies().get("access")?.value;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return token ? { Authorization: `Bearer ${token}` } : null;
 }
 
-async function forward(method, id, { jsonBody, formBody } = {}) {
-  const url = `${BASE}/api/volunteers/${id}/`;
-  const init = { method, headers: { ...authHeader() }, cache: "no-store" };
-  if (formBody) {
-    init.body = formBody;
-  } else if (jsonBody) {
-    init.headers["Content-Type"] = "application/json";
-    init.body = JSON.stringify(jsonBody);
-  }
-  const res = await fetch(url, init);
-  const ct = res.headers.get("content-type") || "";
-  const data = ct.includes("application/json") ? await res.json().catch(() => ({})) : await res.text().catch(() => "");
-  return NextResponse.json(ct.includes("application/json") ? data : { detail: data }, { status: res.status });
+// ---------- GET (admin/auth required) ----------
+export async function GET(req, { params }) {
+  const auth = authHeader();
+  if (!auth) return unauthorized();
+
+  const upstream = await fetch(
+    targetUrl(params.id) + (new URL(req.url).search || ""),
+    { cache: "no-store", redirect: "manual", headers: { ...auth } }
+  );
+
+  const ct = upstream.headers.get("content-type") || "";
+  const body = await upstream.text().catch(() => "");
+  return new NextResponse(body, {
+    status: upstream.status,
+    headers: { "content-type": ct || "text/plain" },
+  });
 }
 
-export async function GET(_req, { params }) {
-  return forward("GET", params.id);
-}
-
+// ---------- PATCH (raw pass-through) ----------
 export async function PATCH(req, { params }) {
-  const ct = req.headers.get("content-type") || "";
-  if (ct.includes("multipart/form-data")) {
-    const inForm = await req.formData();
-    const outForm = new FormData();
-    for (const [k, v] of inForm.entries()) outForm.append(k, v);
-    return forward("PATCH", params.id, { formBody: outForm });
+  try {
+    const incoming = new Headers(req.headers);
+    const forward = new Headers();
+    incoming.forEach((v, k) => {
+      const key = k.toLowerCase();
+      if (["host", "content-length", "connection", "accept-encoding"].includes(key)) return;
+      forward.set(k, v);
+    });
+
+    const upstream = await fetch(targetUrl(params.id), {
+      method: "PATCH",
+      headers: forward,
+      body: req.body,
+      redirect: "manual",
+      // @ts-ignore
+      duplex: "half",
+    });
+
+    const ct = upstream.headers.get("content-type") || "";
+    const body = await upstream.text().catch(() => "");
+    return new NextResponse(body, {
+      status: upstream.status,
+      headers: { "content-type": ct || "text/plain" },
+    });
+  } catch (e) {
+    return NextResponse.json({ error: "Proxy error", details: String(e) }, { status: 500 });
   }
-  const json = await req.json().catch(() => ({}));
-  return forward("PATCH", params.id, { jsonBody: json });
 }
 
+// ---------- DELETE (pass-through) ----------
 export async function DELETE(_req, { params }) {
-  return forward("DELETE", params.id);
+  const upstream = await fetch(targetUrl(params.id), {
+    method: "DELETE",
+    redirect: "manual",
+  });
+  const ct = upstream.headers.get("content-type") || "";
+  const body = await upstream.text().catch(() => "");
+  return new NextResponse(body, {
+    status: upstream.status,
+    headers: { "content-type": ct || "text/plain" },
+  });
 }

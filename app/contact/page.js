@@ -1,19 +1,104 @@
+"use client";
+
 import Header from "../shared/Header";
-// import Stats from "../sections/Stats";
+import React, { useState } from "react";
+
+const API_URL = "/api/support/"; // goes through your Next proxy
 
 export default function Collect() {
+  const [loading, setLoading] = useState(false);
+  const [serverMsg, setServerMsg] = useState("");
+  const [serverErr, setServerErr] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setServerMsg("");
+    setServerErr(null);
+
+    const form = e.currentTarget;
+    const name = form.name.value.trim();
+    const email = form.email.value.trim();
+    const subject = form.subject.value.trim();
+    const message = form.message.value.trim();
+
+    // Basic validation
+    const errs = {};
+    if (!name) errs.name = ["This field is required."];
+    if (!email) errs.email_address = ["This field is required."];
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      errs.email_address = ["Enter a valid email address."];
+    if (!subject) errs.subject = ["Subject cannot be empty."];
+    if (!message) errs.message = ["Message cannot be empty."];
+
+    if (Object.keys(errs).length) {
+      setServerErr(errs);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email_address: email,
+          subject,
+          message,
+        }),
+      });
+
+      let body;
+      try {
+        body = await res.json();
+      } catch {
+        body = { message: await res.text() };
+      }
+
+      if (res.ok) {
+        setServerMsg(
+          body?.message || "Support request submitted successfully!"
+        );
+        setServerErr(null);
+        form.reset();
+      } else {
+        setServerErr(body || { error: "Unknown error" });
+        setServerMsg("");
+      }
+    } catch (err) {
+      setServerErr({ network: [String(err?.message || err)] });
+      setServerMsg("");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderErrors = (errs) => {
+    if (!errs) return null;
+    return (
+      <ul className="ul-alert ul-alert-danger" style={{ marginTop: 12 }}>
+        {Object.entries(errs).map(([field, msgs]) => (
+          <li key={field}>
+            <strong>{field}:</strong>{" "}
+            {Array.isArray(msgs) ? msgs.join(" ") : String(msgs)}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing">
-        <div class="ul-container">
-          <h2 class="ul-breadcrumb-title m-2">Contact us</h2>
-          <ul class="ul-breadcrumb-nav">
+      <section className="ul-breadcrumb ul-section-spacing">
+        <div className="ul-container">
+          <h2 className="ul-breadcrumb-title m-2">Contact us</h2>
+          <ul className="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
             </li>
             <li>
-              <span class="separator">
-                <i class="flaticon-right"></i>
+              <span className="separator">
+                <i className="flaticon-right"></i>
               </span>
             </li>
             <li>Contact us</li>
@@ -21,113 +106,78 @@ export default function Collect() {
         </div>
       </section>
 
-      <div class="ul-contact-infos ">
-        <div class="ul-section-spacing ul-container">
-          {/* <div class="row row-cols-md-3 row-cols-md-2 row-cols-xxs-1 ul-bs-row"> */}
-          <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 ul-bs-row ">
-            <div class="col">
-              <div class="ul-contact-info">
-                <div class="icon">
-                  <i class="flaticon-phone-call"></i>
-                </div>
-                <div class="txt">
-                  <span class="title">Phone number</span>
-                  <a href="tel:+442045770077">+44 204 577 0077</a>
-                </div>
-              </div>
-            </div>
-            <div class="col">
-              <div class="ul-contact-info">
-                <div class="icon">
-                  <i class="flaticon-comment"></i>
-                </div>
-                <div class="txt">
-                  <span class="title">Email address</span>
-                  <a href="mailto:fandi@gmail.com">fandi@gmail.com</a>
-                </div>
-              </div>
-            </div>
-            <div class="col">
-              <div class="ul-contact-info">
-                <div class="icon">
-                  <i class="flaticon-location"></i>
-                </div>
-                <div class="txt">
-                  <span class="title">Office Address</span>
-                  <span class="descr">Washington Ave, NY</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="ul-contact-map">
-        <iframe
-          title="NAMA Foundation Location"
-          src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d26799.241145634063!2d101.71967191413981!3d3.1653976788802356!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31cc37dac09b91bb%3A0x5fe9ced54552936d!2sNAMA%20Foundation!5e0!3m2!1sen!2smy!4v1756086391807!5m2!1sen!2smy"
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-      </div>
-
-      <section class="ul-inner-contact ul-section-spacing">
-        <div class="ul-section-heading justify-content-center text-center">
+      <section className="ul-inner-contact ul-section-spacing">
+        <div className="ul-section-heading justify-content-center text-center">
           <div>
-            <span class="ul-section-sub-title">Contact us</span>
-            <h2 class="ul-section-title">Feel Free To Write Us Anytime</h2>
+            <span className="ul-section-sub-title">Contact us</span>
+            <h2 className="ul-section-title">Feel Free To Write Us Anytime</h2>
           </div>
         </div>
 
-        <div class="ul-inner-contact-container">
-          <form action="#" class="ul-contact-form ul-form">
-            <div class="row row-cols-1 row-cols-xxs-1 ul-bs-row">
-              {/* <div class="row row-cols- row-cols-sm-2 ul-bs-row"> */}
-
-              <div class="col">
-                <div class="form-group">
+        <div className="ul-inner-contact-container">
+          <form
+            className="ul-contact-form ul-form"
+            onSubmit={handleSubmit}
+            noValidate
+          >
+            <div className="row row-cols-1 row-cols-xxs-1 ul-bs-row">
+              <div className="col">
+                <div className="form-group">
                   <input
                     type="text"
                     name="name"
-                    id="ul-contact-name"
                     placeholder="Your Name"
+                    required
                   />
                 </div>
               </div>
-              <div class="col">
-                <div class="form-group">
+              <div className="col">
+                <div className="form-group">
                   <input
                     type="email"
                     name="email"
-                    id="ul-contact-email"
                     placeholder="Email Address"
+                    required
                   />
                 </div>
               </div>
-              <div class="col-12">
-                <div class="form-group">
+              <div className="col-12">
+                <div className="form-group">
                   <input
                     type="text"
                     name="subject"
-                    id="ul-contact-subject"
                     placeholder="Subject"
+                    required
                   />
                 </div>
               </div>
-              <div class="col-12">
-                <div class="form-group">
+              <div className="col-12">
+                <div className="form-group">
                   <textarea
                     name="message"
-                    id="ul-contact-msg"
                     placeholder="Type your message"
+                    rows={5}
+                    required
                   ></textarea>
                 </div>
               </div>
-              <div class="col-12 text-center">
-                <button class="ul-btn">
-                  <i class="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
-                  Get in Touch
+
+              <div className="col-12">
+                {serverMsg && (
+                  <div
+                    className="ul-alert ul-alert-success"
+                    style={{ marginTop: 8 }}
+                  >
+                    {serverMsg}
+                  </div>
+                )}
+                {renderErrors(serverErr)}
+              </div>
+
+              <div className="col-12 text-center">
+                <button className="ul-btn" type="submit" disabled={loading}>
+                  <i className="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
+                  {loading ? "Sending..." : "Get in Touch"}
                 </button>
               </div>
             </div>
