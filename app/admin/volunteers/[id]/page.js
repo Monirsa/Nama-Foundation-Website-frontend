@@ -26,7 +26,7 @@ export default function VolunteerDetailPage() {
 
   const updateStatus = async (status) => {
     await fetch(`/api/volunteers/${id}`, {
-      method: "PATCH",
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });

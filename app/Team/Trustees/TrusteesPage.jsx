@@ -16,7 +16,7 @@ export  default  function TrusteesPage() {
                 <i className="flaticon-right"></i>
               </span>
             </li>
-            <li>Our Team</li>
+            <li>Board of Trustees​</li>
           </ul>
         </div>
       </section>

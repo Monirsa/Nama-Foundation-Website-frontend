@@ -3,11 +3,32 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Filter, MoreHorizontal, Edit, Trash2, CheckCircle, XCircle, Eye } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Filter,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  CheckCircle,
+  XCircle,
+  Eye,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 
@@ -23,12 +44,16 @@ export default function VolunteersIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/volunteers", { cache: "no-store" });
+      const res = await fetch("/api/volunteers/", { cache: "no-store" });
       const data = await res.json();
       const list = Array.isArray(data?.results) ? data.results : [];
       setItems(list);
     } catch (e) {
-      toast({ title: "Failed to load applications", description: String(e?.message || e), variant: "destructive" });
+      toast({
+        title: "Failed to load applications",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -61,17 +86,27 @@ export default function VolunteersIndexPage() {
   const changeStatus = async (id, status) => {
     try {
       setActionLoading(true);
-      const form = new FormData();
-      form.append("status", status);
-      const res = await fetch(`/api/volunteers/${id}`, {
-        method: "PATCH",
-        body: form,
+
+      const res = await fetch(`/api/volunteers/${id}/update-status/`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ status }),
       });
+
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await reload();
-      toast({ title: "Status updated", description: `Application ${status.toLowerCase()}.` });
+      toast({
+        title: "Status updated",
+        description: `Application ${status.toLowerCase()}.`,
+      });
     } catch (e) {
-      toast({ title: "Update failed", description: String(e?.message || e), variant: "destructive" });
+      toast({
+        title: "Update failed",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
     } finally {
       setActionLoading(false);
     }
@@ -87,7 +122,10 @@ export default function VolunteersIndexPage() {
         const name = `${v.first_name || ""} ${v.last_name || ""}`.trim() || "—";
         return (
           <div>
-            <Link href={`/admin/volunteers/${v.id}`} className="font-medium text-primary hover:text-primary/80">
+            <Link
+              href={`/admin/volunteers/${v.id}`}
+              className="font-medium text-primary hover:text-primary/80"
+            >
               {name}
             </Link>
             <p className="text-sm text-muted-foreground">{v.email || "—"}</p>
@@ -95,7 +133,7 @@ export default function VolunteersIndexPage() {
         );
       },
     },
-    
+
     {
       accessorKey: "location",
       header: "Location",
@@ -107,13 +145,17 @@ export default function VolunteersIndexPage() {
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => <StatusBadge status={row.original.status || "PENDING"} />,
+      cell: ({ row }) => (
+        <StatusBadge status={row.original.status || "PENDING"} />
+      ),
     },
     {
       accessorKey: "application_date",
       header: "Applied",
       cell: ({ row }) => {
-        const d = row.original.application_date ? new Date(row.original.application_date) : null;
+        const d = row.original.application_date
+          ? new Date(row.original.application_date)
+          : null;
         return d && !isNaN(d) ? d.toLocaleString() : "—";
       },
     },
@@ -125,7 +167,11 @@ export default function VolunteersIndexPage() {
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0" disabled={actionLoading}>
+              <Button
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                disabled={actionLoading}
+              >
                 <span className="sr-only">Open menu</span>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
@@ -153,15 +199,24 @@ export default function VolunteersIndexPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Volunteer Applications</h1>
-          <p className="text-muted-foreground">Review and manage incoming volunteer applications</p>
+          <h1 className="text-2xl font-bold text-foreground">
+            Volunteer Applications
+          </h1>
+          <p className="text-muted-foreground">
+            Review and manage incoming volunteer applications
+          </p>
         </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search applicants..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-6" />
+          <Input
+            placeholder="Search applicants..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-6"
+          />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-48">
@@ -178,7 +233,9 @@ export default function VolunteersIndexPage() {
       </div>
 
       {loading ? (
-        <div className="py-12 text-center text-muted-foreground">Loading applications…</div>
+        <div className="py-12 text-center text-muted-foreground">
+          Loading applications…
+        </div>
       ) : (
         <DataTable columns={columns} data={filtered} />
       )}

@@ -199,6 +199,12 @@ export default function Header() {
                         <Link href="/services">NIJED</Link>
                       </li>
                       <li>
+                        <Link href="/Resources">Annual Reports</Link>
+                      </li>
+                      <li>
+                        <Link href="/Resources">Project Report</Link>
+                      </li>
+                       <li>
                         <Link href="/Resources">Other Publications</Link>
                       </li>
                     </ul>

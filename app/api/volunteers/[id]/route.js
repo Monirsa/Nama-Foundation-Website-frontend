@@ -52,7 +52,7 @@ export async function PATCH(req, { params }) {
     });
 
     const upstream = await fetch(targetUrl(params.id), {
-      method: "PATCH",
+      method: "PUT",
       headers: forward,
       body: req.body,
       redirect: "manual",

@@ -12,6 +12,8 @@ import * as contentful from "contentful";
 import MapChart from "./MapChart";
 
 import * as echarts from "echarts";
+import WorldMapStyled from "./BenifiMAP";
+import Beneficiaries from "./Beneficiaries";
 
 export function Collect() {
   return (
@@ -22,6 +24,8 @@ export function Collect() {
       <Stats />
       <TestimonialSlider />
       <MapChart />
+      {/* <WorldMapStyled/> */}
+      <Beneficiaries/>
       <Blogs />
       {/* <Footer /> */}
     </main>

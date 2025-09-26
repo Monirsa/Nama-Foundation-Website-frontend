@@ -1,4 +1,4 @@
-export  function TrusteesMember() {
+export function TrusteesMember() {
   return (
     <section className="ul-team ul-inner-team ul-section-spacing">
       <div className="ul-container">
@@ -6,7 +6,7 @@ export  function TrusteesMember() {
           <div className="col">
             <div className="ul-team-member">
               <div className="ul-team-member-img">
-                <img src="/img/member-1.jpg" alt="Team Member Image" />
+                <img src="/img/saleh.png" alt="Team Member Image" />
                 <div className="ul-team-member-socials">
                   <a href="#">
                     <i className="flaticon-facebook"></i>
@@ -24,9 +24,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Saleh Salem A BinMahfouz</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Chairman, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -51,9 +53,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Abdelelah Salim A BinMahfouz</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Chairman, Executive Committee Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -81,9 +85,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Ahmed Salim A BinMahfouz</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -110,9 +116,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Waleed Mohammed S BinMahfuz</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -139,9 +147,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Mohammed Hamad H Alkhamis</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -168,9 +178,13 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">
+                    Tan Sri Dr. Mohd Daud Bin Bakar
+                  </a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -197,9 +211,13 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">
+                    Dato’ Sr. Syed Mohamad Nasir bin Syed Tahir
+                  </a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -226,9 +244,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Ghazal Abdulellah S BinMahfouz</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
@@ -255,9 +275,11 @@ export  function TrusteesMember() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">John Doe</a>
+                  <a href="team-details.html">Sara Said M Baarma</a>
                 </h3>
-                <p className="ul-team-member-designation">Attorney</p>
+                <p className="ul-team-member-designation">
+                  Member, Board of Trustees
+                </p>
               </div>
             </div>
           </div>
