@@ -1,18 +1,24 @@
-"use client";
+'use client';
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useRef } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 // Hit your Next.js proxy (recommended) or swap to full Django URL.
 const API_URL = "/api/volunteers/";
 
 // Optional: centralize common lists
-const DAYS = [
-  "Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"
-];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TIMES = ["Morning", "Afternoon", "Evening"];
 const INTERESTS = [
-  "Children","Disabled","Old folks","Orphanage","Environment",
-  "Technology","Advocacy","Student and Education","Refugee"
+  "Children",
+  "Disabled",
+  "Old folks",
+  "Orphanage",
+  "Environment",
+  "Technology",
+  "Advocacy",
+  "Student and Education",
+  "Refugee",
 ];
 
 export default function VolunteerForm() {
@@ -33,9 +39,9 @@ export default function VolunteerForm() {
       languages: "",
       education_level_1: "",
       program_1: "",
-      availability_days: [],          // user picks
-      availability_times: [],         // user picks
-      interests: [],                  // user picks
+      availability_days: [], // user picks
+      availability_times: [], // user picks
+      interests: [], // user picks
       skills_description: "",
       motivation: "",
       emergency_name: "",
@@ -52,8 +58,9 @@ export default function VolunteerForm() {
 
   const [formData, setFormData] = useState(initialData);
   const [file, setFile] = useState(null); // PDF file
+  const fileInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const { toast } = useToast();
 
   // ------- Generic handlers -------
   const handleChange = (e) => {
@@ -82,14 +89,7 @@ export default function VolunteerForm() {
     const errors = [];
 
     // Basic required text fields
-    const requiredText = [
-      "first_name",
-      "last_name",
-      "email",
-      "phone_number",
-      "date_of_birth",
-      "country",
-    ];
+    const requiredText = ["first_name", "last_name", "email", "phone_number", "date_of_birth", "country"];
     requiredText.forEach((k) => {
       if (!String(formData[k] || "").trim()) errors.push(`${k} is required`);
     });
@@ -98,13 +98,10 @@ export default function VolunteerForm() {
       errors.push("You must agree to terms.");
     }
 
-    // Require at least one availability day/time and one interest (customize if not needed)
-    if (formData.availability_days.length === 0)
-      errors.push("Select at least one availability day.");
-    if (formData.availability_times.length === 0)
-      errors.push("Select at least one availability time.");
-    if (formData.interests.length === 0)
-      errors.push("Select at least one interest.");
+    // Require at least one availability day/time and one interest
+    if (formData.availability_days.length === 0) errors.push("Select at least one availability day.");
+    if (formData.availability_times.length === 0) errors.push("Select at least one availability time.");
+    if (formData.interests.length === 0) errors.push("Select at least one interest.");
 
     // If user says they have a condition, details are required
     if (formData.has_medical_condition && !formData.condition_details.trim()) {
@@ -123,11 +120,14 @@ export default function VolunteerForm() {
   // ------- Submit (multipart/form-data) -------
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage("");
 
     const errors = validate();
     if (errors.length) {
-      setMessage("Error: " + errors.join(" | "));
+      toast({
+        title: "Validation Error",
+        description: errors.join(" | "),
+        variant: "destructive",
+      });
       return;
     }
 
@@ -139,7 +139,7 @@ export default function VolunteerForm() {
       for (const key in formData) {
         const val = formData[key];
         if (Array.isArray(val)) {
-          payload.append(key, JSON.stringify(val)); // DRF JSON parse on server
+          payload.append(key, JSON.stringify(val)); // DRF: parse JSON on server
         } else if (typeof val === "boolean") {
           payload.append(key, val ? "true" : "false");
         } else {
@@ -148,7 +148,7 @@ export default function VolunteerForm() {
       }
 
       // Append file under the exact field name your backend expects
-      // Adjust "cv" / "resume" to match your DRF serializer
+      // Adjust "cv" to match your DRF serializer field name
       payload.append("cv", file);
 
       const res = await fetch(API_URL, {
@@ -158,15 +158,24 @@ export default function VolunteerForm() {
       });
 
       if (res.status === 201) {
-        setMessage("Submission successful! ✅");
+        toast({ title: "Success!", description: "Submission successful! ✅" });
         setFormData(initialData);
         setFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
       } else {
         const err = await safeJson(res);
-        setMessage("Error: " + JSON.stringify(err));
+        toast({
+          title: "Submission Failed",
+          description: "Error: " + JSON.stringify(err),
+          variant: "destructive",
+        });
       }
     } catch (err) {
-      setMessage("Network error: " + err.message);
+      toast({
+        title: "Network Error",
+        description: "Network error: " + err.message,
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -183,110 +192,42 @@ export default function VolunteerForm() {
         {/* Basic Info */}
         <Section title="Personal Information">
           <Row>
-            <Input
-              label="First Name *"
-              name="first_name"
-              value={formData.first_name}
-              onChange={handleChange}
-              required
-            />
-            <Input
-              label="Last Name *"
-              name="last_name"
-              value={formData.last_name}
-              onChange={handleChange}
-              required
-            />
+            <Input label="First Name *" name="first_name" value={formData.first_name} onChange={handleChange} required />
+            <Input label="Last Name *" name="last_name" value={formData.last_name} onChange={handleChange} required />
           </Row>
 
           <Row>
-            <Input
-              label="Email *"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-            <Input
-              label="Phone Number *"
-              name="phone_number"
-              value={formData.phone_number}
-              onChange={handleChange}
-              required
-            />
+            <Input label="Email *" name="email" type="email" value={formData.email} onChange={handleChange} required />
+            <Input label="Phone Number *" name="phone_number" value={formData.phone_number} onChange={handleChange} required />
           </Row>
 
           <Row>
-            <Input
-              label="Nationality"
-              name="nationality"
-              value={formData.nationality}
-              onChange={handleChange}
-            />
-            <Input
-              label="Date of Birth *"
-              name="date_of_birth"
-              type="date"
-              value={formData.date_of_birth}
-              onChange={handleChange}
-              required
-            />
+            <Input label="Nationality" name="nationality" value={formData.nationality} onChange={handleChange} />
+            <Input label="Date of Birth *" name="date_of_birth" type="date" value={formData.date_of_birth} onChange={handleChange} required />
           </Row>
         </Section>
 
         {/* Address */}
         <Section title="Address">
           <Row>
-            <Input
-              label="Address Line 1"
-              name="address_line_1"
-              value={formData.address_line_1}
-              onChange={handleChange}
-            />
-            <Input
-              label="Address Line 2"
-              name="address_line_2"
-              value={formData.address_line_2}
-              onChange={handleChange}
-            />
+            <Input label="Address Line 1" name="address_line_1" value={formData.address_line_1} onChange={handleChange} />
+            <Input label="Address Line 2" name="address_line_2" value={formData.address_line_2} onChange={handleChange} />
           </Row>
           <Row>
             <Input label="City" name="city" value={formData.city} onChange={handleChange} />
             <Input label="State" name="state" value={formData.state} onChange={handleChange} />
           </Row>
           <Row>
-            <Input
-              label="Zip Code"
-              name="zip_code"
-              value={formData.zip_code}
-              onChange={handleChange}
-            />
-            <Input
-              label="Country *"
-              name="country"
-              value={formData.country}
-              onChange={handleChange}
-              required
-            />
+            <Input label="Zip Code" name="zip_code" value={formData.zip_code} onChange={handleChange} />
+            <Input label="Country *" name="country" value={formData.country} onChange={handleChange} required />
           </Row>
         </Section>
 
         {/* Education & Languages */}
         <Section title="Education & Languages">
           <Row>
-            <Input
-              label="Education Level"
-              name="education_level_1"
-              value={formData.education_level_1}
-              onChange={handleChange}
-            />
-            <Input
-              label="Program / Major"
-              name="program_1"
-              value={formData.program_1}
-              onChange={handleChange}
-            />
+            <Input label="Education Level" name="education_level_1" value={formData.education_level_1} onChange={handleChange} />
+            <Input label="Program / Major" name="program_1" value={formData.program_1} onChange={handleChange} />
           </Row>
           <Row>
             <Input
@@ -342,34 +283,14 @@ export default function VolunteerForm() {
         {/* Emergency & Reference */}
         <Section title="Emergency Contact & Reference">
           <Row>
-            <Input
-              label="Emergency Name"
-              name="emergency_name"
-              value={formData.emergency_name}
-              onChange={handleChange}
-            />
-            <Input
-              label="Relationship"
-              name="emergency_relationship"
-              value={formData.emergency_relationship}
-              onChange={handleChange}
-            />
+            <Input label="Emergency Name" name="emergency_name" value={formData.emergency_name} onChange={handleChange} />
+            <Input label="Relationship" name="emergency_relationship" value={formData.emergency_relationship} onChange={handleChange} />
           </Row>
           <Row>
-            <Input
-              label="Emergency Phone"
-              name="emergency_phone"
-              value={formData.emergency_phone}
-              onChange={handleChange}
-            />
+            <Input label="Emergency Phone" name="emergency_phone" value={formData.emergency_phone} onChange={handleChange} />
           </Row>
           <Row>
-            <Input
-              label="Reference Name"
-              name="reference_1_name"
-              value={formData.reference_1_name}
-              onChange={handleChange}
-            />
+            <Input label="Reference Name" name="reference_1_name" value={formData.reference_1_name} onChange={handleChange} />
             <Input
               label="Reference Contact"
               name="reference_1_contact"
@@ -405,10 +326,8 @@ export default function VolunteerForm() {
         {/* File upload & Terms */}
         <Section title="Upload & Consent">
           <div>
-            <label style={{ display: "block", marginBottom: 6 }}>
-              Resume/CV (PDF only) *
-            </label>
-            <input type="file" accept="application/pdf" onChange={handleFileChange} />
+            <label style={{ display: "block", marginBottom: 6 }}>Resume/CV (PDF only) *</label>
+            <input ref={fileInputRef} type="file" accept="application/pdf" onChange={handleFileChange} />
             {file && (
               <div style={{ fontSize: 12, marginTop: 6 }}>
                 Selected: {file.name} ({Math.round(file.size / 1024)} KB)
@@ -431,19 +350,6 @@ export default function VolunteerForm() {
           {loading ? "Submitting..." : "Submit Application"}
         </button>
       </form>
-
-      {message && (
-        <div
-          style={{
-            marginTop: 16,
-            color: message.startsWith("Error") ? "red" : "green",
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {message}
-        </div>
-      )}
     </div>
   );
 }
@@ -519,11 +425,7 @@ function CheckboxGroup({ label, items, values, onToggle }) {
           const checked = values.includes(it);
           return (
             <label key={it} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => onToggle(it)}
-              />
+              <input type="checkbox" checked={checked} onChange={() => onToggle(it)} />
               {it}
             </label>
           );

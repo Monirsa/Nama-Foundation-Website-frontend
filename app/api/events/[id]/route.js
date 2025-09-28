@@ -30,11 +30,25 @@ export async function GET(_req, { params }) {
 
 export async function PATCH(req, { params }) {
   const body = await req.json();
+  // Ensure galleryUrls is an array, even if it comes as null/undefined
+  if (body.galleryUrls && !Array.isArray(body.galleryUrls)) {
+    body.galleryUrls = [body.galleryUrls];
+  }
+  if (!body.galleryUrls) {
+    body.galleryUrls = [];
+  }
   return forward("PATCH", params.id, body);
 }
 
 export async function PUT(req, { params }) {
   const body = await req.json();
+  // Ensure galleryUrls is an array, even if it comes as null/undefined
+  if (body.galleryUrls && !Array.isArray(body.galleryUrls)) {
+    body.galleryUrls = [body.galleryUrls];
+  }
+  if (!body.galleryUrls) {
+    body.galleryUrls = [];
+  }
   return forward("PUT", params.id, body);
 }
 

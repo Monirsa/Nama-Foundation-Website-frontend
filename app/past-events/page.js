@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
-import WOW from "wow.js";
-import "animate.css/animate.min.css";
+import dynamic from "next/dynamic";
+
+const WowInitializer = dynamic(() => import("../components/WowInitializer"), { ssr: false });
 
 export default function EventsPage() {
-  useEffect(() => {
-    new WOW({
-      boxClass: "wow",
-      animateClass: "animate__animated", // <-- important for v4
-      mobile: true,
-      live: false,
-      offset: 0,
-    }).init();
-  }, []);
   return (
     <main>
+      <WowInitializer />
       {/* // <!-- BREADCRUMBS SECTION START --> */}
       <section class="ul-breadcrumb ul-section-spacing">
         <div class="ul-container">

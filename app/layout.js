@@ -18,11 +18,13 @@ import { Footer } from "./shared/Footer";
 // import "../";
 import "../lib/fontawesome";
 import { Toaster } from "@/components/ui/toaster";
+import WowInitializer from "./components/WowInitializer";
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body>
+        <WowInitializer />
         {/* <Header /> */}
         {children}
         <Toaster />

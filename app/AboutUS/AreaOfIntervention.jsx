@@ -22,7 +22,7 @@ export default function AreaOfIntervention({
   const gold = "#F4C430";
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16 lg:py-20">
+    <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16 lg:py-20 wow animate__fadeInUp">
       <h2 className="text-center text-4xl font-extrabold tracking-wide text-[color:#2A2A72] sm:text-5xl">
         AREA OF INTERVENTION
       </h2>

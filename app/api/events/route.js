@@ -27,7 +27,15 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const flatBody = await req.json(); // same flat shape you used in Postman
+    const flatBody = await req.json();
+    // Ensure galleryUrls is an array, even if it comes as null/undefined
+    if (flatBody.galleryUrls && !Array.isArray(flatBody.galleryUrls)) {
+      flatBody.galleryUrls = [flatBody.galleryUrls];
+    }
+    if (!flatBody.galleryUrls) {
+      flatBody.galleryUrls = [];
+    }
+
     const token = cookies().get("access")?.value;
 
     const dj = await fetch(DJANGO_EVENTS_URL, {
