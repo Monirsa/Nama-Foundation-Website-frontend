@@ -171,7 +171,7 @@ export default function Header() {
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
-                        <Link href="/services">Scholarship </Link>
+                        <Link href="/scholarship">Scholarship </Link>
                       </li>
                       <li>
                         <Link href="/services/details">Edu-loan</Link>
@@ -196,7 +196,7 @@ export default function Header() {
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
-                        <Link href="/services">NIJED</Link>
+                        <Link href="https://namafoundation.org/journal/index.php/nijed/index">NIJED</Link>
                       </li>
                       <li>
                         <Link href="/Resources">Annual Reports</Link>

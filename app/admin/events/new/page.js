@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save, RefreshCw, Globe, X } from "lucide-react";
 
@@ -18,12 +18,23 @@ import dynamic from "next/dynamic";
 
 const EventDescriptionEditor = dynamic(() => import("../../component/EventDescriptionEditor"), { ssr: false });
 
+const serializeTopics = (value) => {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter(Boolean)
+      .join(",");
+  }
+  return typeof value === "string" ? value : "";
+};
+
 export default function NewEventPage() {
   const router = useRouter();
   // const params = useParams(); // Removed
   // const id = params?.id; // Removed
 
   const { toast } = useToast();
+  const currentStatus = "DRAFT";
 
   // const [event, setEvent] = useState(null); // Removed
   const [formData, setFormData] = useState({
@@ -52,6 +63,7 @@ export default function NewEventPage() {
   const [coverPreview, setCoverPreview] = useState("");
   const [galleryFiles, setGalleryFiles] = useState([]);
   const [galleryPreviews, setGalleryPreviews] = useState([]);
+  const [galleryCaption, setGalleryCaption] = useState("");
   const [uploading, setUploading] = useState(false);
 
 
@@ -106,49 +118,77 @@ export default function NewEventPage() {
     setGalleryPreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  // ---------- NEW: upload to our API route and get URLs ----------
-  const uploadImages = async () => {
-    if (!coverFile && galleryFiles.length === 0) return { coverUrl: formData.coverImageUrl, galleryUrls: formData.galleryUrls };
+  // ---------- upload helpers ----------
+  const uploadCover = async () => {
+    if (!coverFile) return formData.coverImageUrl;
 
-    try {
-      setUploading(true);
-      const fd = new FormData();
-      if (coverFile) fd.append("cover", coverFile);
-      galleryFiles.forEach((f) => fd.append("gallery", f));
+    const fd = new FormData();
+    fd.append("cover", coverFile);
 
-      const res = await fetch("/api/uploads/events", {
-        method: "POST",
-        body: fd,
-      });
+    const res = await fetch("/api/uploads/events", {
+      method: "POST",
+      body: fd,
+    });
 
-      if (!res.ok) throw new Error(`Upload failed (HTTP ${res.status})`);
-      const json = await res.json();
-      // shape: { coverUrl?: string, galleryUrls?: string[] }
-      return {
-        coverUrl: json.coverUrl ?? formData.coverImageUrl,
-        galleryUrls: Array.isArray(json.galleryUrls) ? json.galleryUrls : formData.galleryUrls,
-      };
-    } finally {
-      setUploading(false);
+    if (!res.ok) {
+      const txt = await res.text().catch(() => "");
+      throw new Error(txt || `Cover upload failed (HTTP ${res.status})`);
     }
+
+    const json = await res.json().catch(() => ({}));
+    return json.coverUrl ?? formData.coverImageUrl ?? "";
   };
 
-  const handleSave = async () => {
-    // if (!id || !event) return; // Removed
+  const uploadGalleryImages = async (eventId) => {
+    if (!eventId || galleryFiles.length === 0) {
+      return { ok: true };
+    }
+
+    const fd = new FormData();
+    if (galleryCaption.trim()) {
+      fd.append("caption", galleryCaption.trim());
+    }
+    galleryFiles.forEach((file) => {
+      fd.append("image", file);
+    });
+
+    const response = await fetch(`/api/events/${eventId}/gallery/`, {
+      method: "POST",
+      body: fd,
+    });
+
+    if (!response.ok) {
+      const txt = await response.text().catch(() => "");
+      return { ok: false, message: txt || `Gallery upload failed (HTTP ${response.status})` };
+    }
+
+    setGalleryFiles([]);
+    setGalleryPreviews([]);
+    setGalleryCaption("");
+
+    const payload = await response.json().catch(() => null);
+    return { ok: true, payload };
+  };
+
+const handleSave = async () => {
     if (!validateForm()) {
       toast({ title: "Validation Error", description: "Please fix the errors in the form", variant: "destructive" });
       return;
     }
+
+    setUploading(true);
     try {
-      const uploaded = await uploadImages();
+      const coverUrl = await uploadCover();
+      const topicsValue = serializeTopics(formData.topics);
 
       const request_payload = {
         ...formData,
+        topics: topicsValue || undefined,
         eventDate: formData.eventDate ? new Date(formData.eventDate).toISOString() : undefined,
-        eventSlug: formData.eventSlug || undefined, // Let backend generate if empty
-        coverImageUrl: uploaded.coverUrl || undefined,
-        galleryUrls: uploaded.galleryUrls || [],
-        status: "DRAFT", // New events start as DRAFT
+        eventSlug: formData.eventSlug || undefined,
+        coverImageUrl: coverUrl || undefined,
+        galleryUrls: undefined,
+        status: "DRAFT",
       };
 
       const res = await fetch("/api/events", {
@@ -157,12 +197,42 @@ export default function NewEventPage() {
         body: JSON.stringify(request_payload),
       });
 
+      const text = await res.text().catch(() => "");
       if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(txt || `HTTP ${res.status}`);
+        throw new Error(text || `HTTP ${res.status}`);
       }
 
-      toast({ title: "Event created", description: "Saved successfully." });
+      let created = null;
+      if (text) {
+        try {
+          created = JSON.parse(text);
+        } catch {
+          // ignore parse errors when upstream returns plain text
+        }
+      }
+
+      const hadGallery = galleryFiles.length > 0;
+      const galleryCount = galleryFiles.length;
+      let gallerySuccessNote = "";
+      const eventId = created?.id;
+      if (eventId && hadGallery) {
+        const galleryResult = await uploadGalleryImages(eventId);
+        if (!galleryResult.ok) {
+          toast({
+            title: "Gallery upload failed",
+            description: galleryResult.message || "Images could not be uploaded.",
+            variant: "destructive",
+          });
+        } else {
+          gallerySuccessNote = `${galleryCount} gallery image${galleryCount === 1 ? "" : "s"} uploaded.`;
+        }
+      }
+
+      const saveDescription = gallerySuccessNote
+        ? `Saved successfully. ${gallerySuccessNote}`
+        : "Saved successfully.";
+
+      toast({ title: "Event created", description: saveDescription });
       router.push("/admin/events");
     } catch (err) {
       toast({
@@ -172,26 +242,30 @@ export default function NewEventPage() {
           (err?.message ? `Details: ${err.message}` : "Please try again."),
         variant: "destructive",
       });
+    } finally {
+      setUploading(false);
     }
   };
 
-  const handlePublish = async () => {
-    // if (!id || !event) return; // Removed
+const handlePublish = async () => {
     if (!validateForm()) {
       toast({ title: "Validation Error", description: "Please fix the errors before publishing", variant: "destructive" });
       return;
     }
+
+    setUploading(true);
     try {
-      const uploaded = await uploadImages();
+      const coverUrl = await uploadCover();
+      const topicsValue = serializeTopics(formData.topics);
 
       const request_payload = {
         ...formData,
+        topics: topicsValue || undefined,
         eventDate: formData.eventDate ? new Date(formData.eventDate).toISOString() : undefined,
-        eventSlug: formData.eventSlug || undefined, // Let backend generate if empty
+        eventSlug: formData.eventSlug || undefined,
         status: "PUBLISHED",
-
-        coverImageUrl: uploaded.coverUrl || undefined,
-        galleryUrls: uploaded.galleryUrls || [],
+        coverImageUrl: coverUrl || undefined,
+        galleryUrls: undefined,
       };
 
       const res = await fetch("/api/events", {
@@ -200,12 +274,42 @@ export default function NewEventPage() {
         body: JSON.stringify(request_payload),
       });
 
+      const text = await res.text().catch(() => "");
       if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(txt || `HTTP ${res.status}`);
+        throw new Error(text || `HTTP ${res.status}`);
       }
 
-      toast({ title: "Event published", description: "The event has been published successfully." });
+      let created = null;
+      if (text) {
+        try {
+          created = JSON.parse(text);
+        } catch {
+          // ignore parse errors when upstream returns plain text
+        }
+      }
+
+      const hadGallery = galleryFiles.length > 0;
+      const galleryCount = galleryFiles.length;
+      let gallerySuccessNote = "";
+      const eventId = created?.id;
+      if (eventId && hadGallery) {
+        const galleryResult = await uploadGalleryImages(eventId);
+        if (!galleryResult.ok) {
+          toast({
+            title: "Gallery upload failed",
+            description: galleryResult.message || "Images could not be uploaded.",
+            variant: "destructive",
+          });
+        } else {
+          gallerySuccessNote = `${galleryCount} gallery image${galleryCount === 1 ? "" : "s"} uploaded.`;
+        }
+      }
+
+      const publishDescription = gallerySuccessNote
+        ? `The event has been published successfully. ${gallerySuccessNote}`
+        : "The event has been published successfully.";
+
+      toast({ title: "Event published", description: publishDescription });
       router.push("/admin/events");
     } catch (err) {
       toast({
@@ -215,11 +319,10 @@ export default function NewEventPage() {
           (err?.message ? `Details: ${err.message}` : "Please try again."),
         variant: "destructive",
       });
+    } finally {
+      setUploading(false);
     }
   };
-
-  if (!event) return <div className="p-6">Loading...</div>;
-
   return (
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -228,23 +331,21 @@ export default function NewEventPage() {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Edit Event</h1>
-            <p className="text-muted-foreground">Update event details and content</p>
+            <h1 className="text-2xl font-bold text-foreground">Create Event</h1>
+            <p className="text-muted-foreground">Add a new event and upload gallery images.</p>
           </div>
         </div>
 
         <div className="flex items-center space-x-3">
-          <StatusBadge status={event.status} />
+          <StatusBadge status={currentStatus} />
           <Button variant="outline" onClick={handleSave} disabled={uploading}>
             <Save className="mr-2 h-4 w-4" />
             {uploading ? "Uploading..." : "Save"}
           </Button>
-          {event.status !== "PUBLISHED" && (
-            <Button onClick={handlePublish} disabled={uploading}>
-              <Globe className="mr-2 h-4 w-4" />
-              {uploading ? "Uploading..." : "Publish"}
-            </Button>
-          )}
+          <Button onClick={handlePublish} disabled={uploading}>
+            <Globe className="mr-2 h-4 w-4" />
+            {uploading ? "Uploading..." : "Publish"}
+          </Button>
         </div>
       </div>
 
@@ -450,7 +551,23 @@ export default function NewEventPage() {
             {/* Gallery */}
             <div className="space-y-2">
               <Label>Gallery (optional)</Label>
-              <Input type="file" accept="image/*" multiple onChange={(e) => onPickGallery(e.target.files)} />
+              <Input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => onPickGallery(e.target.files)}
+              />
+              <div className="space-y-1">
+                <Label htmlFor="galleryCaption" className="text-sm font-medium">
+                  Caption (optional)
+                </Label>
+                <Input
+                  id="galleryCaption"
+                  value={galleryCaption}
+                  onChange={(e) => setGalleryCaption(e.target.value)}
+                  placeholder="Caption applied to uploaded images"
+                />
+              </div>
               {galleryPreviews.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-3">
                   {galleryPreviews.map((src, i) => (
@@ -497,3 +614,30 @@ export default function NewEventPage() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

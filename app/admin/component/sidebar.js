@@ -3,11 +3,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Calendar, Terminal, Users, Mail } from "lucide-react"; // <-- Mail icon
+import { Calendar, Terminal, Users, Mail, BookOpen } from "lucide-react"; // <-- Mail icon
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { name: "Events", href: "/admin/events", icon: Calendar },
+  { name: "Journals", href: "/admin/journal", icon: BookOpen },
   { name: "Volunteers", href: "/admin/volunteers", icon: Users },
   { name: "Contact Requests", href: "/admin/contactus", icon: Mail }, // <-- new button
   // { name: "Commands", href: "/admin/commands", icon: Terminal },
