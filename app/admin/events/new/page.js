@@ -10,13 +10,28 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/hooks/use-toast";
 import dynamic from "next/dynamic";
 
-const EventDescriptionEditor = dynamic(() => import("../../component/EventDescriptionEditor"), { ssr: false });
+const EventDescriptionEditor = dynamic(
+  () => import("../../component/EventDescriptionEditor"),
+  { ssr: false }
+);
 
 const serializeTopics = (value) => {
   if (Array.isArray(value)) {
@@ -66,10 +81,13 @@ export default function NewEventPage() {
   const [galleryCaption, setGalleryCaption] = useState("");
   const [uploading, setUploading] = useState(false);
 
-
-
   const updateSlugFromName = () => {
-    const newSlug = formData.eventName.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
+    const newSlug = formData.eventName
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .trim();
     setFormData((prev) => ({ ...prev, eventSlug: newSlug }));
     setIsSlugManual(false);
   };
@@ -77,7 +95,12 @@ export default function NewEventPage() {
   const handleNameChange = (value) => {
     setFormData((prev) => ({ ...prev, eventName: value }));
     if (!isSlugManual && value) {
-      const newSlug = value.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").trim();
+      const newSlug = value
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .trim();
       setFormData((prev) => ({ ...prev, eventSlug: newSlug }));
     }
   };
@@ -89,7 +112,8 @@ export default function NewEventPage() {
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.eventName.trim()) newErrors.eventName = "Event name is required";
+    if (!formData.eventName.trim())
+      newErrors.eventName = "Event name is required";
     if (!formData.eventDate) newErrors.eventDate = "Event date is required";
     // Removed client-side slug uniqueness validation
     // if (formData.eventSlug && !store.isSlugUnique(formData.eventSlug, String(id))) {
@@ -110,7 +134,10 @@ export default function NewEventPage() {
     const files = Array.from(fileList || []);
     if (!files.length) return;
     setGalleryFiles((prev) => [...prev, ...files]);
-    setGalleryPreviews((prev) => [...prev, ...files.map((f) => URL.createObjectURL(f))]);
+    setGalleryPreviews((prev) => [
+      ...prev,
+      ...files.map((f) => URL.createObjectURL(f)),
+    ]);
   };
 
   const removeGalleryAt = (idx) => {
@@ -145,21 +172,34 @@ export default function NewEventPage() {
     }
 
     const fd = new FormData();
-    if (galleryCaption.trim()) {
-      fd.append("caption", galleryCaption.trim());
-    }
     galleryFiles.forEach((file) => {
-      fd.append("image", file);
+      fd.append("add_images", file);
     });
 
-    const response = await fetch(`/api/events/${eventId}/gallery/`, {
+    if (galleryCaption.trim()) {
+      fd.append(
+        "captions",
+        JSON.stringify({
+          0: galleryCaption.trim(),
+          1: galleryCaption.trim(),
+          2: galleryCaption.trim(),
+          3: galleryCaption.trim(),
+          4: galleryCaption.trim(),
+        })
+      );
+    }
+
+    const response = await fetch(`/api/events/${eventId}/manage_gallery/`, {
       method: "POST",
       body: fd,
     });
 
     if (!response.ok) {
       const txt = await response.text().catch(() => "");
-      return { ok: false, message: txt || `Gallery upload failed (HTTP ${response.status})` };
+      return {
+        ok: false,
+        message: txt || `Gallery upload failed (HTTP ${response.status})`,
+      };
     }
 
     setGalleryFiles([]);
@@ -170,9 +210,13 @@ export default function NewEventPage() {
     return { ok: true, payload };
   };
 
-const handleSave = async () => {
+  const handleSave = async () => {
     if (!validateForm()) {
-      toast({ title: "Validation Error", description: "Please fix the errors in the form", variant: "destructive" });
+      toast({
+        title: "Validation Error",
+        description: "Please fix the errors in the form",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -184,7 +228,9 @@ const handleSave = async () => {
       const request_payload = {
         ...formData,
         topics: topicsValue || undefined,
-        eventDate: formData.eventDate ? new Date(formData.eventDate).toISOString() : undefined,
+        eventDate: formData.eventDate
+          ? new Date(formData.eventDate).toISOString()
+          : undefined,
         eventSlug: formData.eventSlug || undefined,
         coverImageUrl: coverUrl || undefined,
         galleryUrls: undefined,
@@ -220,11 +266,14 @@ const handleSave = async () => {
         if (!galleryResult.ok) {
           toast({
             title: "Gallery upload failed",
-            description: galleryResult.message || "Images could not be uploaded.",
+            description:
+              galleryResult.message || "Images could not be uploaded.",
             variant: "destructive",
           });
         } else {
-          gallerySuccessNote = `${galleryCount} gallery image${galleryCount === 1 ? "" : "s"} uploaded.`;
+          gallerySuccessNote = `${galleryCount} gallery image${
+            galleryCount === 1 ? "" : "s"
+          } uploaded.`;
         }
       }
 
@@ -247,9 +296,13 @@ const handleSave = async () => {
     }
   };
 
-const handlePublish = async () => {
+  const handlePublish = async () => {
     if (!validateForm()) {
-      toast({ title: "Validation Error", description: "Please fix the errors before publishing", variant: "destructive" });
+      toast({
+        title: "Validation Error",
+        description: "Please fix the errors before publishing",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -261,7 +314,9 @@ const handlePublish = async () => {
       const request_payload = {
         ...formData,
         topics: topicsValue || undefined,
-        eventDate: formData.eventDate ? new Date(formData.eventDate).toISOString() : undefined,
+        eventDate: formData.eventDate
+          ? new Date(formData.eventDate).toISOString()
+          : undefined,
         eventSlug: formData.eventSlug || undefined,
         status: "PUBLISHED",
         coverImageUrl: coverUrl || undefined,
@@ -297,11 +352,14 @@ const handlePublish = async () => {
         if (!galleryResult.ok) {
           toast({
             title: "Gallery upload failed",
-            description: galleryResult.message || "Images could not be uploaded.",
+            description:
+              galleryResult.message || "Images could not be uploaded.",
             variant: "destructive",
           });
         } else {
-          gallerySuccessNote = `${galleryCount} gallery image${galleryCount === 1 ? "" : "s"} uploaded.`;
+          gallerySuccessNote = `${galleryCount} gallery image${
+            galleryCount === 1 ? "" : "s"
+          } uploaded.`;
         }
       }
 
@@ -327,12 +385,18 @@ const handlePublish = async () => {
     <div className="p-6 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" onClick={() => router.push("/admin/events")} className="p-2">
+          <Button
+            variant="ghost"
+            onClick={() => router.push("/admin/events")}
+            className="p-2"
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Create Event</h1>
-            <p className="text-muted-foreground">Add a new event and upload gallery images.</p>
+            <p className="text-muted-foreground">
+              Add a new event and upload gallery images.
+            </p>
           </div>
         </div>
 
@@ -365,7 +429,9 @@ const handlePublish = async () => {
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="Enter event name"
                 />
-                {errors.eventName && <p className="text-sm text-destructive">{errors.eventName}</p>}
+                {errors.eventName && (
+                  <p className="text-sm text-destructive">{errors.eventName}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -388,7 +454,9 @@ const handlePublish = async () => {
                   onChange={(e) => handleSlugChange(e.target.value)}
                   placeholder="event-slug"
                 />
-                {errors.eventSlug && <p className="text-sm text-destructive">{errors.eventSlug}</p>}
+                {errors.eventSlug && (
+                  <p className="text-sm text-destructive">{errors.eventSlug}</p>
+                )}
               </div>
             </div>
 
@@ -397,7 +465,12 @@ const handlePublish = async () => {
               <Input
                 id="eventTitle"
                 value={formData.eventTitle}
-                onChange={(e) => setFormData((prev) => ({ ...prev, eventTitle: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    eventTitle: e.target.value,
+                  }))
+                }
                 placeholder="Descriptive title for the event"
               />
             </div>
@@ -406,7 +479,9 @@ const handlePublish = async () => {
               <Label htmlFor="eventType">Event Type</Label>
               <Select
                 value={formData.eventType}
-                onValueChange={(value) => setFormData((prev) => ({ ...prev, eventType: value }))}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({ ...prev, eventType: value }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select event type" />
@@ -429,7 +504,9 @@ const handlePublish = async () => {
         <Card>
           <CardHeader>
             <CardTitle>Schedule & Location</CardTitle>
-            <CardDescription>When and where the event takes place</CardDescription>
+            <CardDescription>
+              When and where the event takes place
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -439,9 +516,16 @@ const handlePublish = async () => {
                   id="eventDate"
                   type="datetime-local"
                   value={formData.eventDate}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, eventDate: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      eventDate: e.target.value,
+                    }))
+                  }
                 />
-                {errors.eventDate && <p className="text-sm text-destructive">{errors.eventDate}</p>}
+                {errors.eventDate && (
+                  <p className="text-sm text-destructive">{errors.eventDate}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -449,7 +533,12 @@ const handlePublish = async () => {
                 <Input
                   id="timeframe"
                   value={formData.timeframe}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, timeframe: e.target.value }))}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      timeframe: e.target.value,
+                    }))
+                  }
                   placeholder="e.g., 2 hours, 1 day"
                 />
               </div>
@@ -460,7 +549,9 @@ const handlePublish = async () => {
               <Input
                 id="location"
                 value={formData.location}
-                onChange={(e) => setFormData((prev) => ({ ...prev, location: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, location: e.target.value }))
+                }
                 placeholder="Event location or 'Online'"
               />
             </div>
@@ -478,7 +569,12 @@ const handlePublish = async () => {
               <Textarea
                 id="miniDescription"
                 value={formData.miniDescription}
-                onChange={(e) => setFormData((prev) => ({ ...prev, miniDescription: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    miniDescription: e.target.value,
+                  }))
+                }
                 placeholder="Brief description for listings"
                 rows={2}
               />
@@ -489,7 +585,12 @@ const handlePublish = async () => {
               <Textarea
                 id="eventDetails"
                 value={formData.eventDetails}
-                onChange={(e) => setFormData((prev) => ({ ...prev, eventDetails: e.target.value }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    eventDetails: e.target.value,
+                  }))
+                }
                 placeholder="Detailed event description"
                 rows={6}
               />
@@ -518,7 +619,9 @@ const handlePublish = async () => {
         <Card>
           <CardHeader>
             <CardTitle>Images</CardTitle>
-            <CardDescription>Upload a cover and an optional gallery</CardDescription>
+            <CardDescription>
+              Upload a cover and an optional gallery
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Cover */}
@@ -528,7 +631,11 @@ const handlePublish = async () => {
                 <div className="w-48 h-28 rounded-lg overflow-hidden bg-muted border border-border">
                   {coverPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={coverPreview} alt="Cover preview" className="w-full h-full object-cover" />
+                    <img
+                      src={coverPreview}
+                      alt="Cover preview"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
                       No image
@@ -542,7 +649,8 @@ const handlePublish = async () => {
                     onChange={(e) => onPickCover(e.target.files?.[0])}
                   />
                   <p className="text-xs text-muted-foreground mt-2">
-                    Recommended 1200×630 (JPG/PNG). Max ~5–10MB depending on your server limits.
+                    Recommended 1200×630 (JPG/PNG). Max ~5–10MB depending on
+                    your server limits.
                   </p>
                 </div>
               </div>
@@ -573,7 +681,11 @@ const handlePublish = async () => {
                   {galleryPreviews.map((src, i) => (
                     <div key={i} className="relative group">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={src} alt={`Gallery ${i + 1}`} className="w-full h-28 object-cover rounded-lg border border-border" />
+                      <img
+                        src={src}
+                        alt={`Gallery ${i + 1}`}
+                        className="w-full h-28 object-cover rounded-lg border border-border"
+                      />
                       <button
                         type="button"
                         onClick={() => removeGalleryAt(i)}
@@ -588,7 +700,8 @@ const handlePublish = async () => {
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                You can add multiple images. Thumbnails will be generated on the fly by the browser here; originals are uploaded on Save/Publish.
+                You can add multiple images. Thumbnails will be generated on the
+                fly by the browser here; originals are uploaded on Save/Publish.
               </p>
             </div>
           </CardContent>
@@ -604,7 +717,9 @@ const handlePublish = async () => {
               <Switch
                 id="upcoming"
                 checked={formData.upcoming}
-                onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, upcoming: checked }))}
+                onCheckedChange={(checked) =>
+                  setFormData((prev) => ({ ...prev, upcoming: checked }))
+                }
               />
               <Label htmlFor="upcoming">Mark as upcoming event</Label>
             </div>
@@ -614,30 +729,3 @@ const handlePublish = async () => {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

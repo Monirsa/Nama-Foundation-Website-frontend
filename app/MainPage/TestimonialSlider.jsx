@@ -24,7 +24,7 @@ const TestimonialSlider = () => {
         },
         breakpoints: {
           768: {
-            slidesPerView:1,
+            slidesPerView: 1,
           },
           992: {
             spaceBetween: 20,
@@ -77,7 +77,7 @@ const TestimonialSlider = () => {
               <div className="ul-review">
                 <p className="ul-review-descr">
                   In 2023, we had the opportunity to participate in the
-                  FINMANAGE  new financial management system.
+                  FINMANAGE new financial management system.
                 </p>
                 <div className="ul-review-bottom">
                   <div className="ul-review-reviewer">
@@ -85,8 +85,10 @@ const TestimonialSlider = () => {
                       <img src="/img/member-1.jpg" alt="Esther Howard" />
                     </div>
                     <div>
-                      <h3 className="reviewer-name">Esther Howard</h3>
-                      <span className="reviewer-role">Web Designer</span>
+                      <h3 className="reviewer-name">Salem Abdullah</h3>
+                      <span className="reviewer-role">
+                        Program Manager of Education Aid International
+                      </span>
                     </div>
                   </div>
                   <div className="ul-review-icon">
@@ -98,15 +100,15 @@ const TestimonialSlider = () => {
             <div className="swiper-slide">
               <div className="ul-review">
                 <p className="ul-review-descr">
-                  Praesent ut lacus a velit tincidunt aliquam a eget urna. Sed
-                  ullamcorper tristique nisl at pharetra turpis accumsan et
-                  etiam Praesent ut lacus a velit tincidunt aliquam a eget urna. Sed
-                  ullamcorper tristique nisl at pharetra turpis accumsan et
-                  etiam Praesent ut lacus a velit tincidunt aliquam a eget urna. Sed
-                  ullamcorper tristique nisl at pharetra turpis accumsan et
-                  etiam Praesent ut lacus a velit tincidunt aliquam a eget urna. Sed
-                  ullamcorper tristique nisl at pharetra turpis accumsan et
-                  etiam  eu sollicitudin eros. In imperdiet accumsan.
+                  Working with the NAMA Foundation through Education Aid
+                  International has been an exceptional experience. Their
+                  commitment to empowering communities through education and
+                  capacity-building initiatives aligns perfectly with our
+                  mission. Their support has advanced our EduQard program,
+                  providing students with financial assistance to pursue their
+                  educational goals. The NAMA Foundation's professionalism,
+                  dedication, and collaborative spirit have made our partnership
+                  seamless and rewarding.
                 </p>
                 <div className="ul-review-bottom">
                   <div className="ul-review-reviewer">
@@ -114,8 +116,10 @@ const TestimonialSlider = () => {
                       <img src="/img/member-1.jpg" alt="Esther Howard" />
                     </div>
                     <div>
-                      <h3 className="reviewer-name">Esther Howard</h3>
-                      <span className="reviewer-role">Web Designer</span>
+                      <h3 className="reviewer-name">Fathan Mubina</h3>
+                      <span className="reviewer-role">
+                        NAMA Fund Indonesia coordinator of Rumah Kepemimpinan
+                      </span>
                     </div>
                   </div>
                   <div className="ul-review-icon">
@@ -128,9 +132,14 @@ const TestimonialSlider = () => {
             <div className="swiper-slide">
               <div className="ul-review">
                 <p className="ul-review-descr">
-                  Praesent ut lacus a velit tincidunt aliquam a eget urna. Sed
-                  ullamcorper tristique nisl at pharetra turpis accumsan et
-                  etiam eu sollicitudin eros. In imperdiet accumsan.
+                This program really helped me in improving the
+                  quality of my education. This program challenges me to
+                  maximize my potential and give my best to Nama Foundation
+                  because I feel that Nama Foundation has given its best to
+                  every awardee. The programs provided also always make me
+                  appreciate myself in my struggle and don't forget to continue
+                  sharing with others. I really hope that one day I can visit
+                  the Nama Foundation office directly.
                 </p>
                 <div className="ul-review-bottom">
                   <div className="ul-review-reviewer">
@@ -138,8 +147,10 @@ const TestimonialSlider = () => {
                       <img src="/img/member-2.jpg" alt="Robert Fox" />
                     </div>
                     <div>
-                      <h3 className="reviewer-name">Robert Fox</h3>
-                      <span className="reviewer-role">Marketing Director</span>
+                      <h3 className="reviewer-name">Zahrana Aulia</h3>
+                      <span className="reviewer-role">
+                        Awardee of NAMA FUND INDONESIA
+                      </span>
                     </div>
                   </div>
                   <div className="ul-review-icon">
