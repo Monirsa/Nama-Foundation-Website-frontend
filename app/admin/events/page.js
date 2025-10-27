@@ -56,19 +56,31 @@ export default function EventsIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
+      // TODO: Replace with new API implementation
       console.log("Reloading events...");
-      const res = await fetch(`/api/events?t=${Date.now()}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const list = Array.isArray(data?.results) ? data.results : [];
-      console.log(
-        "Reloaded events:",
-        list.map((e) => ({ id: e.id, name: e.eventName, status: e.status }))
-      );
-      setEvents(list);
-      setCount(data?.count ?? list.length);
+      // Mock data for now
+      const mockEvents = [
+        {
+          id: 1,
+          eventName: "Sample Event 1",
+          eventTitle: "Sample Event Title 1",
+          eventDate: "2024-01-15T10:00:00Z",
+          location: "Sample Location 1",
+          status: "DRAFT",
+          updatedAt: "2024-01-01T00:00:00Z",
+        },
+        {
+          id: 2,
+          eventName: "Sample Event 2",
+          eventTitle: "Sample Event Title 2",
+          eventDate: "2024-02-15T10:00:00Z",
+          location: "Sample Location 2",
+          status: "PUBLISHED",
+          updatedAt: "2024-01-02T00:00:00Z",
+        },
+      ];
+      setEvents(mockEvents);
+      setCount(mockEvents.length);
     } catch (e) {
       sonnerToast.error("Failed to load events", {
         description: String(e?.message || e),
@@ -102,41 +114,27 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
 
-      if (newStatus === "PUBLISHED") {
-        // Use the dedicated publish endpoint for publishing
-        console.log(`Publishing event ${eventId}...`);
-        const res = await fetch(`/api/events/${eventId}/publish/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-        });
-        if (!res.ok) {
-          const t = await res.text().catch(() => "");
-          throw new Error(t || `HTTP ${res.status}`);
-        }
-        console.log(`Event ${eventId} published successfully`);
-        sonnerToast.success("Event published", {
-          description: "Event has been published successfully.",
-        });
-        console.log("Reloading events after publish...");
-        await reload();
-      } else {
-        // Use direct status update for other statuses (DRAFT, etc.)
-        const res = await fetch(`/api/events/${eventId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: newStatus }),
-        });
-        if (!res.ok) {
-          const t = await res.text().catch(() => "");
-          throw new Error(t || `HTTP ${res.status}`);
-        }
-        await reload();
-        sonnerToast.success("Event updated", {
-          description: `Event status changed to ${String(
-            newStatus
-          ).toLowerCase()}.`,
-        });
-      }
+      // TODO: Replace with new API implementation
+      console.log(`Updating event ${eventId} status to ${newStatus}...`);
+
+      // Mock status update
+      setEvents((prevEvents) =>
+        prevEvents.map((event) =>
+          event.id === eventId
+            ? {
+                ...event,
+                status: newStatus,
+                updatedAt: new Date().toISOString(),
+              }
+            : event
+        )
+      );
+
+      sonnerToast.success("Event updated", {
+        description: `Event status changed to ${String(
+          newStatus
+        ).toLowerCase()}.`,
+      });
     } catch (e) {
       sonnerToast.error("Update failed", {
         description: String(e?.message || e),
@@ -156,11 +154,16 @@ export default function EventsIndexPage() {
       onConfirm: async () => {
         try {
           setActionLoading(true);
-          const res = await fetch(`/api/events/${eventId}`, {
-            method: "DELETE",
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          await reload();
+
+          // TODO: Replace with new API implementation
+          console.log(`Deleting event ${eventId}...`);
+
+          // Mock delete
+          setEvents((prevEvents) =>
+            prevEvents.filter((event) => event.id !== eventId)
+          );
+          setCount((prevCount) => prevCount - 1);
+
           sonnerToast.success("Event deleted", {
             description: "The event has been successfully deleted.",
           });
@@ -184,16 +187,24 @@ export default function EventsIndexPage() {
 
     try {
       setActionLoading(true);
-      await Promise.all(
-        selectedIds.map((id) =>
-          fetch(`/api/events/${id}/publish/`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          })
+
+      // TODO: Replace with new API implementation
+      console.log(`Bulk publishing events: ${selectedIds.join(", ")}...`);
+
+      // Mock bulk publish
+      setEvents((prevEvents) =>
+        prevEvents.map((event) =>
+          selectedIds.includes(event.id)
+            ? {
+                ...event,
+                status: "PUBLISHED",
+                updatedAt: new Date().toISOString(),
+              }
+            : event
         )
       );
+
       setRowSelection({});
-      await reload();
       sonnerToast.success("Events published", {
         description: `${selectedIds.length} event(s) have been published.`,
       });

@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,15 +14,45 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Mail, Lock, Zap } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast as sonnerToast } from "sonner";
 import "./App.css";
 import "./index.css";
 
 export default function LoginWrapper() {
-  const [formData, setFormData] = useState({ username: "", password: "" });
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
-  const searchParams = useSearchParams();
+
+  // Add error boundary for auth context
+  let authContext;
+  try {
+    authContext = useAuth();
+  } catch (error) {
+    console.error("Auth context error:", error);
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">
+            Authentication Error
+          </h1>
+          <p className="text-gray-600">
+            Please refresh the page and try again.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const { login, isAuthenticated } = authContext;
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && isAuthenticated()) {
+      console.log("Already authenticated, redirecting to /admin");
+      window.location.href = "/admin";
+    }
+  }, [isAuthenticated]);
 
   const handleInputChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -36,22 +65,28 @@ export default function LoginWrapper() {
     setError("");
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      const result = await login(formData.email, formData.password);
 
-      if (!res.ok) {
-        const { message } = await res.json().catch(() => ({}));
-        setError(message || "Invalid username or password");
-        return;
+      if (result.success) {
+        sonnerToast.success("Login successful!", {
+          description: "Welcome to the admin dashboard.",
+        });
+
+        // Use window.location for immediate redirect
+        console.log("Login successful, redirecting to /admin");
+        window.location.href = "/admin";
+      } else {
+        setError(result.message);
+        sonnerToast.error("Login failed", {
+          description: result.message,
+        });
       }
-
-      const next = searchParams.get("next") || "/admin";
-      router.push(next);
-    } catch {
-      setError("Unable to sign in. Please try again.");
+    } catch (err) {
+      const errorMessage = "Unable to sign in. Please try again.";
+      setError(errorMessage);
+      sonnerToast.error("Login failed", {
+        description: errorMessage,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -93,24 +128,24 @@ export default function LoginWrapper() {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="email">Email</Label>
                 <div className="relative group">
                   <Mail
                     className={[
                       "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400",
                       "transition-opacity duration-150",
                       "group-focus-within:opacity-0", // hide while focused
-                      formData.username ? "opacity-0" : "opacity-100", // hide if has value
+                      formData.email ? "opacity-0" : "opacity-100", // hide if has value
                     ].join(" ")}
                   />
                   <Input
-                    id="username"
-                    name="username"
-                    type="text"
-                    value={formData.username}
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={formData.email}
                     onChange={handleInputChange}
                     className="pl-10 h-11 rounded-lg"
-                    placeholder=" " // enables :placeholder-shown if you ever want to use it
+                    placeholder="admin@foundation.com"
                     required
                   />
                 </div>
@@ -135,7 +170,7 @@ export default function LoginWrapper() {
                     value={formData.password}
                     onChange={handleInputChange}
                     className="pl-10 h-11 rounded-lg"
-                    placeholder=" "
+                    placeholder="admin123"
                     required
                   />
                 </div>

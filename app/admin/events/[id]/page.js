@@ -78,9 +78,29 @@ export default function EditEventPage() {
 
     const fetchEvent = async () => {
       try {
-        const res = await fetch(`/api/events/${id}/`);
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        const foundEvent = await res.json();
+        // TODO: Replace with new API implementation
+        console.log(`Fetching event ${id}...`);
+
+        // Mock event data
+        const foundEvent = {
+          id: parseInt(id),
+          eventName: "Sample Event",
+          eventSlug: "sample-event",
+          eventTitle: "Sample Event Title",
+          eventType: "Workshop",
+          eventDate: "2024-01-15T10:00:00Z",
+          timeframe: "10:00 AM - 4:00 PM",
+          location: "Sample Location",
+          miniDescription: "Sample mini description",
+          eventDetails: "Sample event details",
+          eventDescriptionHTML: "<p>Sample HTML description</p>",
+          topics: "sample, test",
+          upcoming: true,
+          status: "DRAFT",
+          imageUrl: "",
+          gallery: [],
+        };
+
         setEvent(foundEvent);
         const newFormData = {
           eventName: foundEvent.eventName || "",
@@ -207,51 +227,38 @@ export default function EditEventPage() {
         coverUrl = URL.createObjectURL(coverFile); // Temporary URL for preview
       }
 
-      // Handle gallery images through the manage_gallery endpoint
+      // Handle gallery images
       let galleryUrls = formData.galleryUrls;
       if (galleryFiles.length > 0) {
-        const fd = new FormData();
-        galleryFiles.forEach((f) => fd.append("add_images", f));
+        // TODO: Replace with new API implementation
+        console.log(`Uploading ${galleryFiles.length} gallery images...`);
 
-        // Add captions if needed (empty for now)
-        const captions = {};
-        galleryFiles.forEach((_, index) => {
-          captions[index] = "";
-        });
-        fd.append("captions", JSON.stringify(captions));
+        // Mock gallery upload - generate mock URLs
+        const newGalleryUrls = galleryFiles.map((file, index) =>
+          URL.createObjectURL(file)
+        );
 
-        const res = await fetch(`/api/events/${id}/manage_gallery/`, {
-          method: "POST",
-          body: fd,
-        });
+        galleryUrls = [...formData.galleryUrls, ...newGalleryUrls];
 
-        if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(`Gallery upload failed: ${errorText}`);
-        }
+        // Update the gallery previews with the new URLs
+        setGalleryPreviews(galleryUrls);
 
-        const galleryData = await res.json();
-        console.log("Gallery upload response:", galleryData);
+        // Update form data with new gallery URLs
+        setFormData((prev) => ({
+          ...prev,
+          galleryUrls: galleryUrls,
+        }));
 
-        // Extract gallery URLs from the response
-        if (galleryData.gallery && Array.isArray(galleryData.gallery)) {
-          galleryUrls = galleryData.gallery.map((img) => img.image_url);
-
-          // Update the gallery previews with the new URLs
-          setGalleryPreviews(galleryUrls);
-
-          // Update form data with new gallery URLs
-          setFormData((prev) => ({
-            ...prev,
-            galleryUrls: galleryUrls,
-          }));
-
-          // Update the event state with the new gallery data
-          setEvent((prevEvent) => ({
-            ...prevEvent,
-            gallery: galleryData.gallery,
-          }));
-        }
+        // Update the event state with the new gallery data
+        setEvent((prevEvent) => ({
+          ...prevEvent,
+          gallery: galleryUrls.map((url, index) => ({
+            id: Date.now() + index,
+            image_url: url,
+            caption: "",
+            order: index + 1,
+          })),
+        }));
       }
 
       return {
@@ -284,38 +291,27 @@ export default function EditEventPage() {
         galleryUrls: uploaded.galleryUrls || formData.galleryUrls || [],
       };
 
-      const res = await fetch(`/api/events/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
+      // TODO: Replace with new API implementation
+      console.log("Saving event with updates:", updates);
 
-      if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(txt || `HTTP ${res.status}`);
-      }
+      // Mock save - update local state
+      setEvent((prevEvent) => ({
+        ...prevEvent,
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      }));
 
       sonnerToast.success("Event updated", {
         description: "Your changes have been saved.",
       });
 
-      // Refresh event data to get updated gallery
-      const refreshRes = await fetch(`/api/events/${id}/`);
-      if (refreshRes.ok) {
-        const updatedEvent = await refreshRes.json();
-        setEvent(updatedEvent);
-
-        // Update gallery previews with fresh data
-        if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
-          const newGalleryUrls = updatedEvent.gallery.map(
-            (img) => img.image_url
-          );
-          setGalleryPreviews(newGalleryUrls);
-          setFormData((prev) => ({
-            ...prev,
-            galleryUrls: newGalleryUrls,
-          }));
-        }
+      // Mock refresh - update gallery previews
+      if (updates.galleryUrls && Array.isArray(updates.galleryUrls)) {
+        setGalleryPreviews(updates.galleryUrls);
+        setFormData((prev) => ({
+          ...prev,
+          galleryUrls: updates.galleryUrls,
+        }));
       }
 
       router.push("/admin/events");
@@ -349,49 +345,28 @@ export default function EditEventPage() {
         galleryUrls: uploaded.galleryUrls || formData.galleryUrls || [],
       };
 
-      const saveRes = await fetch(`/api/events/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
+      // TODO: Replace with new API implementation
+      console.log("Saving and publishing event with updates:", updates);
 
-      if (!saveRes.ok) {
-        const txt = await saveRes.text().catch(() => "");
-        throw new Error(txt || `HTTP ${saveRes.status}`);
-      }
-
-      // Then publish the event using the dedicated publish endpoint
-      const publishRes = await fetch(`/api/events/${id}/publish/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      if (!publishRes.ok) {
-        const txt = await publishRes.text().catch(() => "");
-        throw new Error(txt || `HTTP ${publishRes.status}`);
-      }
+      // Mock save and publish - update local state
+      setEvent((prevEvent) => ({
+        ...prevEvent,
+        ...updates,
+        status: "PUBLISHED",
+        updatedAt: new Date().toISOString(),
+      }));
 
       sonnerToast.success("Event published", {
         description: "The event has been published successfully.",
       });
 
-      // Refresh event data to get updated gallery
-      const refreshRes = await fetch(`/api/events/${id}/`);
-      if (refreshRes.ok) {
-        const updatedEvent = await refreshRes.json();
-        setEvent(updatedEvent);
-
-        // Update gallery previews with fresh data
-        if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
-          const newGalleryUrls = updatedEvent.gallery.map(
-            (img) => img.image_url
-          );
-          setGalleryPreviews(newGalleryUrls);
-          setFormData((prev) => ({
-            ...prev,
-            galleryUrls: newGalleryUrls,
-          }));
-        }
+      // Mock refresh - update gallery previews
+      if (updates.galleryUrls && Array.isArray(updates.galleryUrls)) {
+        setGalleryPreviews(updates.galleryUrls);
+        setFormData((prev) => ({
+          ...prev,
+          galleryUrls: updates.galleryUrls,
+        }));
       }
 
       router.push("/admin/events");

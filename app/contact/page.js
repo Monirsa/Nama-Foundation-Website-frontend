@@ -2,8 +2,8 @@
 
 import Header from "../shared/Header";
 import React, { useState } from "react";
-
-const API_URL = "/api/support/"; // goes through your Next proxy
+import { toast as sonnerToast } from "sonner";
+import { contactApi } from "@/lib/apiClient";
 
 export default function Collect() {
   const [loading, setLoading] = useState(false);
@@ -24,9 +24,9 @@ export default function Collect() {
     // Basic validation
     const errs = {};
     if (!name) errs.name = ["This field is required."];
-    if (!email) errs.email_address = ["This field is required."];
+    if (!email) errs.email = ["This field is required."];
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      errs.email_address = ["Enter a valid email address."];
+      errs.email = ["Enter a valid email address."];
     if (!subject) errs.subject = ["Subject cannot be empty."];
     if (!message) errs.message = ["Message cannot be empty."];
 
@@ -37,37 +37,34 @@ export default function Collect() {
 
     setLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email_address: email,
-          subject,
-          message,
-        }),
+      console.log("Submitting contact form with data:", {
+        name,
+        email,
+        subject,
+        message,
       });
 
-      let body;
-      try {
-        body = await res.json();
-      } catch {
-        body = { message: await res.text() };
-      }
+      const data = await contactApi.create({
+        name,
+        email,
+        subject,
+        message,
+      });
 
-      if (res.ok) {
-        setServerMsg(
-          body?.message || "Support request submitted successfully!"
-        );
-        setServerErr(null);
-        form.reset();
-      } else {
-        setServerErr(body || { error: "Unknown error" });
-        setServerMsg("");
-      }
-    } catch (err) {
-      setServerErr({ network: [String(err?.message || err)] });
+      sonnerToast.success("Contact request submitted successfully!", {
+        description: "Thank you for reaching out. We'll get back to you soon.",
+      });
+      setServerErr(null);
       setServerMsg("");
+      form.reset();
+    } catch (err) {
+      console.error("Contact form error:", err);
+      const errorMessage =
+        err.data?.message || err.message || "Network error. Please try again.";
+      setServerErr({ general: [errorMessage] });
+      sonnerToast.error("Failed to send message", {
+        description: errorMessage,
+      });
     } finally {
       setLoading(false);
     }
@@ -162,17 +159,7 @@ export default function Collect() {
                 </div>
               </div>
 
-              <div className="col-12">
-                {serverMsg && (
-                  <div
-                    className="ul-alert ul-alert-success"
-                    style={{ marginTop: 8 }}
-                  >
-                    {serverMsg}
-                  </div>
-                )}
-                {renderErrors(serverErr)}
-              </div>
+              <div className="col-12">{renderErrors(serverErr)}</div>
 
               <div className="col-12 text-center">
                 <button className="ul-btn" type="submit" disabled={loading}>

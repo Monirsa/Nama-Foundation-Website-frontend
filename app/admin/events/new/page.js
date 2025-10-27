@@ -149,21 +149,11 @@ export default function NewEventPage() {
   const uploadCover = async () => {
     if (!coverFile) return formData.coverImageUrl;
 
-    const fd = new FormData();
-    fd.append("cover", coverFile);
-
-    const res = await fetch("/api/uploads/events", {
-      method: "POST",
-      body: fd,
-    });
-
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      throw new Error(txt || `Cover upload failed (HTTP ${res.status})`);
-    }
-
-    const json = await res.json().catch(() => ({}));
-    return json.coverUrl ?? formData.coverImageUrl ?? "";
+    // Mock upload - return a placeholder URL
+    console.log("Mock cover upload for file:", coverFile.name);
+    return `https://via.placeholder.com/800x400/4F46E5/FFFFFF?text=${encodeURIComponent(
+      coverFile.name
+    )}`;
   };
 
   const uploadGalleryImages = async (eventId) => {
@@ -171,43 +161,19 @@ export default function NewEventPage() {
       return { ok: true };
     }
 
-    const fd = new FormData();
-    galleryFiles.forEach((file) => {
-      fd.append("add_images", file);
-    });
-
-    if (galleryCaption.trim()) {
-      fd.append(
-        "captions",
-        JSON.stringify({
-          0: galleryCaption.trim(),
-          1: galleryCaption.trim(),
-          2: galleryCaption.trim(),
-          3: galleryCaption.trim(),
-          4: galleryCaption.trim(),
-        })
-      );
-    }
-
-    const response = await fetch(`/api/events/${eventId}/manage_gallery/`, {
-      method: "POST",
-      body: fd,
-    });
-
-    if (!response.ok) {
-      const txt = await response.text().catch(() => "");
-      return {
-        ok: false,
-        message: txt || `Gallery upload failed (HTTP ${response.status})`,
-      };
-    }
+    // Mock gallery upload
+    console.log(
+      "Mock gallery upload for event:",
+      eventId,
+      "files:",
+      galleryFiles.length
+    );
 
     setGalleryFiles([]);
     setGalleryPreviews([]);
     setGalleryCaption("");
 
-    const payload = await response.json().catch(() => null);
-    return { ok: true, payload };
+    return { ok: true };
   };
 
   const handleSave = async () => {
@@ -237,25 +203,9 @@ export default function NewEventPage() {
         status: "DRAFT",
       };
 
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request_payload),
-      });
-
-      const text = await res.text().catch(() => "");
-      if (!res.ok) {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-
-      let created = null;
-      if (text) {
-        try {
-          created = JSON.parse(text);
-        } catch {
-          // ignore parse errors when upstream returns plain text
-        }
-      }
+      // Mock event creation
+      console.log("Mock event creation with payload:", request_payload);
+      const created = { id: Math.floor(Math.random() * 1000) + 1 };
 
       const hadGallery = galleryFiles.length > 0;
       const galleryCount = galleryFiles.length;
@@ -323,25 +273,12 @@ export default function NewEventPage() {
         galleryUrls: undefined,
       };
 
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request_payload),
-      });
-
-      const text = await res.text().catch(() => "");
-      if (!res.ok) {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-
-      let created = null;
-      if (text) {
-        try {
-          created = JSON.parse(text);
-        } catch {
-          // ignore parse errors when upstream returns plain text
-        }
-      }
+      // Mock event creation
+      console.log(
+        "Mock event creation (publish) with payload:",
+        request_payload
+      );
+      const created = { id: Math.floor(Math.random() * 1000) + 1 };
 
       const hadGallery = galleryFiles.length > 0;
       const galleryCount = galleryFiles.length;
