@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save, RefreshCw, Globe, X } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,9 +79,7 @@ export default function EditEventPage() {
 
     const fetchEvent = async () => {
       try {
-        const res = await fetch(`/api/events/${id}/`);
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        const foundEvent = await res.json();
+        const foundEvent = await apiClient.get(`/events/${id}/`);
         setEvent(foundEvent);
         const newFormData = {
           eventName: foundEvent.eventName || "",
@@ -220,17 +219,10 @@ export default function EditEventPage() {
         });
         fd.append("captions", JSON.stringify(captions));
 
-        const res = await fetch(`/api/events/${id}/manage_gallery/`, {
-          method: "POST",
-          body: fd,
-        });
-
-        if (!res.ok) {
-          const errorText = await res.text();
-          throw new Error(`Gallery upload failed: ${errorText}`);
-        }
-
-        const galleryData = await res.json();
+        const galleryData = await apiClient.postFormData(
+          `/events/${id}/manage_gallery/`,
+          fd
+        );
         console.log("Gallery upload response:", galleryData);
 
         // Extract gallery URLs from the response
@@ -284,38 +276,24 @@ export default function EditEventPage() {
         galleryUrls: uploaded.galleryUrls || formData.galleryUrls || [],
       };
 
-      const res = await fetch(`/api/events/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-
-      if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(txt || `HTTP ${res.status}`);
-      }
+      await apiClient.patch(`/events/${id}`, updates);
 
       sonnerToast.success("Event updated", {
         description: "Your changes have been saved.",
       });
 
       // Refresh event data to get updated gallery
-      const refreshRes = await fetch(`/api/events/${id}/`);
-      if (refreshRes.ok) {
-        const updatedEvent = await refreshRes.json();
-        setEvent(updatedEvent);
+      const updatedEvent = await apiClient.get(`/events/${id}/`);
+      setEvent(updatedEvent);
 
-        // Update gallery previews with fresh data
-        if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
-          const newGalleryUrls = updatedEvent.gallery.map(
-            (img) => img.image_url
-          );
-          setGalleryPreviews(newGalleryUrls);
-          setFormData((prev) => ({
-            ...prev,
-            galleryUrls: newGalleryUrls,
-          }));
-        }
+      // Update gallery previews with fresh data
+      if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
+        const newGalleryUrls = updatedEvent.gallery.map((img) => img.image_url);
+        setGalleryPreviews(newGalleryUrls);
+        setFormData((prev) => ({
+          ...prev,
+          galleryUrls: newGalleryUrls,
+        }));
       }
 
       router.push("/admin/events");
@@ -349,49 +327,27 @@ export default function EditEventPage() {
         galleryUrls: uploaded.galleryUrls || formData.galleryUrls || [],
       };
 
-      const saveRes = await fetch(`/api/events/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-
-      if (!saveRes.ok) {
-        const txt = await saveRes.text().catch(() => "");
-        throw new Error(txt || `HTTP ${saveRes.status}`);
-      }
+      await apiClient.patch(`/events/${id}`, updates);
 
       // Then publish the event using the dedicated publish endpoint
-      const publishRes = await fetch(`/api/events/${id}/publish/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-
-      if (!publishRes.ok) {
-        const txt = await publishRes.text().catch(() => "");
-        throw new Error(txt || `HTTP ${publishRes.status}`);
-      }
+      await apiClient.post(`/events/${id}/publish/`);
 
       sonnerToast.success("Event published", {
         description: "The event has been published successfully.",
       });
 
       // Refresh event data to get updated gallery
-      const refreshRes = await fetch(`/api/events/${id}/`);
-      if (refreshRes.ok) {
-        const updatedEvent = await refreshRes.json();
-        setEvent(updatedEvent);
+      const updatedEvent = await apiClient.get(`/events/${id}/`);
+      setEvent(updatedEvent);
 
-        // Update gallery previews with fresh data
-        if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
-          const newGalleryUrls = updatedEvent.gallery.map(
-            (img) => img.image_url
-          );
-          setGalleryPreviews(newGalleryUrls);
-          setFormData((prev) => ({
-            ...prev,
-            galleryUrls: newGalleryUrls,
-          }));
-        }
+      // Update gallery previews with fresh data
+      if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
+        const newGalleryUrls = updatedEvent.gallery.map((img) => img.image_url);
+        setGalleryPreviews(newGalleryUrls);
+        setFormData((prev) => ({
+          ...prev,
+          galleryUrls: newGalleryUrls,
+        }));
       }
 
       router.push("/admin/events");

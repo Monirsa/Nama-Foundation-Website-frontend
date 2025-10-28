@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -76,9 +77,7 @@ export default function AdminJournalisPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/journals/", { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const payload = await res.json();
+      const payload = await apiClient.get("/journals/");
       const list = Array.isArray(payload?.results)
         ? payload.results
         : Array.isArray(payload)
@@ -86,7 +85,9 @@ export default function AdminJournalisPage() {
         : [];
 
       const normalized = list.map((item, index) => {
-        const statusValue = item.status ? String(item.status).toUpperCase() : "DRAFT";
+        const statusValue = item.status
+          ? String(item.status).toUpperCase()
+          : "DRAFT";
         return {
           id: item.id ?? index + 1,
           title: item.title ?? "Untitled journal",
@@ -126,8 +127,9 @@ export default function AdminJournalisPage() {
       const matchesStatus =
         statusFilter === "ALL" || journal.status === statusFilter;
       if (!query) return matchesStatus;
-      const blob = `${journal.title} ${journal.description} ${journal.author} ${journal.tags?.join(" ")}`
-        .toLowerCase();
+      const blob = `${journal.title} ${journal.description} ${
+        journal.author
+      } ${journal.tags?.join(" ")}`.toLowerCase();
       return matchesStatus && blob.includes(query);
     });
   }, [journals, searchQuery, statusFilter]);
@@ -145,36 +147,9 @@ export default function AdminJournalisPage() {
 
       setUpdatingId(journal.id);
       try {
-        const response = await fetch(`/api/journals/?id=${journal.id}`, {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status: nextStatus }),
+        const payload = await apiClient.patch(`/journals/?id=${journal.id}`, {
+          status: nextStatus,
         });
-
-        const text = await response.text();
-        if (!response.ok) {
-          let message = `HTTP ${response.status}`;
-          if (text) {
-            try {
-              const data = JSON.parse(text);
-              message = data?.detail || data?.error || JSON.stringify(data);
-            } catch {
-              message = text;
-            }
-          }
-          throw new Error(message);
-        }
-
-        let payload = null;
-        if (text) {
-          try {
-            payload = JSON.parse(text);
-          } catch {
-            // ignore parse errors for non-json responses
-          }
-        }
 
         const finalStatus = payload?.status
           ? String(payload.status).toUpperCase()
@@ -188,7 +163,9 @@ export default function AdminJournalisPage() {
 
         toast({
           title: "Status updated",
-          description: `Journal is now ${finalStatus === "PUBLISHED" ? "published" : "in draft"}.`,
+          description: `Journal is now ${
+            finalStatus === "PUBLISHED" ? "published" : "in draft"
+          }.`,
         });
       } catch (error) {
         console.error("Failed to update journal status", error);
@@ -225,7 +202,9 @@ export default function AdminJournalisPage() {
               </div>
               <div className="space-y-1">
                 <p className="font-medium text-foreground">{journal.title}</p>
-                <p className="text-xs text-muted-foreground">By {journal.author}</p>
+                <p className="text-xs text-muted-foreground">
+                  By {journal.author}
+                </p>
                 {journal.description ? (
                   <p className="text-xs text-muted-foreground line-clamp-2">
                     {journal.description}
@@ -292,8 +271,17 @@ export default function AdminJournalisPage() {
                 ) : null}
                 {isPublished ? "Mark Draft" : "Publish"}
               </Button>
-              <Button variant="outline" size="sm" asChild disabled={disabledDownload}>
-                <Link href={pdfPath || "#"} target="_blank" rel="noopener noreferrer">
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                disabled={disabledDownload}
+              >
+                <Link
+                  href={pdfPath || "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <Download className="mr-2 h-4 w-4" />
                   Download PDF
                 </Link>
@@ -310,13 +298,20 @@ export default function AdminJournalisPage() {
     <div className="p-6 space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Research Journals</h1>
+          <h1 className="text-2xl font-bold text-foreground">
+            Research Journals
+          </h1>
           <p className="text-muted-foreground">
             Manage published and in-progress journal entries for the foundation.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={reload} disabled={loading}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={reload}
+            disabled={loading}
+          >
             Refresh
           </Button>
           <Button asChild>

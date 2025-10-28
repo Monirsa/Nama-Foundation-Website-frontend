@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
+import { apiClient } from "@/lib/api-client";
 
 import {
   Plus,
@@ -27,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
@@ -57,19 +59,23 @@ export default function EventsIndexPage() {
     setLoading(true);
     try {
       console.log("Reloading events...");
-      const res = await fetch(`/api/events?t=${Date.now()}`, {
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const list = Array.isArray(data?.results) ? data.results : [];
+      const response = await apiClient.get(`/events?t=${Date.now()}`);
+      console.log("Events response:", response);
+
+      // Handle the new response structure
+      const list = Array.isArray(response?.data?.data)
+        ? response.data.data
+        : [];
+      const pagination = response?.data || {};
+
       console.log(
         "Reloaded events:",
-        list.map((e) => ({ id: e.id, name: e.eventName, status: e.status }))
+        list.map((e) => ({ id: e.id, title: e.title, status: e.status }))
       );
       setEvents(list);
-      setCount(data?.count ?? list.length);
+      setCount(pagination.total ?? list.length);
     } catch (e) {
+      console.error("Failed to load events:", e);
       sonnerToast.error("Failed to load events", {
         description: String(e?.message || e),
       });
@@ -87,8 +93,8 @@ export default function EventsIndexPage() {
     return events.filter((event) => {
       const q = searchQuery.toLowerCase();
       const matchesSearch =
-        (event.eventName || "").toLowerCase().includes(q) ||
-        (event.eventSlug || "").toLowerCase().includes(q) ||
+        (event.title || "").toLowerCase().includes(q) ||
+        (event.description || "").toLowerCase().includes(q) ||
         (event.location || "").toLowerCase().includes(q);
 
       const matchesStatus =
@@ -105,14 +111,7 @@ export default function EventsIndexPage() {
       if (newStatus === "PUBLISHED") {
         // Use the dedicated publish endpoint for publishing
         console.log(`Publishing event ${eventId}...`);
-        const res = await fetch(`/api/events/${eventId}/publish/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-        });
-        if (!res.ok) {
-          const t = await res.text().catch(() => "");
-          throw new Error(t || `HTTP ${res.status}`);
-        }
+        await apiClient.post(`/events/${eventId}/publish/`);
         console.log(`Event ${eventId} published successfully`);
         sonnerToast.success("Event published", {
           description: "Event has been published successfully.",
@@ -121,15 +120,7 @@ export default function EventsIndexPage() {
         await reload();
       } else {
         // Use direct status update for other statuses (DRAFT, etc.)
-        const res = await fetch(`/api/events/${eventId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: newStatus }),
-        });
-        if (!res.ok) {
-          const t = await res.text().catch(() => "");
-          throw new Error(t || `HTTP ${res.status}`);
-        }
+        await apiClient.patch(`/events/${eventId}`, { status: newStatus });
         await reload();
         sonnerToast.success("Event updated", {
           description: `Event status changed to ${String(
@@ -156,10 +147,7 @@ export default function EventsIndexPage() {
       onConfirm: async () => {
         try {
           setActionLoading(true);
-          const res = await fetch(`/api/events/${eventId}`, {
-            method: "DELETE",
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          await apiClient.delete(`/events/${eventId}`);
           await reload();
           sonnerToast.success("Event deleted", {
             description: "The event has been successfully deleted.",
@@ -185,12 +173,7 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
       await Promise.all(
-        selectedIds.map((id) =>
-          fetch(`/api/events/${id}/publish/`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          })
-        )
+        selectedIds.map((id) => apiClient.post(`/events/${id}/publish/`))
       );
       setRowSelection({});
       await reload();
@@ -209,7 +192,7 @@ export default function EventsIndexPage() {
   const columns = [
     createSelectionColumn(),
     {
-      accessorKey: "eventName",
+      accessorKey: "title",
       header: "Event Name",
       cell: ({ row }) => (
         <div>
@@ -217,21 +200,21 @@ export default function EventsIndexPage() {
             href={`/admin/events/${row.original.id}`}
             className="font-medium text-primary hover:text-primary/80"
           >
-            {row.getValue("eventName")}
+            {row.getValue("title")}
           </Link>
-          {row.original.eventTitle && (
+          {row.original.short_description && (
             <p className="text-sm text-muted-foreground">
-              {row.original.eventTitle}
+              {row.original.short_description}
             </p>
           )}
         </div>
       ),
     },
     {
-      accessorKey: "eventDate",
+      accessorKey: "start_date",
       header: "Start Date",
       cell: ({ row }) => {
-        const date = new Date(row.getValue("eventDate"));
+        const date = new Date(row.getValue("start_date"));
         return isNaN(date) ? "—" : date.toLocaleString();
       },
     },
@@ -246,10 +229,10 @@ export default function EventsIndexPage() {
       cell: ({ row }) => <StatusBadge status={row.getValue("status")} />,
     },
     {
-      accessorKey: "updatedAt",
+      accessorKey: "updated_at",
       header: "Updated",
       cell: ({ row }) => {
-        const d = row.getValue("updatedAt");
+        const d = row.getValue("updated_at");
         if (!d) return "—";
         const date = new Date(d);
         return isNaN(date) ? "—" : date.toLocaleString();
@@ -267,31 +250,62 @@ export default function EventsIndexPage() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="h-8 w-8 p-0"
+                className="h-8 w-8 p-0 hover:bg-gray-100"
                 disabled={actionLoading}
               >
                 <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
+                <MoreHorizontal className="h-4 w-4 text-gray-600" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/admin/events/${ev.id}`}>
-                  <Edit className="mr-2 h-4 w-4" />
-                  Edit
+            <DropdownMenuContent
+              side="bottom"
+              align="end"
+              className="w-40 shadow-lg border"
+              sideOffset={4}
+              alignOffset={0}
+              style={{ zIndex: 9999 }}
+            >
+              <DropdownMenuItem
+                asChild
+                className="cursor-pointer hover:bg-blue-50"
+              >
+                <Link
+                  href={`/admin/events/${ev.id}`}
+                  className="flex items-center py-2 px-3 w-full"
+                >
+                  <Edit className="mr-3 h-4 w-4 text-blue-600" />
+                  <span className="font-medium">Edit Event</span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => handleStatusChange(ev.id, nextStatus)}
+                className="cursor-pointer hover:bg-green-50 py-2 px-3"
               >
-                {ev.status === "PUBLISHED" ? "Unpublish" : "Publish"}
+                <div className="flex items-center w-full">
+                  {ev.status === "PUBLISHED" ? (
+                    <div className="mr-3 h-4 w-4 rounded-full bg-orange-100 flex items-center justify-center">
+                      <div className="h-2 w-2 rounded-full bg-orange-500"></div>
+                    </div>
+                  ) : (
+                    <div className="mr-3 h-4 w-4 rounded-full bg-green-100 flex items-center justify-center">
+                      <div className="h-2 w-2 rounded-full bg-green-500"></div>
+                    </div>
+                  )}
+                  <span className="font-medium">
+                    {ev.status === "PUBLISHED"
+                      ? "Unpublish Event"
+                      : "Publish Event"}
+                  </span>
+                </div>
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => handleDelete(ev.id)}
-                className="text-destructive"
+                className="text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer py-2 px-3"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
+                <Trash2 className="mr-3 h-4 w-4" />
+                <span className="font-medium">Delete Event</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Save, RefreshCw, Globe, X } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,17 +153,7 @@ export default function NewEventPage() {
     const fd = new FormData();
     fd.append("cover", coverFile);
 
-    const res = await fetch("/api/uploads/events", {
-      method: "POST",
-      body: fd,
-    });
-
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      throw new Error(txt || `Cover upload failed (HTTP ${res.status})`);
-    }
-
-    const json = await res.json().catch(() => ({}));
+    const json = await apiClient.postFormData("/uploads/events", fd);
     return json.coverUrl ?? formData.coverImageUrl ?? "";
   };
 
@@ -189,16 +180,12 @@ export default function NewEventPage() {
       );
     }
 
-    const response = await fetch(`/api/events/${eventId}/manage_gallery/`, {
-      method: "POST",
-      body: fd,
-    });
-
-    if (!response.ok) {
-      const txt = await response.text().catch(() => "");
+    try {
+      await apiClient.postFormData(`/events/${eventId}/manage_gallery/`, fd);
+    } catch (error) {
       return {
         ok: false,
-        message: txt || `Gallery upload failed (HTTP ${response.status})`,
+        message: error.message || "Gallery upload failed",
       };
     }
 
@@ -206,8 +193,7 @@ export default function NewEventPage() {
     setGalleryPreviews([]);
     setGalleryCaption("");
 
-    const payload = await response.json().catch(() => null);
-    return { ok: true, payload };
+    return { ok: true };
   };
 
   const handleSave = async () => {
@@ -237,25 +223,7 @@ export default function NewEventPage() {
         status: "DRAFT",
       };
 
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request_payload),
-      });
-
-      const text = await res.text().catch(() => "");
-      if (!res.ok) {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-
-      let created = null;
-      if (text) {
-        try {
-          created = JSON.parse(text);
-        } catch {
-          // ignore parse errors when upstream returns plain text
-        }
-      }
+      const created = await apiClient.post("/events", request_payload);
 
       const hadGallery = galleryFiles.length > 0;
       const galleryCount = galleryFiles.length;
@@ -323,25 +291,7 @@ export default function NewEventPage() {
         galleryUrls: undefined,
       };
 
-      const res = await fetch("/api/events", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request_payload),
-      });
-
-      const text = await res.text().catch(() => "");
-      if (!res.ok) {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-
-      let created = null;
-      if (text) {
-        try {
-          created = JSON.parse(text);
-        } catch {
-          // ignore parse errors when upstream returns plain text
-        }
-      }
+      const created = await apiClient.post("/events", request_payload);
 
       const hadGallery = galleryFiles.length > 0;
       const galleryCount = galleryFiles.length;

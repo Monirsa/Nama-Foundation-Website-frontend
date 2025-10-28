@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { apiClient } from "@/lib/api-client";
 
 export default function VolunteerDetailPage() {
   const params = useParams();
@@ -14,8 +15,7 @@ export default function VolunteerDetailPage() {
 
   const load = async () => {
     setLoading(true);
-    const res = await fetch(`/api/volunteers/${id}`, { cache: "no-store" });
-    const data = await res.json();
+    const data = await apiClient.get(`/volunteers/${id}`);
     setItem(data);
     setLoading(false);
   };
@@ -25,11 +25,7 @@ export default function VolunteerDetailPage() {
   }, [id]);
 
   const updateStatus = async (status) => {
-    await fetch(`/api/volunteers/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
+    await apiClient.put(`/volunteers/${id}`, { status });
     await load();
   };
 
@@ -47,12 +43,23 @@ export default function VolunteerDetailPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">{item.first_name} {item.last_name}</h1>
-          <div className="mt-1"><StatusBadge status={item.status || "PENDING"} /></div>
+          <h1 className="text-2xl font-bold">
+            {item.first_name} {item.last_name}
+          </h1>
+          <div className="mt-1">
+            <StatusBadge status={item.status || "PENDING"} />
+          </div>
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => updateStatus("APPROVED")} variant="default">Approve</Button>
-          <Button onClick={() => updateStatus("REJECTED")} variant="destructive">Reject</Button>
+          <Button onClick={() => updateStatus("APPROVED")} variant="default">
+            Approve
+          </Button>
+          <Button
+            onClick={() => updateStatus("REJECTED")}
+            variant="destructive"
+          >
+            Reject
+          </Button>
         </div>
       </div>
 
@@ -76,10 +83,38 @@ export default function VolunteerDetailPage() {
 
       <div className="rounded-lg border p-4 bg-card">
         <h2 className="font-semibold mb-2">Profile</h2>
-        <Field label="Languages" value={Array.isArray(item.languages) ? item.languages.join(", ") : item.languages} />
-        <Field label="Availability Days" value={Array.isArray(item.availability_days) ? item.availability_days.join(", ") : item.availability_days} />
-        <Field label="Availability Times" value={Array.isArray(item.availability_times) ? item.availability_times.join(", ") : item.availability_times} />
-        <Field label="Interests" value={Array.isArray(item.interests) ? item.interests.join(", ") : item.interests} />
+        <Field
+          label="Languages"
+          value={
+            Array.isArray(item.languages)
+              ? item.languages.join(", ")
+              : item.languages
+          }
+        />
+        <Field
+          label="Availability Days"
+          value={
+            Array.isArray(item.availability_days)
+              ? item.availability_days.join(", ")
+              : item.availability_days
+          }
+        />
+        <Field
+          label="Availability Times"
+          value={
+            Array.isArray(item.availability_times)
+              ? item.availability_times.join(", ")
+              : item.availability_times
+          }
+        />
+        <Field
+          label="Interests"
+          value={
+            Array.isArray(item.interests)
+              ? item.interests.join(", ")
+              : item.interests
+          }
+        />
         <Field label="Skills" value={item.skills_description} />
         <Field label="Motivation" value={item.motivation} />
       </div>
@@ -89,7 +124,10 @@ export default function VolunteerDetailPage() {
         <Field label="Organization 1" value={item.experience_1_name} />
         <Field label="Role 1" value={item.experience_1_role} />
         <Field label="Duration 1" value={item.experience_1_duration} />
-        <Field label="Experience 2" value={item?.additional_experience?.experience_2 || item.experience_2} />
+        <Field
+          label="Experience 2"
+          value={item?.additional_experience?.experience_2 || item.experience_2}
+        />
         <Field label="Experience 3" value={item.experience_3} />
       </div>
 
@@ -97,8 +135,14 @@ export default function VolunteerDetailPage() {
         <h2 className="font-semibold mb-2">Education</h2>
         <Field label="Level 1" value={item.education_level_1} />
         <Field label="Program 1" value={item.program_1} />
-        <Field label="Level 2" value={item?.additional_education?.education_2 || item.education_2} />
-        <Field label="Program 2" value={item?.additional_education?.program_2 || item.program_2} />
+        <Field
+          label="Level 2"
+          value={item?.additional_education?.education_2 || item.education_2}
+        />
+        <Field
+          label="Program 2"
+          value={item?.additional_education?.program_2 || item.program_2}
+        />
         <Field label="Level 3" value={item.education_3} />
         <Field label="Program 3" value={item.program_3} />
       </div>
@@ -106,7 +150,10 @@ export default function VolunteerDetailPage() {
       <div className="rounded-lg border p-4 bg-card">
         <h2 className="font-semibold mb-2">Emergency & References</h2>
         <Field label="Emergency Name" value={item.emergency_name} />
-        <Field label="Emergency Relationship" value={item.emergency_relationship} />
+        <Field
+          label="Emergency Relationship"
+          value={item.emergency_relationship}
+        />
         <Field label="Emergency Phone" value={item.emergency_phone} />
         <Field label="Reference 1 Name" value={item.reference_1_name} />
         <Field label="Reference 1 Contact" value={item.reference_1_contact} />
@@ -116,13 +163,37 @@ export default function VolunteerDetailPage() {
 
       <div className="rounded-lg border p-4 bg-card">
         <h2 className="font-semibold mb-2">Other</h2>
-        <Field label="Has Medical Condition" value={String(item.has_medical_condition)} />
+        <Field
+          label="Has Medical Condition"
+          value={String(item.has_medical_condition)}
+        />
         <Field label="Condition Details" value={item.condition_details} />
         <Field label="Agreed To Terms" value={String(item.agreed_to_terms)} />
-        <Field label="CV" value={item.cv ? <a className="text-primary" href={item.cv} target="_blank">Download</a> : "—"} />
-        <Field label="Resume" value={item.resume ? <a className="text-primary" href={item.resume} target="_blank">Download</a> : "—"} />
+        <Field
+          label="CV"
+          value={
+            item.cv ? (
+              <a className="text-primary" href={item.cv} target="_blank">
+                Download
+              </a>
+            ) : (
+              "—"
+            )
+          }
+        />
+        <Field
+          label="Resume"
+          value={
+            item.resume ? (
+              <a className="text-primary" href={item.resume} target="_blank">
+                Download
+              </a>
+            ) : (
+              "—"
+            )
+          }
+        />
       </div>
     </div>
   );
 }
-

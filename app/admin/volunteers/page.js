@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Search,
@@ -44,8 +45,7 @@ export default function VolunteersIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/volunteers/", { cache: "no-store" });
-      const data = await res.json();
+      const data = await apiClient.get("/volunteers/");
       const list = Array.isArray(data?.results) ? data.results : [];
       setItems(list);
     } catch (e) {
@@ -87,15 +87,7 @@ export default function VolunteersIndexPage() {
     try {
       setActionLoading(true);
 
-      const res = await fetch(`/api/volunteers/${id}/update-status/`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ status }),
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await apiClient.post(`/volunteers/${id}/update-status/`, { status });
       await reload();
       toast({
         title: "Status updated",

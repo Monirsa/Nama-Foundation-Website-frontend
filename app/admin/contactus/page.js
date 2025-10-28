@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api-client";
 import {
   Plus,
   Search,
@@ -33,7 +34,7 @@ import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 // Make the URL configurable. If you use /api/v1/support/, set the env.
-const API_URL = "/api/support/";
+const API_URL = "/support/";
 
 const STATUS_OPTIONS = ["ALL", "PENDING", "IN_PROGRESS", "RESOLVED", "CLOSED"];
 const EMAIL_STATUS_OPTIONS = [
@@ -98,57 +99,7 @@ export default function ContactUsIndexPage() {
         ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
       };
 
-      const res = await fetch(url, {
-        method: "GET",
-        headers,
-        // If you use cookie-based admin auth, this allows cookies to be sent.
-        credentials: jwt ? "same-origin" : "include",
-        cache: "no-store",
-      });
-
-      // Some backends reply 304 (ETag) — treat it as “no change”
-      if (res.status === 304) {
-        setLoading(false);
-        return;
-      }
-      // No content
-      if (res.status === 204) {
-        setItems([]);
-        setCount(0);
-        setLoading(false);
-        return;
-      }
-
-      if (res.status === 401 || res.status === 403) {
-        setItems([]);
-        setCount(0);
-        setLastError(`${res.status} ${res.statusText} — auth required.`);
-        toast({
-          title: "Unauthorized",
-          description:
-            "Admin permission required. Sign in or provide a valid token.",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
-
-      if (!res.ok) {
-        const bodyText = await res.text();
-        const msg = bodyText || `${res.status} ${res.statusText}`;
-        setItems([]);
-        setCount(0);
-        setLastError(msg);
-        toast({
-          title: "Failed to load",
-          description: "Could not fetch support requests.",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
-
-      const data = await res.json();
+      const data = await apiClient.get(API_URL + (qs || ""));
 
       // Accept either paginated shape or an array
       if (Array.isArray(data)) {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Save, Send } from "lucide-react";
+import { apiClient } from "@/lib/api-client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
 const STATUS_OPTIONS = [
@@ -107,7 +114,8 @@ export default function NewJournalPage() {
       fd.append("title", formData.title.trim());
       fd.append("description", formData.description.trim());
       fd.append("author", formData.author.trim());
-      if (formData.publication_date) fd.append("publication_date", formData.publication_date);
+      if (formData.publication_date)
+        fd.append("publication_date", formData.publication_date);
       if (formData.category) fd.append("category", formData.category.trim());
       fd.append("tags", normalizeTagInput(formData.tags));
       fd.append("status", statusValue);
@@ -115,21 +123,7 @@ export default function NewJournalPage() {
       if (coverFile) fd.append("cover_image", coverFile);
       fd.append("journal_file", pdfFile);
 
-      const res = await fetch("/api/journals/", {
-        method: "POST",
-        body: fd,
-      });
-
-      if (!res.ok) {
-        let detail = "HTTP " + res.status;
-        try {
-          const data = await res.json();
-          detail = JSON.stringify(data);
-        } catch (err) {
-          // ignore parse errors
-        }
-        throw new Error(detail);
-      }
+      await apiClient.postFormData("/journals/", fd);
 
       toast({
         title: "Journal created",
@@ -169,11 +163,22 @@ export default function NewJournalPage() {
             onClick={() => submitJournal("DRAFT")}
             disabled={submitting}
           >
-            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            {submitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
             Save draft
           </Button>
-          <Button onClick={() => submitJournal(formData.status)} disabled={submitting}>
-            {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          <Button
+            onClick={() => submitJournal(formData.status)}
+            disabled={submitting}
+          >
+            {submitting ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="mr-2 h-4 w-4" />
+            )}
             Submit
           </Button>
         </div>
@@ -182,7 +187,9 @@ export default function NewJournalPage() {
       <Card>
         <CardHeader>
           <CardTitle>Journal details</CardTitle>
-          <CardDescription>Fill in the journal metadata and upload supporting files.</CardDescription>
+          <CardDescription>
+            Fill in the journal metadata and upload supporting files.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid gap-6 md:grid-cols-2">
@@ -255,7 +262,9 @@ export default function NewJournalPage() {
               <Label>Status</Label>
               <Select
                 value={formData.status}
-                onValueChange={(value) => setFormData((prev) => ({ ...prev, status: value }))}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({ ...prev, status: value }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select status" />
@@ -271,7 +280,12 @@ export default function NewJournalPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="cover_image">Cover image</Label>
-              <Input id="cover_image" type="file" accept="image/*" onChange={handleCoverChange} />
+              <Input
+                id="cover_image"
+                type="file"
+                accept="image/*"
+                onChange={handleCoverChange}
+              />
               {coverPreview ? (
                 <img
                   src={coverPreview}
@@ -279,18 +293,29 @@ export default function NewJournalPage() {
                   className="mt-2 h-24 w-24 rounded-md border object-cover"
                 />
               ) : (
-                <p className="text-xs text-muted-foreground">Optional. Upload a cover image for the journal.</p>
+                <p className="text-xs text-muted-foreground">
+                  Optional. Upload a cover image for the journal.
+                </p>
               )}
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="pdf_file">Journal PDF</Label>
-            <Input id="pdf_file" type="file" accept="application/pdf" onChange={handlePdfChange} />
+            <Input
+              id="pdf_file"
+              type="file"
+              accept="application/pdf"
+              onChange={handlePdfChange}
+            />
             {pdfFile ? (
-              <p className="text-xs text-muted-foreground">Selected file: {pdfFile.name}</p>
+              <p className="text-xs text-muted-foreground">
+                Selected file: {pdfFile.name}
+              </p>
             ) : (
-              <p className="text-xs text-muted-foreground">Required. Upload the journal PDF file.</p>
+              <p className="text-xs text-muted-foreground">
+                Required. Upload the journal PDF file.
+              </p>
             )}
           </div>
         </CardContent>
