@@ -183,7 +183,7 @@ export default function Header() {
                         <Link href="/projects/details">NAMA Index</Link>
                       </li>
                       <li>
-                        <Link href="/volunteer">Volunteer</Link>{" "}
+                        <Link href="/application">Volunteer and Internship Application </Link>{" "}
                       </li>
                       <li>
                         <Link href="/internship">Internship</Link>{" "}

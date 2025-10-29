@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
 export default function ChariticsApp() {
   const [isMobile, setIsMobile] = useState(false);
@@ -13,15 +13,15 @@ export default function ChariticsApp() {
     const initializeApp = async () => {
       try {
         // Hide preloader
-        const preloader = document.getElementById('preloader');
+        const preloader = document.getElementById("preloader");
         if (preloader) {
-          preloader.style.display = 'none';
-          document.body.style.position = 'static';
+          preloader.style.display = "none";
+          document.body.style.position = "static";
         }
 
         // Initialize mobile detection
         checkMobile();
-        window.addEventListener('resize', checkMobile);
+        window.addEventListener("resize", checkMobile);
 
         // Initialize mobile navigation
         initializeMobileNavigation();
@@ -34,9 +34,8 @@ export default function ChariticsApp() {
 
         // Set copyright year
         setCopyrightYear();
-
       } catch (error) {
-        console.error('Error initializing app:', error);
+        console.error("Error initializing app:", error);
       }
     };
 
@@ -44,8 +43,7 @@ export default function ChariticsApp() {
 
     // Cleanup function
     return () => {
-      window.removeEventListener('resize', checkMobile);
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener("resize", checkMobile);
     };
   }, []);
 
@@ -56,11 +54,22 @@ export default function ChariticsApp() {
   const initializeMobileNavigation = () => {
     // Mobile menu toggle
     const updateMenuPosition = () => {
-      const ulMobileMenuContent = document.querySelector(".to-go-to-sidebar-in-mobile");
-      const ulHeaderNavMobileWrapper = document.querySelector(".ul-sidebar-header-nav-wrapper");
-      const ulHeaderNavOgWrapper = document.querySelector(".ul-header-nav-wrapper");
+      const ulMobileMenuContent = document.querySelector(
+        ".to-go-to-sidebar-in-mobile"
+      );
+      const ulHeaderNavMobileWrapper = document.querySelector(
+        ".ul-sidebar-header-nav-wrapper"
+      );
+      const ulHeaderNavOgWrapper = document.querySelector(
+        ".ul-header-nav-wrapper"
+      );
 
-      if (!ulMobileMenuContent || !ulHeaderNavMobileWrapper || !ulHeaderNavOgWrapper) return;
+      if (
+        !ulMobileMenuContent ||
+        !ulHeaderNavMobileWrapper ||
+        !ulHeaderNavOgWrapper
+      )
+        return;
 
       if (window.innerWidth < 992) {
         ulHeaderNavMobileWrapper.appendChild(ulMobileMenuContent);
@@ -100,7 +109,7 @@ export default function ChariticsApp() {
     };
 
     window.addEventListener("scroll", handleScroll);
-    
+
     // Initialize logo on first load
     updateLogo(false);
   };
@@ -108,26 +117,28 @@ export default function ChariticsApp() {
   // Function to update the logo based on sticky state
   const updateLogo = (isSticky) => {
     // Get all logo elements in the header and sidebar
-    const headerLogos = document.querySelectorAll('.ul-header .logo, .ul-header-bottom .logo');
-    const sidebarLogo = document.querySelector('.ul-sidebar-header-logo .logo');
-    
+    const headerLogos = document.querySelectorAll(
+      ".ul-header .logo, .ul-header-bottom .logo"
+    );
+    const sidebarLogo = document.querySelector(".ul-sidebar-header-logo .logo");
+
     // Define your logo paths
-    const normalLogo = '/img/logo.png'; // Normal logo
-    const stickyLogo = '/img/sticky-logo.png'; // Logo for sticky state
-    
+    const normalLogo = "/img/logo.png"; // Normal logo
+    const stickyLogo = "/img/sticky-logo.png"; // Logo for sticky state
+
     // Update header logos
-    headerLogos.forEach(logo => {
+    headerLogos.forEach((logo) => {
       if (isSticky) {
         logo.src = stickyLogo;
-        logo.classList.add('sticky-logo');
-        logo.classList.remove('normal-logo');
+        logo.classList.add("sticky-logo");
+        logo.classList.remove("normal-logo");
       } else {
         logo.src = normalLogo;
-        logo.classList.add('normal-logo');
-        logo.classList.remove('sticky-logo');
+        logo.classList.add("normal-logo");
+        logo.classList.remove("sticky-logo");
       }
     });
-    
+
     // Keep sidebar logo consistent (optional)
     if (sidebarLogo && !sidebarLogo.src.includes(normalLogo)) {
       sidebarLogo.src = normalLogo;
@@ -142,14 +153,14 @@ export default function ChariticsApp() {
       { default: mixitup },
       { default: WOW },
       { default: flatpickr },
-      { default: noUiSlider }
+      { default: noUiSlider },
     ] = await Promise.all([
-      import('swiper/bundle'),
-      import('slim-select'),
-      import('mixitup'),
-      import('../../public/animate-wow/wow.min.js'),
-      import('flatpickr'),
-      import('nouislider')
+      import("swiper/bundle"),
+      import("slim-select"),
+      import("mixitup"),
+      import("../../public/animate-wow/wow.min.js"),
+      import("flatpickr"),
+      import("nouislider"),
     ]);
 
     // Initialize Swiper sliders
@@ -160,7 +171,7 @@ export default function ChariticsApp() {
 
     // Initialize MixItUp
     if (document.querySelector(".ul-filter-products-wrapper")) {
-      mixitup('.ul-filter-products-wrapper');
+      mixitup(".ul-filter-products-wrapper");
     }
 
     // Initialize WOW.js
@@ -197,9 +208,9 @@ export default function ChariticsApp() {
             1200: { spaceBetween: 20 },
             1400: { spaceBetween: 22 },
             1600: { spaceBetween: 26 },
-            1700: { spaceBetween: 30 }
-          }
-        }
+            1700: { spaceBetween: 30 },
+          },
+        },
       },
       {
         selector: ".ul-products-slider-2",
@@ -219,14 +230,14 @@ export default function ChariticsApp() {
             1200: { spaceBetween: 20 },
             1400: { spaceBetween: 22 },
             1600: { spaceBetween: 26 },
-            1700: { spaceBetween: 30 }
-          }
-        }
+            1700: { spaceBetween: 30 },
+          },
+        },
       },
       // Add more Swiper configurations as needed
     ];
 
-    swiperConfigs.forEach(config => {
+    swiperConfigs.forEach((config) => {
       if (document.querySelector(config.selector)) {
         new Swiper(config.selector, config.options);
       }
@@ -237,19 +248,21 @@ export default function ChariticsApp() {
     // Header search category
     if (document.querySelector("#ul-header-search-category")) {
       new SlimSelect({
-        select: '#ul-header-search-category',
-        settings: { showSearch: false }
+        select: "#ul-header-search-category",
+        settings: { showSearch: false },
       });
     }
 
     // Checkout country
     if (document.querySelector("#ul-checkout-country")) {
       new SlimSelect({
-        select: '#ul-checkout-country',
+        select: "#ul-checkout-country",
         settings: {
           showSearch: false,
-          contentLocation: document.querySelector('.ul-checkout-country-wrapper')
-        }
+          contentLocation: document.querySelector(
+            ".ul-checkout-country-wrapper"
+          ),
+        },
       });
     }
 
@@ -257,7 +270,10 @@ export default function ChariticsApp() {
   };
 
   const initializeFlatpickr = (flatpickr) => {
-    if (document.querySelector(".date-input") || document.querySelector(".time-input")) {
+    if (
+      document.querySelector(".date-input") ||
+      document.querySelector(".time-input")
+    ) {
       flatpickr(".date-input", {});
       flatpickr(".time-input", {
         enableTime: true,
@@ -268,12 +284,14 @@ export default function ChariticsApp() {
   };
 
   const initializeNoUiSlider = (noUiSlider) => {
-    const priceFilterSlider = document.getElementById('ul-products-price-filter-slider');
+    const priceFilterSlider = document.getElementById(
+      "ul-products-price-filter-slider"
+    );
     if (priceFilterSlider) {
       noUiSlider.create(priceFilterSlider, {
         start: [20, 80],
         connect: true,
-        range: { 'min': 0, 'max': 100 }
+        range: { min: 0, max: 100 },
       });
     }
   };
@@ -283,7 +301,7 @@ export default function ChariticsApp() {
     if (!parallaxImage) return;
 
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
           window.addEventListener("scroll", parallaxEffect);
           parallaxEffect();
@@ -354,7 +372,7 @@ export default function ChariticsApp() {
             document.querySelector('.ul-search-closer')?.addEventListener('click', () => {
               document.querySelector('.ul-search-form-wrapper')?.classList.remove('active');
             });
-          `
+          `,
         }}
       />
     </>

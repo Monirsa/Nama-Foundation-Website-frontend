@@ -10,10 +10,11 @@ import {
   Plus,
   Search,
   Filter,
-  MoreHorizontal,
   Edit,
   Trash2,
   Calendar,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,16 +25,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 // import { store } from "@/store"; // optional: not used for API actions now
 
 export default function EventsIndexPage() {
@@ -59,7 +59,14 @@ export default function EventsIndexPage() {
     setLoading(true);
     try {
       console.log("Reloading events...");
-      const response = await apiClient.get(`/events?t=${Date.now()}`);
+      console.log("API Base URL:", process.env.NEXT_PUBLIC_BACKEND_URL);
+      console.log(
+        "Full URL:",
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/admin/events`
+      );
+
+      // Use admin endpoint with authentication
+      const response = await apiClient.get(`/admin/events`);
       console.log("Events response:", response);
 
       // Handle the new response structure
@@ -75,7 +82,11 @@ export default function EventsIndexPage() {
       setEvents(list);
       setCount(pagination.total ?? list.length);
     } catch (e) {
-      console.error("Failed to load events:", e);
+      console.error("Failed to load events - Full error:", e);
+      console.error("Error message:", e.message);
+      console.error("Error status:", e.status);
+      console.error("Error response:", e.response);
+
       sonnerToast.error("Failed to load events", {
         description: String(e?.message || e),
       });
@@ -108,27 +119,30 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
 
-      if (newStatus === "PUBLISHED") {
-        // Use the dedicated publish endpoint for publishing
-        console.log(`Publishing event ${eventId}...`);
-        await apiClient.post(`/events/${eventId}/publish/`);
-        console.log(`Event ${eventId} published successfully`);
-        sonnerToast.success("Event published", {
-          description: "Event has been published successfully.",
-        });
-        console.log("Reloading events after publish...");
-        await reload();
-      } else {
-        // Use direct status update for other statuses (DRAFT, etc.)
-        await apiClient.patch(`/events/${eventId}`, { status: newStatus });
-        await reload();
-        sonnerToast.success("Event updated", {
-          description: `Event status changed to ${String(
-            newStatus
-          ).toLowerCase()}.`,
-        });
-      }
+      console.log(`Updating event ${eventId} status to ${newStatus}...`);
+      console.log(`API URL: /admin/events/${eventId}/status`);
+      console.log(`Request body:`, { status: newStatus.toLowerCase() });
+
+      // Use the admin status endpoint with authentication
+      const response = await apiClient.patch(
+        `/admin/events/${eventId}/status`,
+        {
+          status: newStatus.toLowerCase(),
+        }
+      );
+
+      console.log(`Event ${eventId} status updated successfully`, response);
+
+      const actionText =
+        newStatus === "PUBLISHED" ? "published" : "moved to draft";
+      sonnerToast.success(`Event ${actionText}`, {
+        description: `Event has been ${actionText} successfully.`,
+      });
+
+      console.log("Reloading events after status update...");
+      await reload();
     } catch (e) {
+      console.error("Status update failed:", e);
       sonnerToast.error("Update failed", {
         description: String(e?.message || e),
       });
@@ -173,7 +187,9 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
       await Promise.all(
-        selectedIds.map((id) => apiClient.post(`/events/${id}/publish/`))
+        selectedIds.map((id) =>
+          apiClient.patch(`/admin/events/${id}/status`, { status: "published" })
+        )
       );
       setRowSelection({});
       await reload();
@@ -243,72 +259,84 @@ export default function EventsIndexPage() {
       header: "Actions",
       cell: ({ row }) => {
         const ev = row.original;
-        const nextStatus = ev.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
+        console.log("Event status:", ev.status, "Type:", typeof ev.status);
 
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0 hover:bg-gray-100"
-                disabled={actionLoading}
-              >
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4 text-gray-600" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="bottom"
-              align="end"
-              className="w-40 shadow-lg border"
-              sideOffset={4}
-              alignOffset={0}
-              style={{ zIndex: 9999 }}
-            >
-              <DropdownMenuItem
-                asChild
-                className="cursor-pointer hover:bg-blue-50"
-              >
-                <Link
-                  href={`/admin/events/${ev.id}`}
-                  className="flex items-center py-2 px-3 w-full"
-                >
-                  <Edit className="mr-3 h-4 w-4 text-blue-600" />
-                  <span className="font-medium">Edit Event</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => handleStatusChange(ev.id, nextStatus)}
-                className="cursor-pointer hover:bg-green-50 py-2 px-3"
-              >
-                <div className="flex items-center w-full">
-                  {ev.status === "PUBLISHED" ? (
-                    <div className="mr-3 h-4 w-4 rounded-full bg-orange-100 flex items-center justify-center">
-                      <div className="h-2 w-2 rounded-full bg-orange-500"></div>
-                    </div>
-                  ) : (
-                    <div className="mr-3 h-4 w-4 rounded-full bg-green-100 flex items-center justify-center">
-                      <div className="h-2 w-2 rounded-full bg-green-500"></div>
-                    </div>
-                  )}
-                  <span className="font-medium">
-                    {ev.status === "PUBLISHED"
-                      ? "Unpublish Event"
-                      : "Publish Event"}
-                  </span>
-                </div>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => handleDelete(ev.id)}
-                className="text-red-600 hover:text-red-700 hover:bg-red-50 cursor-pointer py-2 px-3"
-              >
-                <Trash2 className="mr-3 h-4 w-4" />
-                <span className="font-medium">Delete Event</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <TooltipProvider>
+            <div className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 hover:bg-blue-50"
+                    disabled={actionLoading}
+                  >
+                    <Link href={`/admin/events/${ev.id}`}>
+                      <Edit className="h-4 w-4 text-blue-600" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Edit Event</p>
+                </TooltipContent>
+              </Tooltip>
+
+              {ev.status === "published" || ev.status === "PUBLISHED" ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 hover:bg-orange-50"
+                      onClick={() => handleStatusChange(ev.id, "DRAFT")}
+                      disabled={actionLoading}
+                    >
+                      <EyeOff className="h-4 w-4 text-orange-600" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Move to Draft</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2 hover:bg-green-50"
+                      onClick={() => handleStatusChange(ev.id, "PUBLISHED")}
+                      disabled={actionLoading}
+                    >
+                      <Eye className="h-4 w-4 text-green-600" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Publish Event</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 hover:bg-red-50"
+                    onClick={() => handleDelete(ev.id)}
+                    disabled={actionLoading}
+                  >
+                    <Trash2 className="h-4 w-4 text-red-600" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Delete Event</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          </TooltipProvider>
         );
       },
     },

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, RefreshCw, Globe, X } from "lucide-react";
+import { ArrowLeft, Save, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,75 +45,86 @@ export default function EditEventPage() {
 
   const [event, setEvent] = useState(null);
   const [formData, setFormData] = useState({
-    eventName: "",
-    eventSlug: "",
-    eventTitle: "",
-    eventType: "",
-    eventDate: "",
-    timeframe: "",
+    title: "",
+    description: "",
+    short_description: "",
+    start_date: "",
+    end_date: "",
     location: "",
-    miniDescription: "",
-    eventDetails: "",
-    eventDescriptionHTML: "",
-    topics: "",
-    upcoming: false,
-    status: "DRAFT",
-
-    // NEW: persisted URLs for images
-    imageUrl: "",
-    galleryUrls: [],
+    status: "draft",
   });
 
   const [errors, setErrors] = useState({});
-  const [isSlugManual, setIsSlugManual] = useState(false);
-
-  // NEW: local files + previews
-  const [coverFile, setCoverFile] = useState(null);
-  const [coverPreview, setCoverPreview] = useState("");
-  const [galleryFiles, setGalleryFiles] = useState([]);
-  const [galleryPreviews, setGalleryPreviews] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+
+  // File handling
+  const [featuredImage, setFeaturedImage] = useState(null);
+  const [featuredImagePreview, setFeaturedImagePreview] = useState("");
+  const [galleryImages, setGalleryImages] = useState([]);
+  const [galleryPreviews, setGalleryPreviews] = useState([]);
+
+  // Initialize token when component mounts
+  useEffect(() => {
+    const token = authService.getStoredToken();
+    if (token) {
+      console.log("Token found in edit event page:", token);
+      apiClient.setToken(token);
+    } else {
+      console.log("No token found, redirecting to login");
+      router.push("/login");
+    }
+  }, [router]);
 
   useEffect(() => {
     if (!id) return;
 
     const fetchEvent = async () => {
       try {
-        const foundEvent = await apiClient.get(`/events/${id}/`);
-        setEvent(foundEvent);
-        const newFormData = {
-          eventName: foundEvent.eventName || "",
-          eventSlug: foundEvent.eventSlug || "",
-          eventTitle: foundEvent.eventTitle || "",
-          eventType: foundEvent.eventType || "",
-          eventDate: foundEvent.eventDate
-            ? foundEvent.eventDate.slice(0, 16)
-            : "",
-          timeframe: foundEvent.timeframe || "",
-          location: foundEvent.location || "",
-          miniDescription: foundEvent.miniDescription || "",
-          eventDetails: foundEvent.eventDetails || "",
-          eventDescriptionHTML: foundEvent.eventDescriptionHTML || "",
-          topics: foundEvent.topics || "",
-          upcoming: !!foundEvent.upcoming,
-          status: foundEvent.status || "DRAFT",
+        console.log("Fetching event with ID:", id);
+        const response = await apiClient.get(`/admin/events/${id}`);
+        console.log("Event response:", response);
 
-          imageUrl: foundEvent.imageUrl || "",
-          galleryUrls: Array.isArray(foundEvent.gallery)
-            ? foundEvent.gallery.map((img) => img.image_url)
-            : [],
+        // Handle different response structures
+        const foundEvent = response.data || response;
+        setEvent(foundEvent);
+
+        // Map the API response to our form data
+        const newFormData = {
+          title: foundEvent.title || "",
+          description: foundEvent.description || "",
+          short_description: foundEvent.short_description || "",
+          start_date: foundEvent.start_date
+            ? new Date(foundEvent.start_date).toISOString().slice(0, 16)
+            : "",
+          end_date: foundEvent.end_date
+            ? new Date(foundEvent.end_date).toISOString().slice(0, 16)
+            : "",
+          location: foundEvent.location || "",
+          status: foundEvent.status || "draft",
         };
         setFormData(newFormData);
+        console.log("Mapped form data:", newFormData);
 
-        // Default previews from existing URLs (if any)
-        setCoverPreview(foundEvent.imageUrl || "");
-        const galleryUrls = Array.isArray(foundEvent.gallery)
-          ? foundEvent.gallery.map((img) => img.image_url)
+        // Set image previews from existing URLs
+        if (foundEvent.featured_image_url) {
+          setFeaturedImagePreview(foundEvent.featured_image_url);
+          console.log(
+            "Set featured image preview:",
+            foundEvent.featured_image_url
+          );
+        } else {
+          console.log("No featured image URL found");
+        }
+
+        const galleryUrls = Array.isArray(foundEvent.galleries)
+          ? foundEvent.galleries.map((img) => img.image_url)
           : [];
         setGalleryPreviews(galleryUrls);
         console.log("Setting gallery previews:", galleryUrls);
+        console.log("Gallery count:", galleryUrls.length);
       } catch (error) {
+        console.error("Error fetching event:", error);
         sonnerToast.error("Error", {
           description: `Failed to fetch event: ${error.message}`,
         });
@@ -121,70 +133,56 @@ export default function EditEventPage() {
     };
 
     fetchEvent();
-  }, [id, router, toast]);
+  }, [id, router]);
 
-  const updateSlugFromName = () => {
-    const newSlug = formData.eventName
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .trim();
-    setFormData((prev) => ({ ...prev, eventSlug: newSlug }));
-    setIsSlugManual(false);
-  };
-
-  const handleNameChange = (value) => {
-    setFormData((prev) => ({ ...prev, eventName: value }));
-    if (!isSlugManual && value) {
-      const newSlug = value
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, "")
-        .replace(/\s+/g, "-")
-        .replace(/-+/g, "-")
-        .trim();
-      setFormData((prev) => ({ ...prev, eventSlug: newSlug }));
+  const handleInputChange = (field, value) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
     }
-  };
-
-  const handleSlugChange = (value) => {
-    setFormData((prev) => ({ ...prev, eventSlug: value }));
-    setIsSlugManual(true);
   };
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.eventName.trim())
-      newErrors.eventName = "Event name is required";
-    if (!formData.eventDate) newErrors.eventDate = "Event date is required";
-    // Removed client-side slug uniqueness validation
-    // if (formData.eventSlug && !store.isSlugUnique(formData.eventSlug, String(id))) {
-    //   newErrors.eventSlug = "This slug is already in use";
-    // }
+    if (!formData.title.trim()) newErrors.title = "Title is required";
+    if (!formData.description.trim())
+      newErrors.description = "Description is required";
+    if (!formData.start_date) newErrors.start_date = "Start date is required";
+    if (!formData.end_date) newErrors.end_date = "End date is required";
+    if (!formData.location.trim()) newErrors.location = "Location is required";
+
+    // Validate that end date is after start date
+    if (formData.start_date && formData.end_date) {
+      const startDate = new Date(formData.start_date);
+      const endDate = new Date(formData.end_date);
+      if (endDate <= startDate) {
+        newErrors.end_date = "End date must be after start date";
+      }
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  // ---------- NEW: image pick helpers ----------
-  const onPickCover = (file) => {
-    if (!file) return;
-    setCoverFile(file);
-    setCoverPreview(URL.createObjectURL(file));
+  const handleFeaturedImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFeaturedImage(file);
+      setFeaturedImagePreview(URL.createObjectURL(file));
+    }
   };
 
-  const onPickGallery = (fileList) => {
-    const files = Array.from(fileList || []);
-    if (!files.length) return;
-    setGalleryFiles((prev) => [...prev, ...files]);
-    setGalleryPreviews((prev) => [
-      ...prev,
-      ...files.map((f) => URL.createObjectURL(f)),
-    ]);
+  const handleGalleryImagesChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      setGalleryImages(files);
+      setGalleryPreviews(files.map((file) => URL.createObjectURL(file)));
+    }
   };
 
-  const removeGalleryAt = (idx) => {
-    setGalleryFiles((prev) => prev.filter((_, i) => i !== idx));
-    setGalleryPreviews((prev) => prev.filter((_, i) => i !== idx));
+  const removeGalleryImage = (index) => {
+    setGalleryImages((prev) => prev.filter((_, i) => i !== index));
+    setGalleryPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
   // ---------- NEW: upload to our API route and get URLs ----------
@@ -263,44 +261,68 @@ export default function EditEventPage() {
       });
       return;
     }
+
+    setUploading(true);
     try {
-      const uploaded = await uploadImages();
+      // Create FormData for the request
+      const formDataToSend = new FormData();
 
-      const updates = {
-        ...formData,
-        eventDate: formData.eventDate
-          ? new Date(formData.eventDate).toISOString()
-          : undefined,
-        eventSlug: formData.eventSlug || undefined, // Let backend generate if empty
-        imageUrl: uploaded.coverUrl || undefined,
-        galleryUrls: uploaded.galleryUrls || formData.galleryUrls || [],
-      };
+      // Add text fields
+      formDataToSend.append("title", formData.title);
+      formDataToSend.append("description", formData.description);
+      formDataToSend.append("short_description", formData.short_description);
 
-      await apiClient.patch(`/events/${id}`, updates);
+      // Format dates properly for backend
+      const startDate = formData.start_date
+        ? new Date(formData.start_date).toISOString()
+        : "";
+      const endDate = formData.end_date
+        ? new Date(formData.end_date).toISOString()
+        : "";
+
+      console.log("Original dates:", {
+        start_date: formData.start_date,
+        end_date: formData.end_date,
+      });
+      console.log("Formatted dates:", {
+        start_date: startDate,
+        end_date: endDate,
+      });
+
+      formDataToSend.append("start_date", startDate);
+      formDataToSend.append("end_date", endDate);
+      formDataToSend.append("location", formData.location);
+      formDataToSend.append("status", formData.status);
+
+      // Add featured image if selected
+      if (featuredImage) {
+        formDataToSend.append("featured_image", featuredImage);
+      }
+
+      // Add gallery images
+      galleryImages.forEach((file, index) => {
+        formDataToSend.append(`galleries[${index}][image]`, file);
+      });
+
+      // Use the admin PUT endpoint
+      const response = await apiClient.putFormData(
+        `/admin/events/${id}`,
+        formDataToSend
+      );
 
       sonnerToast.success("Event updated", {
         description: "Your changes have been saved.",
       });
 
-      // Refresh event data to get updated gallery
-      const updatedEvent = await apiClient.get(`/events/${id}/`);
-      setEvent(updatedEvent);
-
-      // Update gallery previews with fresh data
-      if (updatedEvent.gallery && Array.isArray(updatedEvent.gallery)) {
-        const newGalleryUrls = updatedEvent.gallery.map((img) => img.image_url);
-        setGalleryPreviews(newGalleryUrls);
-        setFormData((prev) => ({
-          ...prev,
-          galleryUrls: newGalleryUrls,
-        }));
-      }
-
+      setIsEditing(false);
       router.push("/admin/events");
     } catch (err) {
+      console.error("Error updating event:", err);
       sonnerToast.error("Error", {
         description: `Failed to update event: ${err.message}`,
       });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -397,12 +419,6 @@ export default function EditEventPage() {
               <Button variant="outline" onClick={() => setIsEditing(false)}>
                 Cancel
               </Button>
-              {event.status !== "PUBLISHED" && (
-                <Button onClick={handlePublish}>
-                  <Globe className="mr-2 h-4 w-4" />
-                  Publish
-                </Button>
-              )}
             </>
           )}
         </div>
@@ -415,89 +431,68 @@ export default function EditEventPage() {
             <CardDescription>Core details about your event</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="eventName">Event Name *</Label>
+            <div className="space-y-2">
+              <Label htmlFor="title">Title *</Label>
+              {isEditing ? (
                 <Input
-                  id="eventName"
-                  value={formData.eventName}
-                  onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder="Enter event name"
-                  disabled={!isEditing}
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => handleInputChange("title", e.target.value)}
+                  placeholder="Enter event title"
                 />
-                {errors.eventName && (
-                  <p className="text-sm text-destructive">{errors.eventName}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="eventSlug">Event Slug</Label>
-                  {isEditing && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={updateSlugFromName}
-                      disabled={!formData.eventName}
-                    >
-                      <RefreshCw className="mr-1 h-3 w-3" />
-                      Update from title
-                    </Button>
-                  )}
+              ) : (
+                <div className="p-3 bg-muted rounded-md">
+                  <p className="text-sm font-medium">
+                    {formData.title || "No title"}
+                  </p>
                 </div>
-                <Input
-                  id="eventSlug"
-                  value={formData.eventSlug}
-                  onChange={(e) => handleSlugChange(e.target.value)}
-                  placeholder="event-slug"
-                  disabled={!isEditing}
+              )}
+              {errors.title && (
+                <p className="text-sm text-destructive">{errors.title}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="short_description">Short Description</Label>
+              {isEditing ? (
+                <Textarea
+                  id="short_description"
+                  value={formData.short_description}
+                  onChange={(e) =>
+                    handleInputChange("short_description", e.target.value)
+                  }
+                  placeholder="Brief description for listings"
+                  rows={2}
                 />
-                {errors.eventSlug && (
-                  <p className="text-sm text-destructive">{errors.eventSlug}</p>
-                )}
-              </div>
+              ) : (
+                <div className="p-3 bg-muted rounded-md">
+                  <p className="text-sm">
+                    {formData.short_description || "No short description"}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="eventTitle">Event Title</Label>
-              <Input
-                id="eventTitle"
-                value={formData.eventTitle}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    eventTitle: e.target.value,
-                  }))
-                }
-                placeholder="Descriptive title for the event"
-                disabled={!isEditing}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="eventType">Event Type</Label>
-              <Select
-                value={formData.eventType}
-                onValueChange={(value) =>
-                  setFormData((prev) => ({ ...prev, eventType: value }))
-                }
-                disabled={!isEditing}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select event type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Conference">Conference</SelectItem>
-                  <SelectItem value="Workshop">Workshop</SelectItem>
-                  <SelectItem value="Webinar">Webinar</SelectItem>
-                  <SelectItem value="Meetup">Meetup</SelectItem>
-                  <SelectItem value="Training">Training</SelectItem>
-                  <SelectItem value="Panel">Panel</SelectItem>
-                  <SelectItem value="Networking">Networking</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor="description">Description *</Label>
+              {isEditing ? (
+                <EventDescriptionEditor
+                  value={formData.description}
+                  onChange={(html) => handleInputChange("description", html)}
+                />
+              ) : (
+                <div className="p-3 bg-muted rounded-md">
+                  <div
+                    className="prose max-w-none text-sm"
+                    dangerouslySetInnerHTML={{
+                      __html: formData.description || "<p>No description</p>",
+                    }}
+                  />
+                </div>
+              )}
+              {errors.description && (
+                <p className="text-sm text-destructive">{errors.description}</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -512,121 +507,112 @@ export default function EditEventPage() {
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="eventDate">Event Date *</Label>
-                <Input
-                  id="eventDate"
-                  type="datetime-local"
-                  value={formData.eventDate}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      eventDate: e.target.value,
-                    }))
-                  }
-                  disabled={!isEditing}
-                />
-                {errors.eventDate && (
-                  <p className="text-sm text-destructive">{errors.eventDate}</p>
+                <Label htmlFor="start_date">Start Date *</Label>
+                {isEditing ? (
+                  <Input
+                    id="start_date"
+                    type="datetime-local"
+                    value={formData.start_date}
+                    onChange={(e) =>
+                      handleInputChange("start_date", e.target.value)
+                    }
+                  />
+                ) : (
+                  <div className="p-3 bg-muted rounded-md">
+                    <p className="text-sm font-medium">
+                      {formData.start_date
+                        ? new Date(formData.start_date).toLocaleString()
+                        : "No start date"}
+                    </p>
+                  </div>
+                )}
+                {errors.start_date && (
+                  <p className="text-sm text-destructive">
+                    {errors.start_date}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="timeframe">Timeframe</Label>
-                <Input
-                  id="timeframe"
-                  value={formData.timeframe}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      timeframe: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g., 2 hours, 1 day"
-                  disabled={!isEditing}
-                />
+                <Label htmlFor="end_date">End Date *</Label>
+                {isEditing ? (
+                  <Input
+                    id="end_date"
+                    type="datetime-local"
+                    value={formData.end_date}
+                    onChange={(e) =>
+                      handleInputChange("end_date", e.target.value)
+                    }
+                  />
+                ) : (
+                  <div className="p-3 bg-muted rounded-md">
+                    <p className="text-sm font-medium">
+                      {formData.end_date
+                        ? new Date(formData.end_date).toLocaleString()
+                        : "No end date"}
+                    </p>
+                  </div>
+                )}
+                {errors.end_date && (
+                  <p className="text-sm text-destructive">{errors.end_date}</p>
+                )}
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location">Location</Label>
-              <Input
-                id="location"
-                value={formData.location}
-                onChange={(e) =>
-                  setFormData((prev) => ({ ...prev, location: e.target.value }))
-                }
-                placeholder="Event location or 'Online'"
-                disabled={!isEditing}
-              />
+              <Label htmlFor="location">Location *</Label>
+              {isEditing ? (
+                <Input
+                  id="location"
+                  value={formData.location}
+                  onChange={(e) =>
+                    handleInputChange("location", e.target.value)
+                  }
+                  placeholder="Event location or 'Online'"
+                />
+              ) : (
+                <div className="p-3 bg-muted rounded-md">
+                  <p className="text-sm font-medium">
+                    {formData.location || "No location"}
+                  </p>
+                </div>
+              )}
+              {errors.location && (
+                <p className="text-sm text-destructive">{errors.location}</p>
+              )}
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Content</CardTitle>
-            <CardDescription>Event descriptions and details</CardDescription>
+            <CardTitle>Status</CardTitle>
+            <CardDescription>Set the event status</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="miniDescription">Mini Description</Label>
-              <Textarea
-                id="miniDescription"
-                value={formData.miniDescription}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    miniDescription: e.target.value,
-                  }))
-                }
-                placeholder="Brief description for listings"
-                rows={2}
-                disabled={!isEditing}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="eventDetails">Event Details</Label>
-              <Textarea
-                id="eventDetails"
-                value={formData.eventDetails}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    eventDetails: e.target.value,
-                  }))
-                }
-                placeholder="Detailed event description"
-                rows={6}
-                disabled={!isEditing}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Event Description (HTML Editor)</Label>
+              <Label htmlFor="status">Event Status</Label>
               {isEditing ? (
-                <EventDescriptionEditor
-                  value={formData.eventDescriptionHTML}
-                  onChange={(html) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      eventDescriptionHTML: html,
-                    }))
-                  }
-                />
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) => handleInputChange("status", value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="archived">Archived</SelectItem>
+                  </SelectContent>
+                </Select>
               ) : (
-                <div
-                  className="p-4 border rounded-md bg-gray-50"
-                  dangerouslySetInnerHTML={{
-                    __html:
-                      formData.eventDescriptionHTML || "<p>No HTML content</p>",
-                  }}
-                />
+                <div className="p-3 bg-muted rounded-md">
+                  <StatusBadge
+                    status={formData.status?.toUpperCase() || "DRAFT"}
+                  />
+                </div>
               )}
-              <p className="text-xs text-muted-foreground mt-2">
-                The HTML generated here will be sent as{" "}
-                <code>eventDescriptionHTML</code>.
-              </p>
             </div>
           </CardContent>
         </Card>
@@ -640,16 +626,15 @@ export default function EditEventPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Cover */}
+            {/* Featured Image */}
             <div className="space-y-2">
-              <Label>Cover image</Label>
+              <Label>Featured Image</Label>
               <div className="flex items-start gap-4">
                 <div className="w-48 h-28 rounded-lg overflow-hidden bg-muted border border-border">
-                  {coverPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                  {featuredImagePreview ? (
                     <img
-                      src={coverPreview}
-                      alt="Cover preview"
+                      src={featuredImagePreview}
+                      alt="Featured image preview"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -663,7 +648,7 @@ export default function EditEventPage() {
                     <Input
                       type="file"
                       accept="image/*"
-                      onChange={(e) => onPickCover(e.target.files?.[0])}
+                      onChange={handleFeaturedImageChange}
                     />
                     <p className="text-xs text-muted-foreground mt-2">
                       Recommended 1200×630 (JPG/PNG). Max ~5–10MB depending on
@@ -673,71 +658,58 @@ export default function EditEventPage() {
                 ) : (
                   <div className="flex-1">
                     <p className="text-sm text-muted-foreground">
-                      {coverPreview ? "Cover image is set" : "No cover image"}
+                      {featuredImagePreview
+                        ? "Featured image is set"
+                        : "No featured image"}
                     </p>
                   </div>
                 )}
               </div>
             </div>
 
-            {/* Gallery */}
+            {/* Gallery Images */}
             <div className="space-y-2">
-              <Label>Gallery (optional)</Label>
+              <Label>Gallery Images (optional)</Label>
               {isEditing ? (
                 <>
                   <Input
                     type="file"
                     accept="image/*"
                     multiple
-                    onChange={(e) => onPickGallery(e.target.files)}
+                    onChange={handleGalleryImagesChange}
                   />
                   <p className="text-xs text-muted-foreground">
                     You can add multiple images. Thumbnails will be generated on
-                    the fly by the browser here; originals are uploaded on
-                    Save/Publish.
+                    the fly by the browser here; originals are uploaded on Save.
                   </p>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  {galleryPreviews.length > 0
-                    ? `${galleryPreviews.length} gallery image(s) uploaded`
-                    : "No gallery images"}
-                </p>
-              )}
-
-              {galleryPreviews.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-3">
-                  {galleryPreviews.map((src, i) => {
-                    console.log(`Rendering gallery image ${i}:`, src);
-                    return (
-                      <div key={i} className="relative group">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={src}
-                          alt={`Gallery ${i + 1}`}
-                          className="w-full h-28 object-cover rounded-lg border border-border"
-                          onError={(e) => {
-                            console.error(
-                              `Failed to load gallery image ${i}:`,
-                              src
-                            );
-                            e.target.style.display = "none";
-                          }}
-                        />
-                        {isEditing && (
-                          <button
-                            type="button"
-                            onClick={() => removeGalleryAt(i)}
-                            className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-6 h-6 rounded-full bg-background/80 border border-border"
-                            aria-label="Remove image"
-                            title="Remove image"
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {galleryPreviews.length > 0
+                      ? `${galleryPreviews.length} gallery image(s) uploaded`
+                      : "No gallery images"}
+                  </p>
+                  {galleryPreviews.length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {galleryPreviews.map((src, i) => (
+                        <div key={i} className="relative group">
+                          <img
+                            src={src}
+                            alt={`Gallery ${i + 1}`}
+                            className="w-full h-28 object-cover rounded-lg border border-border"
+                            onError={(e) => {
+                              console.error(
+                                `Failed to load gallery image ${i}:`,
+                                src
+                              );
+                              e.target.style.display = "none";
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

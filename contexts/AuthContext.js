@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authApi } from "@/lib/apiClient";
+import { authService } from "@/services/auth";
 
 const AuthContext = createContext();
 
@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log("Attempting login with:", { email });
       
-      const data = await authApi.login(email, password);
+      const data = await authService.login(email, password);
       console.log("Login response data:", data);
 
       if (data.success && data.data?.token) {
@@ -86,7 +86,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     // Use API client logout
-    authApi.logout();
+    authService.logout();
 
     // Clear state
     setToken(null);

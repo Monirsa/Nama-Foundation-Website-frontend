@@ -33,7 +33,7 @@ export function DataTable({
   rowSelection = {},
 }) {
   const [sorting, setSorting] = React.useState([
-    { id: "updatedAt", desc: true },
+    { id: "updated_at", desc: true },
   ]);
 
   const table = useReactTable({

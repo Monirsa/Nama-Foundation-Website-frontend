@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Save, Send } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,29 +28,22 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 const STATUS_OPTIONS = [
-  { value: "DRAFT", label: "Draft" },
-  { value: "IN_REVIEW", label: "In review" },
-  { value: "PUBLISHED", label: "Published" },
-  { value: "ARCHIVED", label: "Archived" },
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
 ];
 
 const DEFAULT_FORM = {
   title: "Sustainable Development in Education",
   description:
     "Exploring sustainable practices in educational institutions and their long-term impact on communities.",
-  author: "Dr. Emma Wilson",
   publication_date: "2024-06-15",
   category: "research",
-  tags: "sustainability, education, environment, community",
-  status: "DRAFT",
+  content: "",
+  excerpt: "",
+  status: "draft",
 };
 
-const normalizeTagInput = (value) =>
-  value
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .join(",");
+// Removed normalizeTagInput function as tags field is no longer needed
 
 export default function NewJournalPage() {
   const router = useRouter();
@@ -60,6 +54,18 @@ export default function NewJournalPage() {
   const [coverPreview, setCoverPreview] = useState("");
   const [pdfFile, setPdfFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Initialize token when component mounts
+  useEffect(() => {
+    const token = authService.getStoredToken();
+    if (token) {
+      console.log("Token found in new journal page:", token);
+      apiClient.setToken(token);
+    } else {
+      console.log("No token found, redirecting to login");
+      router.push("/login");
+    }
+  }, [router]);
 
   useEffect(() => {
     return () => {
@@ -75,25 +81,68 @@ export default function NewJournalPage() {
   const handleCoverChange = (event) => {
     const file = event.target.files?.[0] || null;
     if (!file) return;
+
+    // Validate file size (2MB limit)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Cover image must be less than 2MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (coverPreview) URL.revokeObjectURL(coverPreview);
     setCoverFile(file);
     setCoverPreview(URL.createObjectURL(file));
   };
 
+  // Removed handleFeaturedChange function as featured image is no longer needed
+
   const handlePdfChange = (event) => {
     const file = event.target.files?.[0] || null;
     if (!file) return;
+
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "PDF file must be less than 10MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setPdfFile(file);
   };
 
   const submitJournal = async (statusOverride) => {
     if (submitting) return;
 
-    const statusValue = statusOverride || formData.status || "DRAFT";
+    const statusValue = statusOverride || formData.status || "draft";
+
+    // Validate status value - only allow 'draft' or 'published'
+    if (!["draft", "published"].includes(statusValue)) {
+      toast({
+        title: "Invalid status",
+        description: "Status must be either 'draft' or 'published'.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (!formData.title.trim()) {
       toast({
         title: "Title required",
         description: "Please enter a journal title before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.description.trim()) {
+      toast({
+        title: "Description required",
+        description: "Please enter a journal description before submitting.",
         variant: "destructive",
       });
       return;
@@ -113,17 +162,17 @@ export default function NewJournalPage() {
       const fd = new FormData();
       fd.append("title", formData.title.trim());
       fd.append("description", formData.description.trim());
-      fd.append("author", formData.author.trim());
       if (formData.publication_date)
         fd.append("publication_date", formData.publication_date);
       if (formData.category) fd.append("category", formData.category.trim());
-      fd.append("tags", normalizeTagInput(formData.tags));
+      if (formData.content) fd.append("content", formData.content.trim());
+      if (formData.excerpt) fd.append("excerpt", formData.excerpt.trim());
       fd.append("status", statusValue);
 
       if (coverFile) fd.append("cover_image", coverFile);
-      fd.append("journal_file", pdfFile);
+      fd.append("journal_pdf", pdfFile);
 
-      await apiClient.postFormData("/journals/", fd);
+      await apiClient.postFormData("/admin/journals", fd);
 
       toast({
         title: "Journal created",
@@ -160,7 +209,7 @@ export default function NewJournalPage() {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => submitJournal("DRAFT")}
+            onClick={() => submitJournal("draft")}
             disabled={submitting}
           >
             {submitting ? (
@@ -192,25 +241,14 @@ export default function NewJournalPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={handleChange("title")}
-                placeholder="Journal title"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="author">Author</Label>
-              <Input
-                id="author"
-                value={formData.author}
-                onChange={handleChange("author")}
-                placeholder="Author name"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="title">Title</Label>
+            <Input
+              id="title"
+              value={formData.title}
+              onChange={handleChange("title")}
+              placeholder="Journal title"
+            />
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
@@ -235,15 +273,15 @@ export default function NewJournalPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="tags">Tags</Label>
+            <Label htmlFor="excerpt">Excerpt</Label>
             <Input
-              id="tags"
-              value={formData.tags}
-              onChange={handleChange("tags")}
-              placeholder="Comma separated tags"
+              id="excerpt"
+              value={formData.excerpt}
+              onChange={handleChange("excerpt")}
+              placeholder="Short excerpt for preview"
             />
             <p className="text-xs text-muted-foreground">
-              Example: sustainability, education, environment, community
+              Optional. A brief summary or excerpt of the journal.
             </p>
           </div>
 
@@ -253,51 +291,70 @@ export default function NewJournalPage() {
               id="description"
               value={formData.description}
               onChange={handleChange("description")}
-              rows={6}
+              rows={4}
             />
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) =>
-                  setFormData((prev) => ({ ...prev, status: value }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cover_image">Cover image</Label>
-              <Input
-                id="cover_image"
-                type="file"
-                accept="image/*"
-                onChange={handleCoverChange}
-              />
-              {coverPreview ? (
+          <div className="space-y-2">
+            <Label htmlFor="content">Content</Label>
+            <Textarea
+              id="content"
+              value={formData.content}
+              onChange={handleChange("content")}
+              rows={6}
+              placeholder="Additional detailed content..."
+            />
+            <p className="text-xs text-muted-foreground">
+              Optional. Additional detailed content for the journal.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Status</Label>
+            <Select
+              value={formData.status}
+              onValueChange={(value) =>
+                setFormData((prev) => ({ ...prev, status: value }))
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="cover_image">Cover image</Label>
+            <Input
+              id="cover_image"
+              type="file"
+              accept="image/*"
+              onChange={handleCoverChange}
+            />
+            {coverPreview ? (
+              <div className="mt-2 space-y-2">
                 <img
                   src={coverPreview}
                   alt="Cover preview"
-                  className="mt-2 h-24 w-24 rounded-md border object-cover"
+                  className="h-24 w-24 rounded-md border object-cover"
                 />
-              ) : (
                 <p className="text-xs text-muted-foreground">
-                  Optional. Upload a cover image for the journal.
+                  File: {coverFile?.name} (
+                  {(coverFile?.size / 1024 / 1024).toFixed(2)} MB)
                 </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Optional. Upload a cover image for the journal (max 2MB).
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -310,11 +367,12 @@ export default function NewJournalPage() {
             />
             {pdfFile ? (
               <p className="text-xs text-muted-foreground">
-                Selected file: {pdfFile.name}
+                Selected file: {pdfFile.name} (
+                {(pdfFile.size / 1024 / 1024).toFixed(2)} MB)
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Required. Upload the journal PDF file.
+                Required. Upload the journal PDF file (max 10MB).
               </p>
             )}
           </div>

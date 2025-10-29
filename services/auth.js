@@ -5,6 +5,10 @@ export const authService = {
   login: async (credentials) => {
     try {
       console.log("Auth service login called with:", credentials);
+
+      // Get CSRF token before login
+      await apiClient.getCsrfToken();
+
       const response = await apiClient.post("/auth/login", credentials);
       console.log("Login response:", response);
 
@@ -54,6 +58,8 @@ export const authService = {
     if (typeof window !== "undefined") {
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");
+      // Clear CSRF token
+      apiClient.clearCsrfToken();
       // Clear cookies
       document.cookie =
         "access=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
