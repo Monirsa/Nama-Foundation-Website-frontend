@@ -152,7 +152,7 @@ export default function Header() {
                 </div>
                 {/* <div className="has-sub-menu"> */}
                 {/* <a type="button">Our Partners</a> */}
-                <Link href="/contact">Our Partners</Link>
+                <Link href="/our-partner">Our Partners</Link>
 
                 {/* <div className="ul-header-submenu">
                     <ul>

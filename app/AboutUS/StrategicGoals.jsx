@@ -1,90 +1,91 @@
 // components/StrategicGoals.jsx
 "use client";
-import React from "react";
+import { Settings, UserPlus, PieChart, TrendingUp, ThumbsUp, MessageSquare, Users } from "lucide-react";
+import { useEffect } from "react";
 
-const palette = {
-  navy: "#2A2A72",
-  gold: "#F4C430",
-};
-
-// Icons (made bigger)
-const GearStar = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <path d="M32 10l2 4a18 18 0 0110 6l4-2 3 6-4 2a18 18 0 010 12l4 2-3 6-4-2a18 18 0 01-10 6l-2 4h-6l-2-4a18 18 0 01-10-6l-4 2-3-6 4-2a18 18 0 010-12l-4-2 3-6 4 2a18 18 0 0110-6l2-4h6z" fill="none" stroke={palette.navy} strokeWidth="3" strokeLinejoin="round"/>
-    <path d="M32 26l2.4 4.9 5.4.8-3.9 3.8.9 5.5L32 38.8 27.2 41l.9-5.5-3.9-3.8 5.4-.8L32 26z" fill="none" stroke={palette.gold} strokeWidth="3" strokeLinejoin="round"/>
-  </svg>
-);
-
-const UsersPlus = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <circle cx="24" cy="20" r="8" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <path d="M8 48c2.5-7 9.3-12 16-12s13.5 5 16 12" fill="none" stroke={palette.navy} strokeWidth="3" strokeLinecap="round"/>
-    <circle cx="44" cy="22" r="6" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <path d="M50 12v6M47 15h6" stroke={palette.gold} strokeWidth="3" strokeLinecap="round"/>
-  </svg>
-);
-
-const PieGrowth = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <circle cx="32" cy="32" r="22" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <path d="M32 10a22 22 0 0122 22h-22V10z" fill="none" stroke={palette.gold} strokeWidth="3"/>
-  </svg>
-);
-
-const ChartUp = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <path d="M10 50h44" stroke={palette.navy} strokeWidth="3" strokeLinecap="round"/>
-    <path d="M18 44V34M28 44V28M38 44V23" stroke={palette.navy} strokeWidth="3" strokeLinecap="round"/>
-    <path d="M16 30l8-6 7 4 9-9" fill="none" stroke={palette.gold} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const ThumbUp = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <path d="M22 28h6l6-12c1-2 4-2 5 0 .7 1.5.3 3.5-.6 5.3L36 28h14c2 0 4 2 4 4v6c0 5-4 8-9 8H24c-2 0-4-2-4-4V30c0-1 1-2 2-2z" fill="none" stroke={palette.navy} strokeWidth="3" strokeLinejoin="round"/>
-    <path d="M18 28v18" stroke={palette.gold} strokeWidth="3" strokeLinecap="round"/>
-  </svg>
-);
-
-const ChatSquare = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <rect x="10" y="12" width="44" height="32" rx="6" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <path d="M22 44l8-8h24" fill="none" stroke={palette.navy} strokeWidth="3" strokeLinejoin="round"/>
-  </svg>
-);
-
-const UsersGroup = () => (
-  <svg viewBox="0 0 64 64" width="60" height="60">
-    <circle cx="22" cy="24" r="7" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <circle cx="42" cy="24" r="7" fill="none" stroke={palette.navy} strokeWidth="3"/>
-    <path d="M10 46c2-7 8-12 12-12s10 5 12 12M30 46c2-7 8-12 12-12s10 5 12 12" fill="none" stroke={palette.navy} strokeWidth="3" strokeLinecap="round"/>
-  </svg>
-);
+const navy = "#121235";
+const gold = "#ddba3a";
 
 const goals = [
-  { title: "Maximizing the Impact of Grants", icon: <GearStar /> },
-  { title: "Building Effective Partnerships", icon: <UsersPlus /> },
-  { title: "Empowerment of Benefiting Entities", icon: <PieGrowth /> },
-  { title: "Excellence in Grants", icon: <ChartUp /> },
-  { title: "Excellence in Institutional Work", icon: <ThumbUp /> },
-  { title: "Effective Contribution to Human Development", icon: <ChatSquare /> },
-  { title: "Identify the Needs of the Community", icon: <UsersGroup /> },
+  { 
+    title: "Maximizing the Impact of Grants", 
+    icon: <Settings size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Building Effective Partnerships", 
+    icon: <UserPlus size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Empowerment of Benefiting Entities", 
+    icon: <PieChart size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Excellence in Grants", 
+    icon: <TrendingUp size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Excellence in Institutional Work", 
+    icon: <ThumbsUp size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Effective Contribution to Human Development", 
+    icon: <MessageSquare size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
+  { 
+    title: "Identify the Needs of the Community", 
+    icon: <Users size={50} strokeWidth={3} color={navy} stroke={navy} fill="none" />,
+    primaryColor: navy,
+    secondaryColor: navy
+  },
 ];
 
 export default function StrategicGoals() {
+  useEffect(() => {
+    // Force all SVG paths in feature icons to use navy color
+    const style = document.createElement('style');
+    style.textContent = `
+      .ul-feature-icon svg,
+      .ul-feature-icon svg path,
+      .ul-feature-icon svg circle,
+      .ul-feature-icon svg line,
+      .ul-feature-icon svg polyline,
+      .ul-feature-icon svg polygon {
+        stroke: ${navy} !important;
+        fill: none !important;
+        color: ${navy} !important;
+      }
+    `;
+    document.head.appendChild(style);
+    return () => {
+      document.head.removeChild(style);
+    };
+  }, []);
+
   return (
-    <section className="mx-auto  max-w-7xl px-6 py-16 md:py-20">
+    <section className="ul-section-spacing ul-inner-container">
       <div className="grid grid-cols-1 gap-10 md:grid-cols-5">
         {/* Left side */}
         <div className="md:col-span-2">
-          <h2 className="text-4xl md:text-5xl font-extrabold leading-tight">
-            <span className="block text-[#2A2A72]">NAMA</span>
-            <span className="block text-[#2A2A72]">FOUNDATION</span>
-            <span className="mt-2 block text-[#F4C430]">STRATEGIC</span>
-            <span className="block text-[#F4C430]">GOALS</span>
+          <h2 className="ul-section-title" style={{ marginBottom: "clamp(20px, 1.58vw, 30px)" }}>
+            <span style={{ display: "block", color: "var(--ul-black)" }}>NAMA</span>
+            <span style={{ display: "block", color: "var(--ul-black)" }}>FOUNDATION</span>
+            <span style={{ display: "block", marginTop: "clamp(5px, 0.42vw, 8px)", color: "var(--ul-primary)" }}>STRATEGIC</span>
+            <span style={{ display: "block", color: "var(--ul-primary)" }}>GOALS</span>
           </h2>
-          <p className="mt-6 text-[15px] leading-7 text-gray-600">
-            The strategic goals provide a structured process that defines NAMA Foundation’s success.
+          <p className="ul-section-descr" style={{ marginTop: "clamp(20px, 1.58vw, 30px)" }}>
+            The strategic goals provide a structured process that defines NAMA Foundation's success.
             These goals guide the operational and programmatic steps to get there, coordinate resources,
             and align teams to meet targets within a specific timeline.
           </p>
@@ -92,13 +93,52 @@ export default function StrategicGoals() {
 
         {/* Right side */}
         <div className="md:col-span-3">
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {goals.map((g) => (
-              <li key={g.title} className="flex flex-col items-center text-center space-y-4">
-                <div className="transition-transform duration-200 hover:scale-110">
-                  {g.icon}
+              <li 
+                key={g.title} 
+                className="ul-feature"
+                style={{
+                  background: "var(--white)",
+                  borderRadius: "20px",
+                  padding: "clamp(25px, 2.1vw, 40px) clamp(15px, 1.26vw, 24px)",
+                  textAlign: "center",
+                  transition: "0.4s ease",
+                  border: "1px solid transparent",
+                  boxShadow: "0px 4px 40px rgba(0, 0, 0, 0.06)",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "clamp(15px, 1.26vw, 24px)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = "var(--ul-primary)";
+                  e.currentTarget.style.transform = "translateY(-5px)";
+                  e.currentTarget.style.boxShadow = "0px 8px 50px rgba(221, 186, 58, 0.15)";
+                  const icon = e.currentTarget.querySelector("svg");
+                  if (icon) {
+                    icon.style.transform = "scale(1.1)";
+                    icon.style.transition = "transform 0.3s ease";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = "transparent";
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "0px 4px 40px rgba(0, 0, 0, 0.06)";
+                  const icon = e.currentTarget.querySelector("svg");
+                  if (icon) {
+                    icon.style.transform = "scale(1)";
+                  }
+                }}
+              >
+                <div className="ul-feature-icon" style={{ marginBottom: 0 }}>
+                  <div style={{ color: navy }}>
+                    {g.icon}
+                  </div>
                 </div>
-                <p className="text-[15px] leading-6 text-[#2D2A3A]">{g.title}</p>
+                <p className="ul-feature-title" style={{ color: "var(--ul-black)", marginBottom: 0, fontSize: "clamp(13px, 0.84vw, 16px)", lineHeight: "1.5" }}>
+                  {g.title}
+                </p>
               </li>
             ))}
           </ul>

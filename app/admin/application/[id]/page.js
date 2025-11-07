@@ -5,28 +5,78 @@ import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
+import { useToast } from "@/hooks/use-toast";
 
 export default function VolunteerDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const { toast } = useToast();
   const id = params?.id;
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
-    const data = await apiClient.get(`/volunteers/${id}`);
-    setItem(data);
-    setLoading(false);
+    try {
+      const payload = await apiClient.get(`/admin/applications/${id}`);
+      setItem(payload?.data || null);
+    } catch (e) {
+      toast({
+        title: "Failed to load application",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
+    const token = authService?.getStoredToken
+      ? authService.getStoredToken()
+      : typeof window !== "undefined"
+      ? window.localStorage.getItem("access_token")
+      : null;
+
+    if (!token) {
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      }
+      return;
+    }
+
+    apiClient.setToken(token);
     if (id) load();
   }, [id]);
 
   const updateStatus = async (status) => {
-    await apiClient.put(`/volunteers/${id}`, { status });
-    await load();
+    try {
+      const normalized = String(status || "").toUpperCase();
+      const url =
+        normalized === "APPROVED"
+          ? `/admin/applications/${id}/approve`
+          : normalized === "REJECTED"
+          ? `/admin/applications/${id}/reject`
+          : null;
+
+      if (!url) {
+        throw new Error("Unknown status action");
+      }
+
+      await apiClient.patch(url, {});
+      await load();
+      toast({
+        title: "Status updated",
+        description: `Application ${normalized.toLowerCase()}.`,
+      });
+    } catch (e) {
+      toast({
+        title: "Update failed",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
+    }
   };
 
   if (loading) return <div className="p-6">Loading…</div>;
@@ -47,7 +97,7 @@ export default function VolunteerDetailPage() {
             {item.first_name} {item.last_name}
           </h1>
           <div className="mt-1">
-            <StatusBadge status={item.status || "PENDING"} />
+            <StatusBadge status={(item.status || "pending").toUpperCase()} />
           </div>
         </div>
         <div className="flex gap-2">
@@ -66,7 +116,7 @@ export default function VolunteerDetailPage() {
       <div className="rounded-lg border p-4 bg-card">
         <h2 className="font-semibold mb-2">Contact</h2>
         <Field label="Email" value={item.email} />
-        <Field label="Phone" value={item.phone_number} />
+        <Field label="Phone" value={item.phone} />
         <Field label="Nationality" value={item.nationality} />
         <Field label="Date of Birth" value={item.date_of_birth} />
       </div>
@@ -94,17 +144,17 @@ export default function VolunteerDetailPage() {
         <Field
           label="Availability Days"
           value={
-            Array.isArray(item.availability_days)
-              ? item.availability_days.join(", ")
-              : item.availability_days
+            Array.isArray(item.available_days)
+              ? item.available_days.join(", ")
+              : item.available_days
           }
         />
         <Field
           label="Availability Times"
           value={
-            Array.isArray(item.availability_times)
-              ? item.availability_times.join(", ")
-              : item.availability_times
+            Array.isArray(item.available_times)
+              ? item.available_times.join(", ")
+              : item.available_times
           }
         />
         <Field
@@ -115,36 +165,14 @@ export default function VolunteerDetailPage() {
               : item.interests
           }
         />
-        <Field label="Skills" value={item.skills_description} />
+        <Field label="Skills" value={item.skills_experience} />
         <Field label="Motivation" value={item.motivation} />
       </div>
 
       <div className="rounded-lg border p-4 bg-card">
-        <h2 className="font-semibold mb-2">Experience</h2>
-        <Field label="Organization 1" value={item.experience_1_name} />
-        <Field label="Role 1" value={item.experience_1_role} />
-        <Field label="Duration 1" value={item.experience_1_duration} />
-        <Field
-          label="Experience 2"
-          value={item?.additional_experience?.experience_2 || item.experience_2}
-        />
-        <Field label="Experience 3" value={item.experience_3} />
-      </div>
-
-      <div className="rounded-lg border p-4 bg-card">
         <h2 className="font-semibold mb-2">Education</h2>
-        <Field label="Level 1" value={item.education_level_1} />
-        <Field label="Program 1" value={item.program_1} />
-        <Field
-          label="Level 2"
-          value={item?.additional_education?.education_2 || item.education_2}
-        />
-        <Field
-          label="Program 2"
-          value={item?.additional_education?.program_2 || item.program_2}
-        />
-        <Field label="Level 3" value={item.education_3} />
-        <Field label="Program 3" value={item.program_3} />
+        <Field label="Education Level" value={item.education_level} />
+        <Field label="Program / Major" value={item.program_major} />
       </div>
 
       <div className="rounded-lg border p-4 bg-card">
@@ -155,10 +183,8 @@ export default function VolunteerDetailPage() {
           value={item.emergency_relationship}
         />
         <Field label="Emergency Phone" value={item.emergency_phone} />
-        <Field label="Reference 1 Name" value={item.reference_1_name} />
-        <Field label="Reference 1 Contact" value={item.reference_1_contact} />
-        <Field label="Reference 2 Name" value={item.reference_2_name} />
-        <Field label="Reference 2 Contact" value={item.reference_2_contact} />
+        <Field label="Reference Name" value={item.reference_name} />
+        <Field label="Reference Contact" value={item.reference_contact} />
       </div>
 
       <div className="rounded-lg border p-4 bg-card">
@@ -168,25 +194,17 @@ export default function VolunteerDetailPage() {
           value={String(item.has_medical_condition)}
         />
         <Field label="Condition Details" value={item.condition_details} />
-        <Field label="Agreed To Terms" value={String(item.agreed_to_terms)} />
-        <Field
-          label="CV"
-          value={
-            item.cv ? (
-              <a className="text-primary" href={item.cv} target="_blank">
-                Download
-              </a>
-            ) : (
-              "—"
-            )
-          }
-        />
+        <Field label="Agreed To Terms" value={String(item.agrees_to_terms)} />
         <Field
           label="Resume"
           value={
-            item.resume ? (
-              <a className="text-primary" href={item.resume} target="_blank">
-                Download
+            item.resume_url ? (
+              <a
+                className="text-primary"
+                href={item.resume_url}
+                target="_blank"
+              >
+                Download Resume
               </a>
             ) : (
               "—"

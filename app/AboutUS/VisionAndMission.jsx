@@ -1,136 +1,115 @@
 // components/VisionAndMission.jsx
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import SwiperManager from '../js/SwiperManager';
+import Image from "next/image";
+
+const navy = "#121235";
 
 export function VisionAndMission() {
-  const [activeTab, setActiveTab] = useState('tab-mission');
-
-  const isActive = useCallback(
-    (id) => (activeTab === id ? ' active' : ''),
-    [activeTab]
-  );
-
   return (
-    <section className="ul-about-tabs ul-events ul-section-spacing pt-5">
-      <div className="ul-container">
-        {/* heading */}
-        <div className="ul-section-heading align-items-center wow animate__fadeInUp">
-          <div className="left">
-            <span className="ul-section-sub-title">Our Organization History</span>
-            <h2 className="ul-section-title text-white">
-              Charitics Information of Event Schedule
-            </h2>
-          </div>
-          <a href="events.html" className="ul-btn">
-            <i className="flaticon-fast-forward-double-right-arrows-symbol"></i> Donate Now
-          </a>
-        </div>
-
-        {/* tab group */}
-        <div className="tab-group">
-          {/* tabs */}
-          <div className="ul-about-tabs-wrapper">
-            <div id="tab-mission" className={`ul-tab ul-about-tab${isActive('tab-mission')}`}>
-              <div className="ul-about-tab-img">
-                <img src="/img/mission-img.jpg" alt="Image" />
-              </div>
-
-              <div className="ul-about-tab-txt">
-                <h3 className="ul-about-tab-title">Where can I get some?</h3>
-                <p className="ul-about-tab-descr">
-                  Integer lobortis, velit quis facilisis pellentesque, massa quam pretium ligula,
-                  eget mattis arcu elit at nisi. Nullam nec enim at urna tempor fringilla.
-                  Vestibulum sed nibh laoreet, vulputate nibh a, sollicitudin arcu. Nam tempus nisl
-                  arcu. Phasellus cursus et tellus eget tincidunt. Phasellus mattis sagittis luctus.
-                  Maecenas vel justo sollicitudin, laoreet mauris vitae, rutrum urna.
-                </p>
-                <ul className="ul-about-tab-list">
-                  <li>Suspendisse pulvinar orci vitae condimentum feugiat.</li>
-                  <li>Curabitur cursus sapien eu ex cursus ultrices ac nec purus.</li>
-                  <li>Duis vehicula elit ut placerat rutrum.</li>
-                  <li>Nunc et felis non neque vehicula porttitor.</li>
-                </ul>
-                <p className="ul-about-tab-descr">
-                  Integer lobortis, velit quis facilisis pellentesque, massa quam pretium ligula,
-                  eget mattis arcu elit at nisi. Nullam nec enim at urna tempor fringilla.
-                  Vestibulum sed nibh laoreet, vulputate nibh a, sollicitudin arcu. Nam tempus nisl
-                  arcu. Phasellus cursus et tellus eget tincidunt. Phasellus mattis sagittis luctus.
-                  Maecenas vel justo sollicitudin, laoreet mauris vitae, rutrum urna.
-                </p>
-              </div>
-            </div>
-
-            {/* tab 02 / vision */}
-            <div id="tab-vision" className={`ul-tab ul-about-tab${isActive('tab-vision')}`}>
-              <div className="ul-about-tab-img">
-                <img src="/img/why-join.jpg" alt="Image" />
-              </div>
-
-              <div className="ul-about-tab-txt">
-                <h3 className="ul-about-tab-title">Our Vision</h3>
-                <p className="ul-about-tab-descr">
-                  Integer lobortis, velit quis facilisis pellentesque, massa quam pretium ligula,
-                  eget mattis arcu elit at nisi. Nullam nec enim at urna tempor fringilla.
-                  Vestibulum sed nibh laoreet, vulputate nibh a, sollicitudin arcu. Nam tempus nisl
-                  arcu. Phasellus cursus et tellus eget tincidunt. Phasellus mattis sagittis luctus.
-                  Maecenas vel justo sollicitudin, laoreet mauris vitae, rutrum urna.
-                </p>
-                <ul className="ul-about-tab-list">
-                  <li>Suspendisse pulvinar orci vitae condimentum feugiat.</li>
-                  <li>Curabitur cursus sapien eu ex cursus ultrices ac nec purus.</li>
-                  <li>Duis vehicula elit ut placerat rutrum.</li>
-                  <li>Nunc et felis non neque vehicula porttitor.</li>
-                  <li>Suspendisse pulvinar orci vitae condimentum feugiat.</li>
-                  <li>Curabitur cursus sapien eu ex cursus ultrices ac nec purus.</li>
-                  <li>Duis vehicula elit ut placerat rutrum.</li>
-                  <li>Nunc et felis non neque vehicula porttitor.</li>
-                </ul>
-              </div>
-            </div>
-
-           
-          </div>
-
-          {/* tab navs */}
-          <div className="tab-navs ul-about-tabs-nav" role="tablist" aria-label="About tabs">
-            <button
-              type="button"
-              className={`tab-nav${isActive('tab-mission')}`}
-              data-tab="tab-mission"
-              role="tab"
-              aria-selected={activeTab === 'tab-mission'}
-              aria-controls="tab-mission"
-              onClick={() => setActiveTab('tab-mission')}
-            >
-              Our Mission
-            </button>
-
-            <button
-              type="button"
-              className={`tab-nav${isActive('tab-vision')}`}
-              data-tab="tab-vision"
-              role="tab"
-              aria-selected={activeTab === 'tab-vision'}
-              aria-controls="tab-vision"
-              onClick={() => setActiveTab('tab-vision')}
-            >
-              Our Vision
-            </button>
-
-            
-          </div>
-        </div>
-
-        {/* vectors */}
-        <div className="ul-events-vectors">
-          <img src="/img/events-vector-2.svg" alt="Events Image" className="vector-2" />
-        </div>
+    <section className="ul-section-spacing ul-inner-container">
+      {/* Centered Heading */}
+      <div className="text-center mb-12 lg:mb-16">
+        <h2
+          className="ul-section-title"
+          style={{
+            fontSize: "clamp(36px, 3.68vw, 70px)",
+            fontWeight: 900,
+            lineHeight: 1.2,
+            fontFamily: "var(--font-quicksand)",
+            color: navy,
+            marginBottom: "clamp(20px, 2.1vw, 40px)",
+          }}
+        >
+          OUR VISION & MISSION
+        </h2>
+        <div
+          style={{
+            height: "clamp(4px, 0.42vw, 6px)",
+            width: "clamp(120px, 10.53vw, 200px)",
+            backgroundColor: navy,
+            margin: "0 auto",
+            borderRadius: "999px",
+          }}
+        />
       </div>
 
-      {/* SwiperManager not needed for tabs, keep empty to satisfy the import */}
-      <SwiperManager configs={[]} />
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+        {/* Left Column - Photo */}
+        <div>
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "clamp(350px, 36.84vw, 700px)",
+              borderRadius: "20px",
+              overflow: "hidden",
+              boxShadow: "0px 8px 30px rgba(0, 0, 0, 0.12)",
+            }}
+          >
+            <Image
+              src="/img/mission-img.jpg"
+              alt="Leading Grantors for Sustainable Development"
+              fill
+              style={{
+                objectFit: "cover",
+              }}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+            />
+          </div>
+          <h3
+            style={{
+              fontSize: "clamp(20px, 2.1vw, 40px)",
+              fontWeight: 700,
+              color: navy,
+              marginTop: "clamp(20px, 2.1vw, 40px)",
+              fontFamily: "var(--font-quicksand)",
+              fontStyle: "normal",
+            }}
+          >
+            Leading Grantors for Sustainable Development
+          </h3>
+        </div>
+
+        {/* Right Column - Photo and Text */}
+        <div className="flex flex-col gap-6">
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              height: "clamp(400px, 42.11vw, 800px)",
+              borderRadius: "20px",
+              overflow: "hidden",
+              boxShadow: "0px 8px 30px rgba(0, 0, 0, 0.12)",
+            }}
+          >
+            <Image
+              src="/img/why-join.jpg"
+              alt="Community Development"
+              fill
+              style={{
+                objectFit: "cover",
+              }}
+              sizes="(max-width: 1024px) 100vw, 50vw"
+            />
+          </div>
+          <p
+            style={{
+              fontSize: "clamp(20px, 2.1vw, 40px)",
+              lineHeight: 1.8,
+              color: navy,
+              fontFamily: "var(--font-quicksand)",
+              fontStyle: "normal",
+              fontWeight: 700,
+            }}
+          >
+            Empowering the targeted communities through sustainable, distinctive
+            institutional grants in a stimulating environment in according to
+            the best international practices.
+          </p>
+        </div>
+      </div>
     </section>
   );
 }

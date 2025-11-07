@@ -213,6 +213,57 @@ export default function VolunteerForm() {
 
       <div className="ul-inner-contact-container">
         <form className="ul-contact-form ul-form" onSubmit={handleSubmit}>
+          {/* Application Type */}
+          <Section title="Application Type">
+            <div className="form-group">
+              <label className="mb-2" style={{ fontSize: 12, opacity: 0.9 }}>
+                Application Type *
+              </label>
+              <div className="d-flex" style={{ gap: 16 }}>
+                <label
+                  className="d-flex align-items-center"
+                  style={{ cursor: "pointer" }}
+                >
+                  <input
+                    type="radio"
+                    name="application_type"
+                    value="volunteer"
+                    checked={formData.application_type === "volunteer"}
+                    onChange={handleChange}
+                    style={{
+                      width: 18,
+                      height: 18,
+                      marginRight: 8,
+                      accentColor: "#ddba3a",
+                    }}
+                  />
+                  <span style={{ fontSize: 14, fontWeight: 500 }}>
+                    Volunteer
+                  </span>
+                </label>
+                <label
+                  className="d-flex align-items-center"
+                  style={{ cursor: "pointer" }}
+                >
+                  <input
+                    type="radio"
+                    name="application_type"
+                    value="intern"
+                    checked={formData.application_type === "intern"}
+                    onChange={handleChange}
+                    style={{
+                      width: 18,
+                      height: 18,
+                      marginRight: 8,
+                      accentColor: "#ddba3a",
+                    }}
+                  />
+                  <span style={{ fontSize: 14, fontWeight: 500 }}>Intern</span>
+                </label>
+              </div>
+            </div>
+          </Section>
+
           {/* Basic Info */}
           <Section title="Personal Information">
             <Row>

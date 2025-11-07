@@ -13,19 +13,22 @@ export default function Banner() {
                   Change The World Together
                 </span>
                 <h1 className="ul-banner-title">
-                  For The People & Cause You Care About
+                  For The People & Causes That Build a Better Future{" "}
                 </h1>
                 <p className="ul-banner-descr">
-                  It is a long established fact that a reader will be distracted
-                  lorem the readable content of a page when looking at layout
-                  the point lorem established fact that It is a long established
+                  At NAMA Foundation, we work to empower communities through
+                  education, civil society development, and sustainable
+                  partnerships. Our mission is to nurture capable individuals
+                  and institutions that drive lasting change — creating
+                  opportunities, inspiring hope, and transforming lives across
+                  the globe.
                 </p>
                 {/* <div className="ul-banner-btns">
                   <a href="donations.html" className="ul-btn">
                     <i className="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
                     Make Donation */}
-                  {/* </a> */}
-                  {/* 
+                {/* </a> */}
+                {/* 
                   <div className="ul-banner-stat">
                     <div className="imgs">
                       <img src="/img/user-1.png" alt="Person" />

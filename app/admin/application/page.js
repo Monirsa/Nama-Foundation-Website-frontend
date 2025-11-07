@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
 import {
   Plus,
   Search,
@@ -45,8 +46,8 @@ export default function VolunteersIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const data = await apiClient.get("/volunteers/");
-      const list = Array.isArray(data?.results) ? data.results : [];
+      const payload = await apiClient.get("/admin/applications");
+      const list = Array.isArray(payload?.data?.data) ? payload.data.data : [];
       setItems(list);
     } catch (e) {
       toast({
@@ -60,6 +61,20 @@ export default function VolunteersIndexPage() {
   };
 
   useEffect(() => {
+    const token = authService?.getStoredToken
+      ? authService.getStoredToken()
+      : typeof window !== "undefined"
+      ? window.localStorage.getItem("access_token")
+      : null;
+
+    if (!token) {
+      if (typeof window !== "undefined") {
+        window.location.href = "/login";
+      }
+      return;
+    }
+
+    apiClient.setToken(token);
     reload();
   }, []);
 
@@ -72,13 +87,15 @@ export default function VolunteersIndexPage() {
         v.email,
         v.city,
         v.country,
-        v.phone_number,
+        v.phone,
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       const matchesSearch = inText.includes(q);
-      const matchesStatus = statusFilter === "all" || v.status === statusFilter;
+      const matchesStatus =
+        statusFilter === "all" ||
+        (v.status || "").toLowerCase() === statusFilter.toLowerCase();
       return matchesSearch && matchesStatus;
     });
   }, [items, searchQuery, statusFilter]);
@@ -87,7 +104,8 @@ export default function VolunteersIndexPage() {
     try {
       setActionLoading(true);
 
-      await apiClient.post(`/volunteers/${id}/update-status/`, { status });
+      // TODO: update status endpoint when provided
+      // await apiClient.post(`/admin/applications/${id}/status`, { status });
       await reload();
       toast({
         title: "Status updated",
@@ -115,7 +133,7 @@ export default function VolunteersIndexPage() {
         return (
           <div>
             <Link
-              href={`/admin/volunteers/${v.id}`}
+              href={`/admin/application/${v.id}`}
               className="font-medium text-primary hover:text-primary/80"
             >
               {name}
@@ -138,15 +156,17 @@ export default function VolunteersIndexPage() {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <StatusBadge status={row.original.status || "PENDING"} />
+        <StatusBadge
+          status={(row.original.status || "pending").toUpperCase()}
+        />
       ),
     },
     {
-      accessorKey: "application_date",
+      accessorKey: "created_at",
       header: "Applied",
       cell: ({ row }) => {
-        const d = row.original.application_date
-          ? new Date(row.original.application_date)
+        const d = row.original.created_at
+          ? new Date(row.original.created_at)
           : null;
         return d && !isNaN(d) ? d.toLocaleString() : "—";
       },
@@ -170,7 +190,7 @@ export default function VolunteersIndexPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
-                <Link href={`/admin/volunteers/${v.id}`}>
+                <Link href={`/admin/application/${v.id}`}>
                   <Eye className="mr-2 h-4 w-4" /> View
                 </Link>
               </DropdownMenuItem>
@@ -191,11 +211,9 @@ export default function VolunteersIndexPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Volunteer Applications
-          </h1>
+          <h1 className="text-2xl font-bold text-foreground">Applications</h1>
           <p className="text-muted-foreground">
-            Review and manage incoming volunteer applications
+            Review and manage applications
           </p>
         </div>
       </div>
@@ -217,7 +235,7 @@ export default function VolunteersIndexPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="PENDING">Pending</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
             <SelectItem value="APPROVED">Approved</SelectItem>
             <SelectItem value="REJECTED">Rejected</SelectItem>
           </SelectContent>

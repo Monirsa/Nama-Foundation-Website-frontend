@@ -2,13 +2,14 @@
 
 import Header from "../shared/Header";
 import React, { useState } from "react";
-
-const API_URL = "/api/support/"; // goes through your Next proxy
+import { apiClient } from "@/lib/api-client";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Collect() {
   const [loading, setLoading] = useState(false);
   const [serverMsg, setServerMsg] = useState("");
   const [serverErr, setServerErr] = useState(null);
+  const { toast } = useToast();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,50 +25,52 @@ export default function Collect() {
     // Basic validation
     const errs = {};
     if (!name) errs.name = ["This field is required."];
-    if (!email) errs.email_address = ["This field is required."];
+    if (!email) errs.email = ["This field is required."];
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      errs.email_address = ["Enter a valid email address."];
+      errs.email = ["Enter a valid email address."];
     if (!subject) errs.subject = ["Subject cannot be empty."];
     if (!message) errs.message = ["Message cannot be empty."];
 
     if (Object.keys(errs).length) {
       setServerErr(errs);
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields correctly.",
+        variant: "destructive",
+      });
       return;
     }
 
     setLoading(true);
     try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email_address: email,
-          subject,
-          message,
-        }),
+      const response = await apiClient.post("/contact-requests", {
+        name,
+        email,
+        subject,
+        message,
       });
 
-      let body;
-      try {
-        body = await res.json();
-      } catch {
-        body = { message: await res.text() };
-      }
+      setServerMsg(
+        response?.message || "Contact request submitted successfully!"
+      );
+      setServerErr(null);
+      form.reset();
 
-      if (res.ok) {
-        setServerMsg(
-          body?.message || "Support request submitted successfully!"
-        );
-        setServerErr(null);
-        form.reset();
-      } else {
-        setServerErr(body || { error: "Unknown error" });
-        setServerMsg("");
-      }
+      toast({
+        title: "Success!",
+        description: "Contact request submitted successfully! ✅",
+      });
     } catch (err) {
-      setServerErr({ network: [String(err?.message || err)] });
+      setServerErr({
+        error: [err?.message || "Failed to submit contact request"],
+      });
       setServerMsg("");
+
+      toast({
+        title: "Submission Failed",
+        description: err?.message || "Failed to submit contact request",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
