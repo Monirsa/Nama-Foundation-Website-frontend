@@ -67,24 +67,46 @@ export default function AdminJournalisPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      const payload = await apiClient.get("/admin/journals");
-      const list = Array.isArray(payload?.data?.data)
-        ? payload.data.data
-        : Array.isArray(payload?.results)
-        ? payload.results
-        : Array.isArray(payload)
-        ? payload
-        : [];
+      const response = await apiClient.get(`/admin/journals?ts=${Date.now()}`);
+
+      // Handle response structure: { success: true, data: { data: [...], current_page, ... } }
+      let list = [];
+      let paginationData = null;
+
+      if (response?.success && response?.data) {
+        // New structure: { success: true, data: { data: [...], ... } }
+        const responseData = response.data;
+        list = Array.isArray(responseData.data) ? responseData.data : [];
+        paginationData = {
+          current_page: responseData.current_page ?? 1,
+          last_page: responseData.last_page ?? 1,
+          total: responseData.total ?? list.length,
+          per_page: responseData.per_page ?? 15,
+        };
+      } else if (Array.isArray(response?.data?.data)) {
+        // Fallback: { data: { data: [...] } }
+        list = response.data.data;
+        paginationData = {
+          current_page: response.data.current_page ?? 1,
+          last_page: response.data.last_page ?? 1,
+          total: response.data.total ?? list.length,
+          per_page: response.data.per_page ?? 15,
+        };
+      } else if (Array.isArray(response)) {
+        // Direct array response
+        list = response;
+      }
 
       const normalized = list.map((item, index) => {
-        const statusValue = item.status
-          ? String(item.status).toLowerCase()
-          : "draft";
+        const statusValueRaw =
+          typeof item.status === "string" ? item.status.trim() : "";
+        const statusValue = (statusValueRaw || "draft").toLowerCase();
         return {
           id: item.id ?? index + 1,
           title: item.title ?? "Untitled journal",
           description: item.description ?? "",
           publication_date: item.publication_date ?? null,
+          published_at: item.published_at ?? null,
           category: item.category ?? "general",
           content: item.content ?? "",
           excerpt: item.excerpt ?? "",
@@ -102,16 +124,7 @@ export default function AdminJournalisPage() {
       });
 
       setJournals(normalized);
-
-      // Store pagination info if available
-      if (payload?.data) {
-        setPagination({
-          current_page: payload.data.current_page,
-          last_page: payload.data.last_page,
-          total: payload.data.total,
-          per_page: payload.data.per_page,
-        });
-      }
+      setPagination(paginationData);
     } catch (error) {
       console.error("Failed to load journals", error);
       toast({
@@ -143,8 +156,9 @@ export default function AdminJournalisPage() {
   const filteredJournals = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return journals.filter((journal) => {
+      const statusKey = (journal.status || "").trim().toLowerCase();
       const matchesStatus =
-        statusFilter === "ALL" || journal.status === statusFilter;
+        statusFilter === "ALL" || statusKey === statusFilter;
       if (!query) return matchesStatus;
       const blob =
         `${journal.title} ${journal.description} ${journal.content} ${journal.excerpt}`.toLowerCase();
@@ -153,7 +167,7 @@ export default function AdminJournalisPage() {
   }, [journals, searchQuery, statusFilter]);
 
   const changeStatus = useCallback(
-    async (journal, nextStatus) => {
+    async (journal) => {
       if (!journal?.id) {
         toast({
           title: "Missing journal id",
@@ -163,37 +177,28 @@ export default function AdminJournalisPage() {
         return;
       }
 
-      // Validate status value - only allow 'draft' or 'published'
-      if (!["draft", "published"].includes(nextStatus)) {
+      const token = authService.getStoredToken();
+      if (!token) {
         toast({
-          title: "Invalid status",
-          description: "Status must be either 'draft' or 'published'.",
+          title: "Authentication required",
+          description: "Please log in again to update journal status.",
           variant: "destructive",
         });
+        router.push("/login");
         return;
       }
+      apiClient.setToken(token);
 
       setUpdatingId(journal.id);
       try {
-        const payload = await apiClient.patch(`/admin/journals/${journal.id}`, {
-          status: nextStatus,
-        });
+        await apiClient.patch(`/admin/journals/${journal.id}/status`, {});
 
-        const finalStatus = payload?.status
-          ? String(payload.status).toLowerCase()
-          : String(nextStatus).toLowerCase();
-
-        setJournals((prev) =>
-          prev.map((item) =>
-            item.id === journal.id ? { ...item, status: finalStatus } : item
-          )
-        );
+        // Always reload so we display whatever the backend set (draft/published)
+        await reload();
 
         toast({
           title: "Status updated",
-          description: `Journal is now ${
-            finalStatus === "published" ? "published" : "in draft"
-          }.`,
+          description: "Journal status changed successfully.",
         });
       } catch (error) {
         console.error("Failed to update journal status", error);
@@ -206,7 +211,7 @@ export default function AdminJournalisPage() {
         setUpdatingId(null);
       }
     },
-    [toast]
+    [toast, reload, router]
   );
 
   const deleteJournal = useCallback(
@@ -306,7 +311,10 @@ export default function AdminJournalisPage() {
       {
         accessorKey: "publication_date",
         header: "Published",
-        cell: ({ row }) => formatDate(row.original.publication_date),
+        cell: ({ row }) =>
+          formatDate(
+            row.original.published_at || row.original.publication_date
+          ),
       },
       {
         accessorKey: "created_at",
@@ -323,9 +331,10 @@ export default function AdminJournalisPage() {
         header: "Actions",
         cell: ({ row }) => {
           const journal = row.original;
+          const statusKey = (journal.status || "").toLowerCase();
           const pdfPath = journal.journal_pdf_url || journal.journal_pdf;
           const disabledDownload = !pdfPath || pdfPath === "/";
-          const isPublished = journal.status === "published";
+          const isPublished = statusKey === "published";
           const nextStatus = isPublished ? "draft" : "published";
           const isUpdating = updatingId === journal.id;
           const isDeleting = deletingId === journal.id;
@@ -335,7 +344,7 @@ export default function AdminJournalisPage() {
               <Button
                 variant={isPublished ? "outline" : "default"}
                 size="sm"
-                onClick={() => changeStatus(journal, nextStatus)}
+                onClick={() => changeStatus(journal)}
                 disabled={isUpdating || isDeleting}
                 className={`h-9 px-4 font-medium transition-all duration-200 ${
                   isPublished
@@ -472,6 +481,7 @@ export default function AdminJournalisPage() {
                 data={filteredJournals}
                 rowSelection={rowSelection}
                 onRowSelectionChange={setRowSelection}
+                initialSorting={[{ id: "created_at", desc: true }]}
               />
             </div>
             {pagination && (

@@ -49,6 +49,18 @@ export default function AdminLayout({ children }) {
     };
   }, [router]);
 
+  // Apply admin theme variables to overlays rendered in portals (e.g., dropdowns)
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    if (typeof document !== "undefined") {
+      document.body.classList.add("admin-theme");
+      return () => {
+        document.body.classList.remove("admin-theme");
+      };
+    }
+  }, [isAuthenticated]);
+
   // Show loading during SSR and initial client-side hydration
   if (!mounted || isLoading) {
     return (

@@ -83,7 +83,7 @@ export default function NewJournalPage() {
     if (!file) return;
 
     // Validate file size (2MB limit)
-    if (file.size > 2 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       toast({
         title: "File too large",
         description: "Cover image must be less than 2MB.",
@@ -104,7 +104,7 @@ export default function NewJournalPage() {
     if (!file) return;
 
     // Validate file size (10MB limit)
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       toast({
         title: "File too large",
         description: "PDF file must be less than 10MB.",

@@ -10,8 +10,16 @@ import { cn } from "@/lib/utils";
  * }} props
  */
 export function StatusBadge({ status, className }) {
+  const normalized = String(status || "")
+    .trim()
+    .toUpperCase();
+  const label =
+    typeof status === "string" && status.length > 0
+      ? `${status.charAt(0).toUpperCase()}${status.slice(1).toLowerCase()}`
+      : "—";
+
   const getVariant = () => {
-    switch (status) {
+    switch (normalized) {
       case "PUBLISHED":
         return "default";
       case "APPROVED":
@@ -30,7 +38,7 @@ export function StatusBadge({ status, className }) {
   };
 
   const getStatusColor = () => {
-    switch (status) {
+    switch (normalized) {
       case "PUBLISHED":
         return "bg-green-100 text-green-800 border-green-200";
       case "APPROVED":
@@ -57,7 +65,7 @@ export function StatusBadge({ status, className }) {
         "font-medium px-2 py-1 rounded-full"
       )}
     >
-      {status}
+      {label}
     </Badge>
   );
 }
