@@ -86,23 +86,53 @@ export default function EditEventPage() {
         console.log("Event response:", response);
 
         // Handle different response structures
-        const foundEvent = response.data || response;
+        // API might return: { success: true, data: {...} } or { data: {...} } or direct object
+        let foundEvent = null;
+        if (response?.success && response?.data) {
+          foundEvent = response.data;
+        } else if (response?.data) {
+          foundEvent = response.data;
+        } else {
+          foundEvent = response;
+        }
+
+        console.log("Found event:", foundEvent);
+        console.log("Event status from API:", foundEvent?.status);
+
         setEvent(foundEvent);
+
+        // Normalize status - convert to lowercase and handle null/undefined
+        // Only allow valid status values: draft, published, archived
+        const validStatuses = ["draft", "published", "archived"];
+        let normalizedStatus = "draft";
+
+        if (foundEvent?.status) {
+          const lowerStatus = foundEvent.status.toLowerCase().trim();
+          // Check if the status is valid, otherwise default to draft
+          normalizedStatus = validStatuses.includes(lowerStatus)
+            ? lowerStatus
+            : "draft";
+        }
+
+        console.log("Original status:", foundEvent?.status);
+        console.log("Normalized status:", normalizedStatus);
 
         // Map the API response to our form data
         const newFormData = {
-          title: foundEvent.title || "",
-          description: foundEvent.description || "",
-          short_description: foundEvent.short_description || "",
-          start_date: foundEvent.start_date
+          title: foundEvent?.title || "",
+          description: foundEvent?.description || "",
+          short_description: foundEvent?.short_description || "",
+          start_date: foundEvent?.start_date
             ? new Date(foundEvent.start_date).toISOString().slice(0, 16)
             : "",
-          end_date: foundEvent.end_date
+          end_date: foundEvent?.end_date
             ? new Date(foundEvent.end_date).toISOString().slice(0, 16)
             : "",
-          location: foundEvent.location || "",
-          status: foundEvent.status || "draft",
+          location: foundEvent?.location || "",
+          status: normalizedStatus,
         };
+
+        console.log("Mapped form data with status:", newFormData.status);
         setFormData(newFormData);
         console.log("Mapped form data:", newFormData);
 
@@ -292,7 +322,7 @@ export default function EditEventPage() {
       formDataToSend.append("start_date", startDate);
       formDataToSend.append("end_date", endDate);
       formDataToSend.append("location", formData.location);
-      formDataToSend.append("status", formData.status);
+      // Note: Status is updated separately using the /status endpoint
 
       // Add featured image if selected
       if (featuredImage) {
@@ -592,27 +622,19 @@ export default function EditEventPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="status">Event Status</Label>
-              {isEditing ? (
-                <Select
-                  value={formData.status}
-                  onValueChange={(value) => handleInputChange("status", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <div className="p-3 bg-muted rounded-md">
-                  <StatusBadge
-                    status={formData.status?.toUpperCase() || "DRAFT"}
-                  />
-                </div>
-              )}
+              <Select
+                value={formData.status || "draft"}
+                onValueChange={(value) => handleStatusChange(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="archived">Archived</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </CardContent>
         </Card>
@@ -717,31 +739,7 @@ export default function EditEventPage() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Meta Settings</CardTitle>
-            <CardDescription>Additional event configuration</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="status">Event Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) =>
-                  setFormData((prev) => ({ ...prev, status: value }))
-                }
-                disabled={!isEditing}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="PUBLISHED">Published</SelectItem>
-                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
+          <CardContent className="space-y-4 pt-6">
             <div className="flex items-center space-x-2">
               <Switch
                 id="upcoming"

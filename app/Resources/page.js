@@ -50,33 +50,69 @@ export default function JournalShowcaseFlipbook() {
         setLoading(true);
         setError(null);
 
-        const response = await apiClient.get("/journals");
+        // Fetch all journals with pagination support
+        let allJournals = [];
+        let currentPage = 1;
+        let hasMorePages = true;
 
-        // Handle the response structure: { success: true, data: { data: [...], ... } }
-        if (response?.success && response?.data) {
-          const journals = Array.isArray(response.data.data)
-            ? response.data.data
-            : [];
+        while (hasMorePages) {
+          const response = await apiClient.get(`/journals?page=${currentPage}`);
 
-          // Map API response to items format
-          const mappedItems = journals
-            .filter(
-              (journal) =>
-                journal.status === "published" && journal.journal_pdf_url
-            ) // Only show published journals with PDFs
-            .map((journal) => ({
-              title: journal.title || "Untitled Journal",
-              coverSrc: journal.cover_image_url || "/img/default-cover.jpg", // Fallback to default cover
-              pdfUrl: journal.journal_pdf_url,
-              description: journal.description || journal.excerpt || "",
-              publicationDate: journal.publication_date || journal.published_at,
-              category: journal.category || "",
-            }));
+          console.log(`Fetched page ${currentPage}:`, response);
 
-          setItems(mappedItems);
-        } else {
-          setItems([]);
+          // Handle the response structure: { success: true, data: { data: [...], ... } }
+          if (response?.success && response?.data) {
+            const journals = Array.isArray(response.data.data)
+              ? response.data.data
+              : [];
+
+            allJournals = [...allJournals, ...journals];
+
+            // Check if there are more pages
+            const totalPages = response.data.last_page || 1;
+            hasMorePages = currentPage < totalPages;
+            currentPage++;
+          } else {
+            hasMorePages = false;
+          }
         }
+
+        console.log("All journals fetched:", allJournals);
+        console.log("Total journals:", allJournals.length);
+
+        // Map API response to items format
+        const mappedItems = allJournals
+          .filter((journal) => {
+            // Case-insensitive status check and check for PDF URL
+            const status = (journal.status || "").toLowerCase().trim();
+            const hasPdf =
+              journal.journal_pdf_url || journal.pdf_url || journal.pdf;
+
+            console.log("Journal filter check:", {
+              id: journal.id,
+              title: journal.title,
+              status: journal.status,
+              normalizedStatus: status,
+              hasPdf: !!hasPdf,
+              pdfUrl: journal.journal_pdf_url || journal.pdf_url || journal.pdf,
+            });
+
+            return status === "published" && hasPdf;
+          })
+          .map((journal) => ({
+            title: journal.title || "Untitled Journal",
+            coverSrc:
+              journal.cover_image_url ||
+              journal.cover_image ||
+              "/img/default-cover.jpg",
+            pdfUrl: journal.journal_pdf_url || journal.pdf_url || journal.pdf,
+            description: journal.description || journal.excerpt || "",
+            publicationDate: journal.publication_date || journal.published_at,
+            category: journal.category || "",
+          }));
+
+        console.log("Mapped items:", mappedItems);
+        setItems(mappedItems);
       } catch (err) {
         console.error("Error fetching journals:", err);
         setError(err?.message || "Failed to load journals");

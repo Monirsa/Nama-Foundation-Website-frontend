@@ -2,8 +2,31 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import { apiClient } from "@/lib/api-client";
 import "swiper/css";
 import SwiperManager from "../../js/SwiperManager";
+
+// Helper function to format date
+const formatDate = (dateString) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
+// Helper function to format time
+const formatTime = (dateString) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 export default function EventPage() {
   const params = useParams();
@@ -15,17 +38,34 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/events/${params.id}/`);
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch event: ${response.status}`);
+        setError(null);
+
+        const response = await apiClient.get(`/events/${params.id}`);
+
+        if (response?.success && response?.data) {
+          // Map API response to component structure
+          const eventData = response.data;
+          setEvent({
+            id: eventData.id,
+            eventName: eventData.title,
+            title: eventData.title,
+            miniDescription: eventData.short_description,
+            eventDetails: eventData.description,
+            eventDescriptionHTML: eventData.description,
+            start_date: eventData.start_date,
+            end_date: eventData.end_date,
+            location: eventData.location,
+            status: eventData.status,
+            imageUrl: eventData.featured_image_url,
+            gallery: eventData.galleries || [],
+            metadata: eventData.metadata,
+          });
+        } else {
+          throw new Error("Event not found");
         }
-        
-        const data = await response.json();
-        setEvent(data);
       } catch (err) {
         console.error("Error fetching event:", err);
-        setError(err.message);
+        setError(err.message || "Failed to load event");
       } finally {
         setLoading(false);
       }
@@ -99,7 +139,7 @@ export default function EventPage() {
           <h2 className="ul-breadcrumb-title">{event.eventName}</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
-              <a href="/">Home</a>
+              <Link href="/">Home</Link>
             </li>
             <li>
               <span className="separator">
@@ -107,7 +147,7 @@ export default function EventPage() {
               </span>
             </li>
             <li>
-              <a href="/upcoming-events">Upcoming Events</a>
+              <Link href="/upcoming-events">Upcoming Events</Link>
             </li>
             <li>
               <span className="separator">
@@ -126,9 +166,17 @@ export default function EventPage() {
           <div className="ul-project-details-img-slider swiper">
             <div className="swiper-wrapper">
               {event.gallery.map((image, index) => (
-                <div key={index} className="swiper-slide">
+                <div key={image.id || index} className="swiper-slide">
                   <div>
-                    <img src={image.image_url} alt={`Event gallery ${index + 1}`} />
+                    <img
+                      src={image.image_url}
+                      alt={image.alt_text || `Event gallery ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "auto",
+                        display: "block",
+                      }}
+                    />
                   </div>
                 </div>
               ))}
@@ -148,7 +196,16 @@ export default function EventPage() {
         {/* Cover Image if no gallery */}
         {(!event.gallery || event.gallery.length === 0) && event.imageUrl && (
           <div className="mb-4">
-            <img src={event.imageUrl} alt={event.eventName} className="w-full h-96 object-cover rounded-lg" />
+            <img
+              src={event.imageUrl}
+              alt={event.eventName}
+              style={{
+                width: "100%",
+                height: "400px",
+                objectFit: "cover",
+                borderRadius: "8px",
+              }}
+            />
           </div>
         )}
 
@@ -157,36 +214,32 @@ export default function EventPage() {
           <div className="col-md-8">
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
-              {event.eventTitle && (
-                <h3 className="text-lg text-gray-600 mb-4">{event.eventTitle}</h3>
-              )}
-              
+
               {event.miniDescription && (
-                <p className="ul-event-details-descr mb-4">
+                <p
+                  className="ul-event-details-descr mb-4"
+                  style={{ fontSize: "1.1rem", color: "#666" }}
+                >
                   {event.miniDescription}
                 </p>
               )}
 
               {event.eventDetails && (
-                <p className="mb-4">
-                  {event.eventDetails}
-                </p>
+                <div className="mb-4">
+                  <p style={{ lineHeight: "1.8", color: "#333" }}>
+                    {event.eventDetails}
+                  </p>
+                </div>
               )}
 
               {event.eventDescriptionHTML && (
-                <div 
+                <div
                   className="mb-4"
-                  dangerouslySetInnerHTML={{ __html: event.eventDescriptionHTML }}
+                  style={{ lineHeight: "1.8" }}
+                  dangerouslySetInnerHTML={{
+                    __html: event.eventDescriptionHTML,
+                  }}
                 />
-              )}
-
-              {event.topics && (
-                <div className="mb-4">
-                  <h3 className="ul-event-details-inner-title">Topics</h3>
-                  <p className="ul-event-details-descr">
-                    {event.topics}
-                  </p>
-                </div>
               )}
             </div>
           </div>
@@ -198,18 +251,27 @@ export default function EventPage() {
                 Event Information
               </h4>
               <ul className="ul-project-details-infos-list">
-                <li>
-                  <span className="key">TYPE</span>:{" "}
-                  <span className="value">{event.eventType}</span>
-                </li>
-                <li>
-                  <span className="key">DATE</span>:{" "}
-                  <span className="value">{new Date(event.eventDate).toLocaleDateString()}</span>
-                </li>
-                {event.timeframe && (
+                {event.start_date && (
+                  <li>
+                    <span className="key">START DATE</span>:{" "}
+                    <span className="value">
+                      {formatDate(event.start_date)}
+                    </span>
+                  </li>
+                )}
+                {event.end_date && (
+                  <li>
+                    <span className="key">END DATE</span>:{" "}
+                    <span className="value">{formatDate(event.end_date)}</span>
+                  </li>
+                )}
+                {event.start_date && event.end_date && (
                   <li>
                     <span className="key">TIME</span>:{" "}
-                    <span className="value">{event.timeframe}</span>
+                    <span className="value">
+                      {formatTime(event.start_date)} -{" "}
+                      {formatTime(event.end_date)}
+                    </span>
                   </li>
                 )}
                 {event.location && (
@@ -220,19 +282,42 @@ export default function EventPage() {
                 )}
                 <li>
                   <span className="key">STATUS</span>:{" "}
-                  <span className="value">{event.status}</span>
+                  <span
+                    className="value"
+                    style={{ textTransform: "capitalize" }}
+                  >
+                    {event.status}
+                  </span>
                 </li>
-                {event.creatorUsername && (
-                  <li>
-                    <span className="key">CREATOR</span>:{" "}
-                    <span className="value">{event.creatorUsername}</span>
-                  </li>
-                )}
-                {event.topics && (
-                  <li>
-                    <span className="key">TOPICS</span>:{" "}
-                    <span className="value">{event.topics}</span>
-                  </li>
+                {event.metadata && (
+                  <>
+                    {event.metadata.registration_required !== undefined && (
+                      <li>
+                        <span className="key">REGISTRATION</span>:{" "}
+                        <span className="value">
+                          {event.metadata.registration_required
+                            ? "Required"
+                            : "Not Required"}
+                        </span>
+                      </li>
+                    )}
+                    {event.metadata.max_attendees && (
+                      <li>
+                        <span className="key">MAX ATTENDEES</span>:{" "}
+                        <span className="value">
+                          {event.metadata.max_attendees}
+                        </span>
+                      </li>
+                    )}
+                    {event.metadata.attendance && (
+                      <li>
+                        <span className="key">ATTENDANCE</span>:{" "}
+                        <span className="value">
+                          {event.metadata.attendance}
+                        </span>
+                      </li>
+                    )}
+                  </>
                 )}
               </ul>
 

@@ -58,16 +58,8 @@ export default function EventsIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      console.log("Reloading events...");
-      console.log("API Base URL:", process.env.NEXT_PUBLIC_BACKEND_URL);
-      console.log(
-        "Full URL:",
-        `${process.env.NEXT_PUBLIC_BACKEND_URL}/admin/events`
-      );
-
       // Use admin endpoint with authentication
       const response = await apiClient.get(`/admin/events`);
-      console.log("Events response:", response);
 
       // Handle the new response structure
       const list = Array.isArray(response?.data?.data)
@@ -75,10 +67,6 @@ export default function EventsIndexPage() {
         : [];
       const pagination = response?.data || {};
 
-      console.log(
-        "Reloaded events:",
-        list.map((e) => ({ id: e.id, title: e.title, status: e.status }))
-      );
       setEvents(list);
       setCount(pagination.total ?? list.length);
     } catch (e) {
@@ -108,8 +96,11 @@ export default function EventsIndexPage() {
         (event.description || "").toLowerCase().includes(q) ||
         (event.location || "").toLowerCase().includes(q);
 
+      // Normalize status comparison (API returns lowercase)
+      const eventStatus = (event.status || "").toLowerCase();
+      const filterStatus = statusFilter.toLowerCase();
       const matchesStatus =
-        statusFilter === "all" || event.status === statusFilter;
+        statusFilter === "all" || eventStatus === filterStatus;
       return matchesSearch && matchesStatus;
     });
   }, [events, searchQuery, statusFilter]);
@@ -119,28 +110,56 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
 
-      console.log(`Updating event ${eventId} status to ${newStatus}...`);
-      console.log(`API URL: /admin/events/${eventId}/status`);
-      console.log(`Request body:`, { status: newStatus.toLowerCase() });
+      // Find the current event to get its current status
+      const currentEvent = events.find((e) => e.id === eventId);
+      const currentStatus = (currentEvent?.status || "draft").toLowerCase();
 
-      // Use the admin status endpoint with authentication
+      // Toggle status: if draft -> published, if published -> draft
+      const toggledStatus = currentStatus === "draft" ? "published" : "draft";
+
+      // Use PATCH method to /admin/events/{id}/status with JSON body
+      // Format: PATCH /admin/events/{id}/status
+      // Body: { "status": "published" } if current is draft, or { "status": "draft" } if current is published
       const response = await apiClient.patch(
         `/admin/events/${eventId}/status`,
         {
-          status: newStatus.toLowerCase(),
+          status: toggledStatus,
         }
       );
 
-      console.log(`Event ${eventId} status updated successfully`, response);
+      // Get the updated status from the response
+      const responseStatus = response?.data?.status || toggledStatus;
 
       const actionText =
-        newStatus === "PUBLISHED" ? "published" : "moved to draft";
+        toggledStatus === "published" ? "published" : "moved to draft";
       sonnerToast.success(`Event ${actionText}`, {
         description: `Event has been ${actionText} successfully.`,
       });
 
-      console.log("Reloading events after status update...");
-      await reload();
+      // Update the event in the local state immediately with the response status
+      setEvents((prevEvents) =>
+        prevEvents.map((event) =>
+          event.id === eventId ? { ...event, status: responseStatus } : event
+        )
+      );
+
+      // Reload events list after status update to get fresh data from server
+      // Add cache-busting parameter and small delay to ensure backend has processed the update
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // Force a fresh reload by fetching events again with cache-busting
+      const timestamp = Date.now();
+      const reloadResponse = await apiClient.get(
+        `/admin/events?t=${timestamp}`
+      );
+      const reloadList = Array.isArray(reloadResponse?.data?.data)
+        ? reloadResponse.data.data
+        : [];
+      const reloadPagination = reloadResponse?.data || {};
+
+      // Update state with fresh data from server
+      setEvents(reloadList);
+      setCount(reloadPagination.total ?? reloadList.length);
     } catch (e) {
       console.error("Status update failed:", e);
       sonnerToast.error("Update failed", {
@@ -186,9 +205,12 @@ export default function EventsIndexPage() {
 
     try {
       setActionLoading(true);
+      // Use PATCH /admin/events/{id}/status with JSON body { "status": "published" }
       await Promise.all(
         selectedIds.map((id) =>
-          apiClient.patch(`/admin/events/${id}/status`, { status: "published" })
+          apiClient.patch(`/admin/events/${id}/status`, {
+            status: "published",
+          })
         )
       );
       setRowSelection({});
@@ -259,7 +281,6 @@ export default function EventsIndexPage() {
       header: "Actions",
       cell: ({ row }) => {
         const ev = row.original;
-        console.log("Event status:", ev.status, "Type:", typeof ev.status);
 
         return (
           <TooltipProvider>
@@ -283,7 +304,7 @@ export default function EventsIndexPage() {
                 </TooltipContent>
               </Tooltip>
 
-              {ev.status === "published" || ev.status === "PUBLISHED" ? (
+              {(ev.status || "").toLowerCase() === "published" ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -380,9 +401,9 @@ export default function EventsIndexPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="DRAFT">Draft</SelectItem>
-            <SelectItem value="PUBLISHED">Published</SelectItem>
-            <SelectItem value="ARCHIVED">Archived</SelectItem>
+            <SelectItem value="draft">Draft</SelectItem>
+            <SelectItem value="published">Published</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
           </SelectContent>
         </Select>
       </div>

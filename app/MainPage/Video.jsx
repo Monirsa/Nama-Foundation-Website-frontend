@@ -24,16 +24,12 @@ export function Video() {
             {/* <!-- single item --> */}
             <div className="swiper-slide">
               <div className="ul-donation">
-                
                 <div className="ul-donation-txt">
-                  
-                    <iframe
-                      className="video"
-                      src="https://www.youtube.com/embed/19g66ezsKAg"
-                      allowFullScreen
-                    />
-                  
-                  
+                  <iframe
+                    className="video"
+                    src="https://www.youtube.com/embed/S-CWKq_eEtc"
+                    allowFullScreen
+                  />
                 </div>
               </div>
             </div>

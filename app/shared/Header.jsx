@@ -174,7 +174,7 @@ export default function Header() {
                         <Link href="/scholarship">Scholarship </Link>
                       </li>
                       <li>
-                        <Link href="/services/details">Edu-loan</Link>
+                        <Link href="/edu-loan">Edu-loan</Link>
                       </li>
                       <li>
                         <Link href="/grant">Grant</Link>
