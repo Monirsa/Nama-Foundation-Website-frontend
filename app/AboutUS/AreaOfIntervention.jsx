@@ -1,85 +1,218 @@
 // components/AreaOfIntervention.jsx
 "use client";
-import Image from "next/image";
+import { GraduationCap, Users } from "lucide-react";
+
+const navy = "#121235";
+const gold = "#ddba3a";
+const teal = "#4a90a4"; // Teal color for Education icon
+const lightBeige = "#f5f0e2"; // Light beige background
 
 export default function AreaOfIntervention({
   items = [
     {
       percent: 76.77,
-      icon: "/img/intervention-education.png", // ← put your icon here
+      icon: (
+        <GraduationCap
+          size={70}
+          strokeWidth={3}
+          color={navy}
+          stroke={navy}
+          fill="none"
+        />
+      ),
       alt: "Education",
-      side: "left", // percent block on the LEFT
+      side: "left",
+      iconColor: navy,
     },
     {
       percent: 23.23,
-      icon: "/img/intervention-community.png", // ← put your icon here
+      icon: (
+        <Users
+          size={70}
+          strokeWidth={3}
+          color={navy}
+          stroke={navy}
+          fill="none"
+        />
+      ),
       alt: "Community",
-      side: "right", // percent block on the RIGHT
+      side: "right",
+      iconColor: navy,
     },
   ],
 }) {
-  const navy = "#2A2A72";
-  const gold = "#F4C430";
-
   return (
-    <section className="mx-auto max-w-7xl px-4 py-14 sm:py-16 lg:py-20 wow animate__fadeInUp">
-      <h2 className="text-center text-4xl font-extrabold tracking-wide text-[color:#2A2A72] sm:text-5xl">
-        AREA OF INTERVENTION
-      </h2>
+    <section className="ul-section-spacing ul-inner-container wow animate__fadeInUp">
+      <div className="ul-section-heading-center">
+        <h2 className="ul-section-title" style={{ textAlign: "center" }}>
+          AREA OF INTERVENTION
+        </h2>
+      </div>
 
-      <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-2">
+      <div
+        className="grid grid-cols-1 md:grid-cols-2"
+        style={{
+          marginTop: "clamp(20px, 2.1vw, 40px)",
+          gap: "clamp(16px, 2.1vw, 32px)",
+        }}
+      >
         {items.map((it, i) => (
-          <div key={i} className="relative isolate">
-            {/* Base pill card */}
+          <div
+            key={i}
+            className="relative"
+            style={{
+              transition: "transform 0.4s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = "translateY(-5px)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = "translateY(0)";
+            }}
+          >
+            {/* Card with light beige background */}
             <div
-              className="
-                relative rounded-3xl bg-white/90 p-6 sm:p-8
-                shadow-[0_12px_30px_rgba(0,0,0,0.08)] ring-1 ring-black/5
-                overflow-hidden
-              "
+              style={{
+                position: "relative",
+                borderRadius: "20px",
+                background: lightBeige,
+                padding: "clamp(15px, 1.58vw, 30px) clamp(15px, 1.58vw, 30px)",
+                boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.08)",
+                transition: "all 0.4s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.boxShadow =
+                  "0px 8px 30px rgba(0, 0, 0, 0.12)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.boxShadow =
+                  "0px 4px 20px rgba(0, 0, 0, 0.08)";
+              }}
             >
-              {/* soft background shimmer */}
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(0,0,0,0.04)_0%,rgba(0,0,0,0.02)_60%,transparent_100%)]" />
-
-              {/* Percentage block */}
+              {/* Percentage block - positioned at top */}
               <div
-                className={[
-                  "flex items-center",
-                  it.side === "left" ? "justify-start pr-24 sm:pr-32" : "justify-end pl-24 sm:pl-32",
-                ].join(" ")}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: it.side === "left" ? "flex-start" : "flex-end",
+                  marginBottom: "clamp(5px, 0.53vw, 10px)",
+                  paddingTop: 0,
+                }}
               >
-                <div className="text-[36px] sm:text-[42px] font-extrabold tracking-tight">
-                  <span style={{ color: gold }}>{it.percent.toFixed(2)}</span>
-                  <span className="ml-1 align-top text-[24px] sm:text-[28px]" style={{ color: navy }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: "clamp(4px, 0.42vw, 8px)",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "clamp(42px, 3.68vw, 70px)",
+                      fontWeight: 900,
+                      letterSpacing: "-0.04em",
+                      fontFamily: "var(--font-quicksand)",
+                      color: gold,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {it.percent.toFixed(2)}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "clamp(28px, 2.1vw, 40px)",
+                      fontWeight: 900,
+                      color: gold,
+                      lineHeight: 1,
+                    }}
+                  >
                     %
                   </span>
-                  {/* underline accent */}
-                  <div className="h-1 w-24 sm:w-28 rounded-full mt-1" style={{ backgroundColor: navy }} />
                 </div>
+                {/* Dark blue underline */}
+                <div
+                  style={{
+                    height: "clamp(3px, 0.32vw, 5px)",
+                    width: "clamp(100px, 7.37vw, 140px)",
+                    borderRadius: "999px",
+                    marginTop: "clamp(4px, 0.42vw, 8px)",
+                    backgroundColor: navy,
+                  }}
+                />
               </div>
             </div>
 
-            {/* Circular icon overlapping the pill */}
+            {/* Circular icon with light beige glow - positioned absolutely */}
             <div
-              className={[
-                "absolute top-1/2 -translate-y-1/2",
-                it.side === "left" ? "left-1/2 -translate-x-1/2 sm:left-1/2" : "right-1/2 translate-x-1/2 sm:right-1/2",
-              ].join(" ")}
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: it.side === "left" ? "50%" : "auto",
+                right: it.side === "right" ? "50%" : "auto",
+                transform:
+                  it.side === "left"
+                    ? "translate(-50%, -50%)"
+                    : "translate(50%, -50%)",
+                zIndex: 2,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "clamp(6px, 0.63vw, 12px)",
+              }}
             >
+              {/* Icon circle with beige glow */}
               <div
-                className="
-                  grid place-items-center h-40 w-40 sm:h-48 sm:w-48 rounded-full bg-white
-                  shadow-[0_12px_28px_rgba(0,0,0,0.12)] ring-1 ring-black/5
-                "
+                style={{
+                  width: "clamp(120px, 8.95vw, 170px)",
+                  height: "clamp(120px, 8.95vw, 170px)",
+                  borderRadius: "50%",
+                  background: "var(--white)",
+                  boxShadow: `
+                    0px 0px 0px clamp(6px, 0.63vw, 12px) ${lightBeige},
+                    0px 8px 25px rgba(0, 0, 0, 0.15)
+                  `,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  transition: "all 0.4s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "scale(1.08)";
+                  e.currentTarget.style.boxShadow = `
+                    0px 0px 0px clamp(6px, 0.63vw, 12px) ${lightBeige},
+                    0px 12px 35px rgba(0, 0, 0, 0.2)
+                  `;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                  e.currentTarget.style.boxShadow = `
+                    0px 0px 0px clamp(6px, 0.63vw, 12px) ${lightBeige},
+                    0px 8px 25px rgba(0, 0, 0, 0.15)
+                  `;
+                }}
               >
-                <Image
-                  src={it.icon}
-                  alt={it.alt}
-                  width={128}
-                  height={128}
-                  className="h-24 w-24 sm:h-28 sm:w-28 object-contain"
-                  priority
-                />
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    color: it.iconColor || navy,
+                  }}
+                >
+                  {it.icon}
+                </div>
+              </div>
+
+              {/* Text label below icon */}
+              <div
+                style={{
+                  fontSize: "clamp(13px, 0.95vw, 18px)",
+                  fontWeight: 600,
+                  color: navy,
+                  textAlign: "center",
+                }}
+              >
+                {it.alt}
               </div>
             </div>
           </div>

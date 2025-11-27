@@ -10,8 +10,16 @@ import { cn } from "@/lib/utils";
  * }} props
  */
 export function StatusBadge({ status, className }) {
+  const normalized = String(status || "")
+    .trim()
+    .toUpperCase();
+  const label =
+    typeof status === "string" && status.length > 0
+      ? `${status.charAt(0).toUpperCase()}${status.slice(1).toLowerCase()}`
+      : "—";
+
   const getVariant = () => {
-    switch (status) {
+    switch (normalized) {
       case "PUBLISHED":
         return "default";
       case "APPROVED":
@@ -30,30 +38,34 @@ export function StatusBadge({ status, className }) {
   };
 
   const getStatusColor = () => {
-    switch (status) {
+    switch (normalized) {
       case "PUBLISHED":
-        return "bg-success text-success-foreground";
+        return "bg-green-100 text-green-800 border-green-200";
       case "APPROVED":
-        return "bg-success text-success-foreground";
+        return "bg-green-100 text-green-800 border-green-200";
       case "DRAFT":
-        return "bg-secondary text-secondary-foreground";
+        return "bg-gray-100 text-gray-800 border-gray-200";
       case "ARCHIVED":
-        return "bg-warning text-warning-foreground";
+        return "bg-yellow-100 text-yellow-800 border-yellow-200";
       case "PENDING":
-        return "bg-warning text-warning-foreground";
+        return "bg-blue-100 text-blue-800 border-blue-200";
       case "REJECTED":
-        return "bg-destructive text-destructive-foreground";
+        return "bg-red-100 text-red-800 border-red-200";
       default:
-        return "bg-secondary text-secondary-foreground";
+        return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
   return (
     <Badge
-      variant={getVariant()}
-      className={cn(getStatusColor(), className, "text-white")}
+      variant="outline"
+      className={cn(
+        getStatusColor(),
+        className,
+        "font-medium px-2 py-1 rounded-full"
+      )}
     >
-      {status}
+      {label}
     </Badge>
   );
 }

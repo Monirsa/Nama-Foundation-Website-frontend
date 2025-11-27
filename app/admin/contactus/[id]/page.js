@@ -4,10 +4,17 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { apiClient } from "@/lib/api-client";
 
 const REQUEST_STATUSES = ["PENDING", "IN_PROGRESS", "RESOLVED", "CLOSED"];
-const EMAIL_STATUSES   = ["PENDING", "SENT", "FAILED", "NOT_REQUIRED"];
+const EMAIL_STATUSES = ["PENDING", "SENT", "FAILED", "NOT_REQUIRED"];
 
 export default function SupportDetailPage() {
   const { id } = useParams();
@@ -20,9 +27,7 @@ export default function SupportDetailPage() {
   async function load() {
     try {
       setLoading(true);
-      const res = await fetch(`/api/support/${id}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await apiClient.get(`/support/${id}`);
       setItem(data);
     } catch (e) {
       console.error(e);
@@ -40,12 +45,7 @@ export default function SupportDetailPage() {
   async function updateFields(fields) {
     try {
       setSaving(true);
-      const res = await fetch(`/api/support/${id}`, {
-        method: "PATCH", // change to "PUT" if your backend requires it
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(fields),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await apiClient.patch(`/support/${id}`, fields);
       await load();
     } catch (e) {
       console.error(e);
@@ -64,12 +64,12 @@ export default function SupportDetailPage() {
     : "—";
 
   if (loading) return <div className="p-6">Loading…</div>;
-  if (!item)   return <div className="p-6">Not found</div>;
+  if (!item) return <div className="p-6">Not found</div>;
 
   const Field = ({ label, value, children }) => (
     <div className="grid grid-cols-3 gap-2 py-1">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="col-span-2">{children ?? (value ?? "—")}</div>
+      <div className="col-span-2">{children ?? value ?? "—"}</div>
     </div>
   );
 
@@ -78,18 +78,23 @@ export default function SupportDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{item.subject || "Support Request"}</h1>
+          <h1 className="text-2xl font-bold">
+            {item.subject || "Support Request"}
+          </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <StatusBadge status={item.status_of_request || "PENDING"} />
             <StatusBadge status={item.email_status || "PENDING"} />
             <span className="text-sm text-muted-foreground">
               Submitted: {submittedAt}
-              {Number.isFinite(item?.days_since_submitted) && ` • ${item.days_since_submitted} day(s) ago`}
+              {Number.isFinite(item?.days_since_submitted) &&
+                ` • ${item.days_since_submitted} day(s) ago`}
             </span>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.back()}>Back</Button>
+          <Button variant="outline" onClick={() => router.back()}>
+            Back
+          </Button>
         </div>
       </div>
 
@@ -108,7 +113,9 @@ export default function SupportDetailPage() {
               </SelectTrigger>
               <SelectContent>
                 {REQUEST_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>{s.replaceAll("_", " ")}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {s.replaceAll("_", " ")}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -126,7 +133,9 @@ export default function SupportDetailPage() {
               </SelectTrigger>
               <SelectContent>
                 {EMAIL_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>{s.replaceAll("_", " ")}</SelectItem>
+                  <SelectItem key={s} value={s}>
+                    {s.replaceAll("_", " ")}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -140,10 +149,15 @@ export default function SupportDetailPage() {
         <Field label="Name" value={item.name} />
         <Field label="Email">
           {item.email_address ? (
-            <a className="text-primary underline-offset-4 hover:underline" href={`mailto:${item.email_address}`}>
+            <a
+              className="text-primary underline-offset-4 hover:underline"
+              href={`mailto:${item.email_address}`}
+            >
               {item.email_address}
             </a>
-          ) : "—"}
+          ) : (
+            "—"
+          )}
         </Field>
       </div>
 

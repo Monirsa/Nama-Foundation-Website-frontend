@@ -16,7 +16,7 @@ export function Education() {
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>Third Sector</li>
+            <li>Education Sector</li>
           </ul>
         </div>
       </section>

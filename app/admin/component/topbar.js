@@ -1,7 +1,8 @@
 // app/admin/_components/topbar.jsx
 "use client";
 
-import { Search, User } from "lucide-react";
+import { Search, User, LogOut } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,17 +14,25 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { authService } from "@/services/auth";
 
 export default function Topbar() {
+  const router = useRouter();
+
+  const handleLogout = () => {
+    authService.logout();
+    router.push("/login");
+  };
+
   return (
     <header className="flex h-16 items-center justify-between px-6 bg-card border-b border-border">
       <div className="flex items-center space-x-4">
-        <h2 className="text-lg font-semibold text-foreground">Admin Dashboard</h2>
+        <h2 className="text-lg font-semibold text-foreground">
+          Admin Dashboard
+        </h2>
       </div>
 
       <div className="flex items-center space-x-4">
-        
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-9 w-9 rounded-full">
@@ -43,8 +52,11 @@ export default function Topbar() {
                 </p>
               </div>
             </DropdownMenuLabel>
-            
-            <DropdownMenuItem>Sign out</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign out
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

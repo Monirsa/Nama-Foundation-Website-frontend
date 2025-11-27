@@ -31,10 +31,9 @@ export function DataTable({
   data,
   onRowSelectionChange,
   rowSelection = {},
+  initialSorting = [],
 }) {
-  const [sorting, setSorting] = React.useState([
-    { id: "updatedAt", desc: true },
-  ]);
+  const [sorting, setSorting] = React.useState(initialSorting);
 
   const table = useReactTable({
     data,
@@ -48,7 +47,7 @@ export function DataTable({
   });
 
   return (
-    <div className="rounded-lg border border-border bg-card">
+    <div className="rounded-lg border border-border bg-card overflow-visible">
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (

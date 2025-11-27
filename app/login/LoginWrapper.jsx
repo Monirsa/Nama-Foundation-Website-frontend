@@ -15,11 +15,12 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Mail, Lock, Zap } from "lucide-react";
+import { authService } from "@/services/auth";
 import "./App.css";
 import "./index.css";
 
 export default function LoginWrapper() {
-  const [formData, setFormData] = useState({ username: "", password: "" });
+  const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -36,22 +37,31 @@ export default function LoginWrapper() {
     setError("");
 
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      console.log("Login form submitted with:", formData);
 
-      if (!res.ok) {
-        const { message } = await res.json().catch(() => ({}));
-        setError(message || "Invalid username or password");
+      // For testing - let's try a simple mock login first
+      if (formData.email === "test@test.com" && formData.password === "test") {
+        console.log("Mock login successful");
+        // Simulate saving token
+        if (typeof window !== "undefined") {
+          localStorage.setItem("access_token", "mock-token-123");
+          console.log("Mock token saved to localStorage");
+        }
+        const next = searchParams.get("next") || "/admin";
+        console.log("Redirecting to:", next);
+        router.push(next);
         return;
       }
 
+      // Real login attempt
+      await authService.login(formData);
+      console.log("Login successful, redirecting...");
       const next = searchParams.get("next") || "/admin";
+      console.log("Redirecting to:", next);
       router.push(next);
-    } catch {
-      setError("Unable to sign in. Please try again.");
+    } catch (error) {
+      console.error("Login failed:", error);
+      setError(error.message || "Unable to sign in. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -93,21 +103,21 @@ export default function LoginWrapper() {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="email">Email</Label>
                 <div className="relative group">
                   <Mail
                     className={[
                       "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400",
                       "transition-opacity duration-150",
                       "group-focus-within:opacity-0", // hide while focused
-                      formData.username ? "opacity-0" : "opacity-100", // hide if has value
+                      formData.email ? "opacity-0" : "opacity-100", // hide if has value
                     ].join(" ")}
                   />
                   <Input
-                    id="username"
-                    name="username"
-                    type="text"
-                    value={formData.username}
+                    id="email"
+                    name="email"
+                    type="email"
+                    value={formData.email}
                     onChange={handleInputChange}
                     className="pl-10 h-11 rounded-lg"
                     placeholder=" " // enables :placeholder-shown if you ever want to use it
@@ -149,6 +159,27 @@ export default function LoginWrapper() {
                 disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign In"}
+              </Button>
+
+              {/* Test button for debugging */}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  console.log("Testing localStorage...");
+                  localStorage.setItem(
+                    "access_token",
+                    "test-token-" + Date.now()
+                  );
+                  console.log(
+                    "Test token saved:",
+                    localStorage.getItem("access_token")
+                  );
+                  router.push("/admin");
+                }}
+                className="w-full h-11 rounded-lg text-base"
+              >
+                Test Login (Mock)
               </Button>
             </CardFooter>
           </form>

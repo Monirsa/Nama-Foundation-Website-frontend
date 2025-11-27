@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
+import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
 import {
-  Plus,
   Search,
   Filter,
   MoreHorizontal,
@@ -32,24 +33,17 @@ import {
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 
-// Make the URL configurable. If you use /api/v1/support/, set the env.
-const API_URL = "/api/support/";
+// API endpoint for contact requests
+const API_URL = "/admin/contact-requests";
 
-const STATUS_OPTIONS = ["ALL", "PENDING", "IN_PROGRESS", "RESOLVED", "CLOSED"];
-const EMAIL_STATUS_OPTIONS = [
-  "ALL",
-  "PENDING",
-  "SENT",
-  "FAILED",
-  "NOT_REQUIRED",
-];
+const STATUS_OPTIONS = ["ALL", "new", "replied"];
 const ORDERING_OPTIONS = [
-  { label: "Newest first", value: "-timestamp" },
-  { label: "Oldest first", value: "timestamp" },
+  { label: "Newest first", value: "-created_at" },
+  { label: "Oldest first", value: "created_at" },
   { label: "Name A→Z", value: "name" },
   { label: "Name Z→A", value: "-name" },
-  { label: "Status A→Z", value: "status_of_request" },
-  { label: "Status Z→A", value: "-status_of_request" },
+  { label: "Status A→Z", value: "status" },
+  { label: "Status Z→A", value: "-status" },
 ];
 
 export default function ContactUsIndexPage() {
@@ -63,17 +57,14 @@ export default function ContactUsIndexPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
-  const [emailStatusFilter, setEmailStatusFilter] = useState("ALL");
-  const [ordering, setOrdering] = useState("-timestamp");
+  const [ordering, setOrdering] = useState("-created_at");
 
   const [lastError, setLastError] = useState("");
 
   const buildQueryString = () => {
     const params = new URLSearchParams();
     if (searchQuery?.trim()) params.set("search", searchQuery.trim());
-    if (statusFilter !== "ALL") params.set("status_of_request", statusFilter);
-    if (emailStatusFilter !== "ALL")
-      params.set("email_status", emailStatusFilter);
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
     if (ordering) params.set("ordering", ordering);
     return params.toString();
   };
@@ -83,99 +74,76 @@ export default function ContactUsIndexPage() {
       setLoading(true);
       setLastError("");
 
+      // Ensure authentication token is set
+      const token = authService.getStoredToken();
+      if (!token) {
+        throw new Error("Authentication required. Please log in.");
+      }
+      apiClient.setToken(token);
+
       const qs = buildQueryString();
       const url = qs ? `${API_URL}?${qs}` : API_URL;
 
-      // Try JWT first (adjust key if your app uses a different one)
-      const jwt =
-        typeof window !== "undefined"
-          ? localStorage.getItem("accessToken") || localStorage.getItem("token")
-          : null;
+      const response = await apiClient.get(url);
 
-      const headers = {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}),
-      };
-
-      const res = await fetch(url, {
-        method: "GET",
-        headers,
-        // If you use cookie-based admin auth, this allows cookies to be sent.
-        credentials: jwt ? "same-origin" : "include",
-        cache: "no-store",
-      });
-
-      // Some backends reply 304 (ETag) — treat it as “no change”
-      if (res.status === 304) {
-        setLoading(false);
-        return;
-      }
-      // No content
-      if (res.status === 204) {
-        setItems([]);
-        setCount(0);
-        setLoading(false);
-        return;
-      }
-
-      if (res.status === 401 || res.status === 403) {
-        setItems([]);
-        setCount(0);
-        setLastError(`${res.status} ${res.statusText} — auth required.`);
-        toast({
-          title: "Unauthorized",
-          description:
-            "Admin permission required. Sign in or provide a valid token.",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
-
-      if (!res.ok) {
-        const bodyText = await res.text();
-        const msg = bodyText || `${res.status} ${res.statusText}`;
-        setItems([]);
-        setCount(0);
-        setLastError(msg);
-        toast({
-          title: "Failed to load",
-          description: "Could not fetch support requests.",
-          variant: "destructive",
-        });
-        setLoading(false);
-        return;
-      }
-
-      const data = await res.json();
-
-      // Accept either paginated shape or an array
-      if (Array.isArray(data)) {
-        setItems(data);
-        setCount(data.length);
+      // Handle the new response structure: { success: true, data: { data: [...], total, ... } }
+      if (response?.success && response?.data) {
+        const responseData = response.data;
+        setItems(Array.isArray(responseData.data) ? responseData.data : []);
+        setCount(Number.isFinite(responseData.total) ? responseData.total : 0);
+      } else if (Array.isArray(response)) {
+        // Fallback for array response
+        setItems(response);
+        setCount(response.length);
       } else {
-        setItems(Array.isArray(data?.results) ? data.results : []);
-        setCount(Number.isFinite(data?.count) ? data.count : 0);
+        setItems([]);
+        setCount(0);
       }
     } catch (err) {
       setItems([]);
       setCount(0);
-      setLastError(err?.message || "Network error");
-      toast({
-        title: "Failed to load",
-        description: "Could not fetch support requests.",
-        variant: "destructive",
-      });
+      const errorMessage = err?.message || "Network error";
+      setLastError(errorMessage);
+
+      // Handle authentication errors
+      if (
+        errorMessage.includes("Authentication") ||
+        err?.response?.status === 401
+      ) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to access this page.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Failed to load",
+          description: "Could not fetch contact requests.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  // Initialize authentication token on mount
   useEffect(() => {
+    const token = authService.getStoredToken();
+    if (token) {
+      apiClient.setToken(token);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Ensure token is set before fetching
+    const token = authService.getStoredToken();
+    if (token) {
+      apiClient.setToken(token);
+    }
     fetchItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, statusFilter, emailStatusFilter, ordering]);
+  }, [searchQuery, statusFilter, ordering]);
 
   const columns = useMemo(() => {
     return [
@@ -191,13 +159,13 @@ export default function ContactUsIndexPage() {
       {
         id: "email",
         header: "Email",
-        accessorFn: (row) => row?.email_address ?? "",
+        accessorFn: (row) => row?.email ?? "",
         cell: ({ row }) => (
           <a
             className="underline-offset-4 hover:underline"
-            href={`mailto:${row.original?.email_address}`}
+            href={`mailto:${row.original?.email}`}
           >
-            {row.original?.email_address ?? "-"}
+            {row.original?.email ?? "-"}
           </a>
         ),
       },
@@ -222,41 +190,44 @@ export default function ContactUsIndexPage() {
         ),
       },
       {
-        id: "timestamp",
+        id: "created_at",
         header: "Submitted",
-        accessorFn: (row) => row?.timestamp ?? "",
+        accessorFn: (row) => row?.created_at ?? "",
         cell: ({ row }) => {
-          const iso = row.original?.timestamp;
+          const iso = row.original?.created_at;
           const d = iso ? new Date(iso) : null;
           return <span title={iso}>{d ? d.toLocaleString() : "-"}</span>;
         },
       },
       {
-        id: "status_of_request",
-        header: "Request Status",
-        accessorFn: (row) => row?.status_of_request ?? "",
+        id: "status",
+        header: "Status",
+        accessorFn: (row) => row?.status ?? "",
         cell: ({ row }) => (
-          <StatusBadge status={row.original?.status_of_request || "PENDING"} />
-        ),
-      },
-      {
-        id: "email_status",
-        header: "Email Status",
-        accessorFn: (row) => row?.email_status ?? "",
-        cell: ({ row }) => (
-          <StatusBadge status={row.original?.email_status || "PENDING"} />
+          <StatusBadge status={row.original?.status || "new"} />
         ),
       },
       {
         id: "days",
         header: "Days Since",
-        accessorFn: (row) =>
-          Number.isFinite(row?.days_since_submitted)
-            ? row.days_since_submitted
-            : "",
-        cell: ({ row }) => (
-          <span>{row.original?.days_since_submitted ?? "-"}</span>
-        ),
+        accessorFn: (row) => {
+          const iso = row?.created_at;
+          if (!iso) return "";
+          const created = new Date(iso);
+          const now = new Date();
+          const diffTime = Math.abs(now - created);
+          const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+          return diffDays;
+        },
+        cell: ({ row }) => {
+          const iso = row.original?.created_at;
+          if (!iso) return "-";
+          const created = new Date(iso);
+          const now = new Date();
+          const diffTime = Math.abs(now - created);
+          const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+          return <span>{diffDays}</span>;
+        },
       },
       {
         id: "actions",
@@ -292,8 +263,7 @@ export default function ContactUsIndexPage() {
   const onReset = () => {
     setSearchQuery("");
     setStatusFilter("ALL");
-    setEmailStatusFilter("ALL");
-    setOrdering("-timestamp");
+    setOrdering("-created_at");
   };
 
   const toolbar = (
@@ -319,7 +289,7 @@ export default function ContactUsIndexPage() {
           <DropdownMenuContent className="w-72 p-3">
             <div className="space-y-3">
               <div>
-                <div className="text-xs mb-1 opacity-70">Request Status</div>
+                <div className="text-xs mb-1 opacity-70">Status</div>
                 <Select
                   value={statusFilter}
                   onValueChange={(v) => setStatusFilter(v)}
@@ -330,26 +300,9 @@ export default function ContactUsIndexPage() {
                   <SelectContent>
                     {STATUS_OPTIONS.map((s) => (
                       <SelectItem key={s} value={s}>
-                        {s.replaceAll("_", " ")}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <div className="text-xs mb-1 opacity-70">Email Status</div>
-                <Select
-                  value={emailStatusFilter}
-                  onValueChange={(v) => setEmailStatusFilter(v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="All" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EMAIL_STATUS_OPTIONS.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s.replaceAll("_", " ")}
+                        {s === "ALL"
+                          ? "All"
+                          : s.charAt(0).toUpperCase() + s.slice(1)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -404,7 +357,7 @@ export default function ContactUsIndexPage() {
           className="gap-2"
           onClick={() =>
             setOrdering((p) =>
-              p === "-timestamp" ? "timestamp" : "-timestamp"
+              p === "-created_at" ? "created_at" : "-created_at"
             )
           }
           title="Toggle date sort"
@@ -467,13 +420,13 @@ export default function ContactUsIndexPage() {
                 {
                   id: "email",
                   header: "Email",
-                  accessorFn: (row) => row?.email_address ?? "",
+                  accessorFn: (row) => row?.email ?? "",
                   cell: ({ row }) => (
                     <a
                       className="underline-offset-4 hover:underline"
-                      href={`mailto:${row.original?.email_address}`}
+                      href={`mailto:${row.original?.email}`}
                     >
-                      {row.original?.email_address ?? "-"}
+                      {row.original?.email ?? "-"}
                     </a>
                   ),
                 },
@@ -492,28 +445,50 @@ export default function ContactUsIndexPage() {
                 },
 
                 {
-                  id: "timestamp",
+                  id: "created_at",
                   header: "Submitted",
-                  accessorFn: (row) => row?.timestamp ?? "",
+                  accessorFn: (row) => row?.created_at ?? "",
                   cell: ({ row }) => {
-                    const iso = row.original?.timestamp;
+                    const iso = row.original?.created_at;
                     const d = iso ? new Date(iso) : null;
                     return (
                       <span title={iso}>{d ? d.toLocaleString() : "-"}</span>
                     );
                   },
                 },
-
+                {
+                  id: "status",
+                  header: "Status",
+                  accessorFn: (row) => row?.status ?? "",
+                  cell: ({ row }) => (
+                    <StatusBadge status={row.original?.status || "new"} />
+                  ),
+                },
                 {
                   id: "days",
                   header: "Days Since",
-                  accessorFn: (row) =>
-                    Number.isFinite(row?.days_since_submitted)
-                      ? row.days_since_submitted
-                      : "",
-                  cell: ({ row }) => (
-                    <span>{row.original?.days_since_submitted ?? "-"}</span>
-                  ),
+                  accessorFn: (row) => {
+                    const iso = row?.created_at;
+                    if (!iso) return "";
+                    const created = new Date(iso);
+                    const now = new Date();
+                    const diffTime = Math.abs(now - created);
+                    const diffDays = Math.floor(
+                      diffTime / (1000 * 60 * 60 * 24)
+                    );
+                    return diffDays;
+                  },
+                  cell: ({ row }) => {
+                    const iso = row.original?.created_at;
+                    if (!iso) return "-";
+                    const created = new Date(iso);
+                    const now = new Date();
+                    const diffTime = Math.abs(now - created);
+                    const diffDays = Math.floor(
+                      diffTime / (1000 * 60 * 60 * 24)
+                    );
+                    return <span>{diffDays}</span>;
+                  },
                 },
                 {
                   id: "actions",

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const navigation = [
   { name: "Events", href: "/admin/events", icon: Calendar },
   { name: "Journals", href: "/admin/journal", icon: BookOpen },
-  { name: "Volunteers", href: "/admin/volunteers", icon: Users },
+  { name: "Application", href: "/admin/application", icon: Users },
   { name: "Contact Requests", href: "/admin/contactus", icon: Mail }, // <-- new button
   // { name: "Commands", href: "/admin/commands", icon: Terminal },
 ];
