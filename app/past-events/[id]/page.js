@@ -15,13 +15,26 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/events/${params.id}/`);
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch event: ${response.status}`);
-        }
-        
-        const data = await response.json();
+
+        // TODO: Replace with new API implementation
+        console.log(`Fetching past event ${params.id}...`);
+
+        // Mock event data
+        const data = {
+          id: parseInt(params.id),
+          eventName: "Past Sample Event",
+          eventTitle: "Past Sample Event Title",
+          eventType: "Workshop",
+          eventDate: "2023-12-15T10:00:00Z",
+          timeframe: "10:00 AM - 4:00 PM",
+          location: "Sample Location",
+          eventDetails: "Past sample event details",
+          miniDescription: "Past sample mini description",
+          topics: "past, sample, test",
+          eventDescriptionHTML: "<p>Past sample HTML description</p>",
+          imageUrl: "",
+          gallery: [],
+        };
         setEvent(data);
       } catch (err) {
         console.error("Error fetching event:", err);
@@ -128,7 +141,10 @@ export default function EventPage() {
               {event.gallery.map((image, index) => (
                 <div key={index} className="swiper-slide">
                   <div>
-                    <img src={image.image_url} alt={`Event gallery ${index + 1}`} />
+                    <img
+                      src={image.image_url}
+                      alt={`Event gallery ${index + 1}`}
+                    />
                   </div>
                 </div>
               ))}
@@ -148,7 +164,11 @@ export default function EventPage() {
         {/* Cover Image if no gallery */}
         {(!event.gallery || event.gallery.length === 0) && event.imageUrl && (
           <div className="mb-4">
-            <img src={event.imageUrl} alt={event.eventName} className="w-full h-96 object-cover rounded-lg" />
+            <img
+              src={event.imageUrl}
+              alt={event.eventName}
+              className="w-full h-96 object-cover rounded-lg"
+            />
           </div>
         )}
 
@@ -158,9 +178,11 @@ export default function EventPage() {
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
               {event.eventTitle && (
-                <h3 className="text-lg text-gray-600 mb-4">{event.eventTitle}</h3>
+                <h3 className="text-lg text-gray-600 mb-4">
+                  {event.eventTitle}
+                </h3>
               )}
-              
+
               {event.miniDescription && (
                 <p className="ul-event-details-descr mb-4">
                   {event.miniDescription}
@@ -168,24 +190,22 @@ export default function EventPage() {
               )}
 
               {event.eventDetails && (
-                <p className="mb-4">
-                  {event.eventDetails}
-                </p>
+                <p className="mb-4">{event.eventDetails}</p>
               )}
 
               {event.eventDescriptionHTML && (
-                <div 
+                <div
                   className="mb-4"
-                  dangerouslySetInnerHTML={{ __html: event.eventDescriptionHTML }}
+                  dangerouslySetInnerHTML={{
+                    __html: event.eventDescriptionHTML,
+                  }}
                 />
               )}
 
               {event.topics && (
                 <div className="mb-4">
                   <h3 className="ul-event-details-inner-title">Topics</h3>
-                  <p className="ul-event-details-descr">
-                    {event.topics}
-                  </p>
+                  <p className="ul-event-details-descr">{event.topics}</p>
                 </div>
               )}
             </div>
@@ -204,7 +224,9 @@ export default function EventPage() {
                 </li>
                 <li>
                   <span className="key">DATE</span>:{" "}
-                  <span className="value">{new Date(event.eventDate).toLocaleDateString()}</span>
+                  <span className="value">
+                    {new Date(event.eventDate).toLocaleDateString()}
+                  </span>
                 </li>
                 {event.timeframe && (
                   <li>

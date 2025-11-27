@@ -116,9 +116,40 @@ export default function NewEventPage() {
     }
   };
 
-  const removeGalleryImage = (index) => {
-    setGalleryImages((prev) => prev.filter((_, i) => i !== index));
-    setGalleryPreviews((prev) => prev.filter((_, i) => i !== index));
+  const removeGalleryAt = (idx) => {
+    setGalleryFiles((prev) => prev.filter((_, i) => i !== idx));
+    setGalleryPreviews((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  // ---------- upload helpers ----------
+  const uploadCover = async () => {
+    if (!coverFile) return formData.coverImageUrl;
+
+    // Mock upload - return a placeholder URL
+    console.log("Mock cover upload for file:", coverFile.name);
+    return `https://via.placeholder.com/800x400/4F46E5/FFFFFF?text=${encodeURIComponent(
+      coverFile.name
+    )}`;
+  };
+
+  const uploadGalleryImages = async (eventId) => {
+    if (!eventId || galleryFiles.length === 0) {
+      return { ok: true };
+    }
+
+    // Mock gallery upload
+    console.log(
+      "Mock gallery upload for event:",
+      eventId,
+      "files:",
+      galleryFiles.length
+    );
+
+    setGalleryFiles([]);
+    setGalleryPreviews([]);
+    setGalleryCaption("");
+
+    return { ok: true };
   };
 
   const handleSave = async () => {
@@ -149,41 +180,108 @@ export default function NewEventPage() {
         ? new Date(formData.end_date).toISOString()
         : "";
 
-      console.log("Original dates:", {
-        start_date: formData.start_date,
-        end_date: formData.end_date,
-      });
-      console.log("Formatted dates:", {
-        start_date: startDate,
-        end_date: endDate,
-      });
+      // Mock event creation
+      console.log("Mock event creation with payload:", request_payload);
+      const created = { id: Math.floor(Math.random() * 1000) + 1 };
 
-      formDataToSend.append("start_date", startDate);
-      formDataToSend.append("end_date", endDate);
-      formDataToSend.append("location", formData.location);
-      formDataToSend.append("status", formData.status);
-
-      // Add featured image if selected
-      if (featuredImage) {
-        formDataToSend.append("featured_image", featuredImage);
+      const hadGallery = galleryFiles.length > 0;
+      const galleryCount = galleryFiles.length;
+      let gallerySuccessNote = "";
+      const eventId = created?.id;
+      if (eventId && hadGallery) {
+        const galleryResult = await uploadGalleryImages(eventId);
+        if (!galleryResult.ok) {
+          toast({
+            title: "Gallery upload failed",
+            description:
+              galleryResult.message || "Images could not be uploaded.",
+            variant: "destructive",
+          });
+        } else {
+          gallerySuccessNote = `${galleryCount} gallery image${
+            galleryCount === 1 ? "" : "s"
+          } uploaded.`;
+        }
       }
 
-      // Add gallery images
-      galleryImages.forEach((file, index) => {
-        formDataToSend.append(`galleries[${index}][image]`, file);
-      });
+      const saveDescription = gallerySuccessNote
+        ? `Saved successfully. ${gallerySuccessNote}`
+        : "Saved successfully.";
 
-      // Use the admin endpoint
-      const response = await apiClient.postFormData(
-        "/admin/events",
-        formDataToSend
-      );
-
+      toast({ title: "Event created", description: saveDescription });
+      router.push("/admin/events");
+    } catch (err) {
       toast({
-        title: "Event created",
-        description: "Event has been created successfully.",
+        title: "Error",
+        description:
+          "Failed to create event. " +
+          (err?.message ? `Details: ${err.message}` : "Please try again."),
+        variant: "destructive",
       });
+    } finally {
+      setUploading(false);
+    }
+  };
 
+  const handlePublish = async () => {
+    if (!validateForm()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fix the errors before publishing",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const coverUrl = await uploadCover();
+      const topicsValue = serializeTopics(formData.topics);
+
+      const request_payload = {
+        ...formData,
+        topics: topicsValue || undefined,
+        eventDate: formData.eventDate
+          ? new Date(formData.eventDate).toISOString()
+          : undefined,
+        eventSlug: formData.eventSlug || undefined,
+        status: "PUBLISHED",
+        coverImageUrl: coverUrl || undefined,
+        galleryUrls: undefined,
+      };
+
+      // Mock event creation
+      console.log(
+        "Mock event creation (publish) with payload:",
+        request_payload
+      );
+      const created = { id: Math.floor(Math.random() * 1000) + 1 };
+
+      const hadGallery = galleryFiles.length > 0;
+      const galleryCount = galleryFiles.length;
+      let gallerySuccessNote = "";
+      const eventId = created?.id;
+      if (eventId && hadGallery) {
+        const galleryResult = await uploadGalleryImages(eventId);
+        if (!galleryResult.ok) {
+          toast({
+            title: "Gallery upload failed",
+            description:
+              galleryResult.message || "Images could not be uploaded.",
+            variant: "destructive",
+          });
+        } else {
+          gallerySuccessNote = `${galleryCount} gallery image${
+            galleryCount === 1 ? "" : "s"
+          } uploaded.`;
+        }
+      }
+
+      const publishDescription = gallerySuccessNote
+        ? `The event has been published successfully. ${gallerySuccessNote}`
+        : "The event has been published successfully.";
+
+      toast({ title: "Event published", description: publishDescription });
       router.push("/admin/events");
     } catch (err) {
       console.error("Error creating event:", err);

@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "@/services/auth";
+
+const USER_STORAGE_KEY = "auth_user";
 
 const AuthContext = createContext();
 
@@ -20,99 +22,123 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Check if user is authenticated on mount
   useEffect(() => {
-    const checkAuth = () => {
+    const bootstrapAuth = () => {
+      if (typeof window === "undefined") {
+        setLoading(false);
+        return;
+      }
+
       try {
-        const storedToken = localStorage.getItem("auth_token");
-        const storedUser = localStorage.getItem("auth_user");
+        const storedToken = authService.getStoredToken();
+        const storedUser = localStorage.getItem(USER_STORAGE_KEY);
 
-        console.log("Checking auth on mount:", {
-          storedToken: !!storedToken,
-          storedUser: !!storedUser,
-        });
-
-        if (storedToken && storedUser) {
+        if (storedToken) {
           setToken(storedToken);
+        }
+
+        if (storedUser) {
           setUser(JSON.parse(storedUser));
         }
-        setLoading(false);
       } catch (error) {
-        console.error("Error checking auth:", error);
+        console.error("Error restoring auth state:", error);
+      } finally {
         setLoading(false);
       }
     };
 
-    checkAuth();
+    bootstrapAuth();
   }, []);
+
+  const persistUser = (userData) => {
+    if (typeof window === "undefined") return;
+    if (userData) {
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
+    } else {
+      localStorage.removeItem(USER_STORAGE_KEY);
+    }
+  };
 
   const login = async (email, password) => {
     try {
-      console.log("Attempting login with:", { email });
-      
-      const data = await authService.login(email, password);
-      console.log("Login response data:", data);
+      const response = await authService.login({ email, password });
+      const authToken =
+        response?.access ||
+        response?.token ||
+        response?.data?.access ||
+        response?.data?.token ||
+        authService.getStoredToken();
 
-      if (data.success && data.data?.token) {
-        const { user: userData, token: authToken } = data.data;
+      const userData =
+        response?.user ||
+        response?.data?.user ||
+        response?.data?.data?.user ||
+        null;
 
-        // Store in localStorage
-        localStorage.setItem("auth_token", authToken);
-        localStorage.setItem("auth_user", JSON.stringify(userData));
-
-        // Update state
+      if (authToken) {
         setToken(authToken);
+      }
+
+      if (userData) {
         setUser(userData);
+        persistUser(userData);
+      } else if (email) {
+        const fallbackUser = { email };
+        setUser(fallbackUser);
+        persistUser(fallbackUser);
+      }
 
-        console.log("Login successful, user data:", userData);
-        console.log("Token stored:", authToken);
-
-        return { success: true, message: data.message };
-      } else {
-        console.log("Login failed:", data);
+      if (authToken) {
         return {
-          success: false,
-          message: data.message || data.error || "Login failed",
+          success: true,
+          message: response?.message || "Login successful",
         };
       }
+
+      return {
+        success: false,
+        message: response?.message || "Login failed",
+      };
     } catch (error) {
       console.error("Login error:", error);
       return {
         success: false,
-        message: error.data?.message || error.message || "Network error. Please try again.",
+        message:
+          error?.data?.message ||
+          error?.message ||
+          "Network error. Please try again.",
       };
     }
   };
 
   const logout = () => {
-    // Use API client logout
     authService.logout();
-
-    // Clear state
+    persistUser(null);
     setToken(null);
     setUser(null);
-
-    // Redirect to login
     router.push("/login");
   };
 
   const isAuthenticated = () => {
-    return !!(token && user);
+    return authService.isAuthenticated();
   };
 
   const isAdmin = () => {
     return user?.is_admin === true;
   };
 
-  const value = {
-    user,
-    token,
-    loading,
-    login,
-    logout,
-    isAuthenticated,
-    isAdmin,
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      loading,
+      login,
+      logout,
+      isAuthenticated,
+      isAdmin,
+    }),
+    [user, token, loading]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

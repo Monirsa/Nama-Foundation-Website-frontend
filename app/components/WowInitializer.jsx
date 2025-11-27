@@ -5,7 +5,7 @@ import "animate.css/animate.min.css";
 
 export default function WowInitializer() {
   useEffect(() => {
-    // Dynamically import WOW only on client side
+    // Only import and initialize WOW on the client side
     if (typeof window !== "undefined") {
       import("wow.js").then((WOW) => {
         new WOW.default({

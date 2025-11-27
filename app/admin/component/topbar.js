@@ -2,7 +2,6 @@
 "use client";
 
 import { Search, User, LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,16 +13,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { authService } from "@/services/auth";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast as sonnerToast } from "sonner";
 
 export default function Topbar() {
-  const router = useRouter();
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
-    authService.logout();
-    router.push("/login");
+    sonnerToast.success("Logged out successfully", {
+      description: "You have been logged out of the admin panel.",
+    });
+    logout();
   };
-
   return (
     <header className="flex h-16 items-center justify-between px-6 bg-card border-b border-border">
       <div className="flex items-center space-x-4">
@@ -46,9 +47,11 @@ export default function Topbar() {
           <DropdownMenuContent className="w-56" align="end" forceMount>
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-1">
-                <p className="text-sm font-medium leading-none">Admin User</p>
+                <p className="text-sm font-medium leading-none">
+                  {user?.name || "Admin User"}
+                </p>
                 <p className="text-xs leading-none text-muted-foreground">
-                  admin@agenticai.com
+                  {user?.email || "admin@foundation.com"}
                 </p>
               </div>
             </DropdownMenuLabel>

@@ -2,8 +2,8 @@
 
 import Header from "../shared/Header";
 import React, { useState } from "react";
-import { apiClient } from "@/lib/api-client";
-import { useToast } from "@/hooks/use-toast";
+import { toast as sonnerToast } from "sonner";
+import { contactApi } from "@/lib/apiClient";
 
 export default function Collect() {
   const [loading, setLoading] = useState(false);
@@ -43,33 +43,33 @@ export default function Collect() {
 
     setLoading(true);
     try {
-      const response = await apiClient.post("/contact-requests", {
+      console.log("Submitting contact form with data:", {
         name,
         email,
         subject,
         message,
       });
 
-      setServerMsg(
-        response?.message || "Contact request submitted successfully!"
-      );
+      const data = await contactApi.create({
+        name,
+        email,
+        subject,
+        message,
+      });
+
+      sonnerToast.success("Contact request submitted successfully!", {
+        description: "Thank you for reaching out. We'll get back to you soon.",
+      });
       setServerErr(null);
-      form.reset();
-
-      toast({
-        title: "Success!",
-        description: "Contact request submitted successfully! ✅",
-      });
-    } catch (err) {
-      setServerErr({
-        error: [err?.message || "Failed to submit contact request"],
-      });
       setServerMsg("");
-
-      toast({
-        title: "Submission Failed",
-        description: err?.message || "Failed to submit contact request",
-        variant: "destructive",
+      form.reset();
+    } catch (err) {
+      console.error("Contact form error:", err);
+      const errorMessage =
+        err.data?.message || err.message || "Network error. Please try again.";
+      setServerErr({ general: [errorMessage] });
+      sonnerToast.error("Failed to send message", {
+        description: errorMessage,
       });
     } finally {
       setLoading(false);
@@ -165,17 +165,7 @@ export default function Collect() {
                 </div>
               </div>
 
-              <div className="col-12">
-                {serverMsg && (
-                  <div
-                    className="ul-alert ul-alert-success"
-                    style={{ marginTop: 8 }}
-                  >
-                    {serverMsg}
-                  </div>
-                )}
-                {renderErrors(serverErr)}
-              </div>
+              <div className="col-12">{renderErrors(serverErr)}</div>
 
               <div className="col-12 text-center">
                 <button className="ul-btn" type="submit" disabled={loading}>

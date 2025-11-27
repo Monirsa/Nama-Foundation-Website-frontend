@@ -18,18 +18,23 @@ import { Footer } from "./shared/Footer";
 // import "../";
 import "../lib/fontawesome";
 import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { AuthProvider } from "@/contexts/AuthContext";
 import WowInitializer from "./components/WowInitializer";
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <WowInitializer />
-        {/* <Header /> */}
-        {children}
-        <Toaster />
-        <ChariticsApp />
-        {/* <Footer /> */}
+        <AuthProvider>
+          {/* <WowInitializer /> */}
+          {/* <Header /> */}
+          {children}
+          <Toaster />
+          <Sonner />
+          {/* <ChariticsApp /> */}
+          {/* <Footer /> */}
+        </AuthProvider>
       </body>
     </html>
   );

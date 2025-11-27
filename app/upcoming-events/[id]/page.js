@@ -38,31 +38,27 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
-        setError(null);
 
-        const response = await apiClient.get(`/events/${params.id}`);
+        // TODO: Replace with new API implementation
+        console.log(`Fetching upcoming event ${params.id}...`);
 
-        if (response?.success && response?.data) {
-          // Map API response to component structure
-          const eventData = response.data;
-          setEvent({
-            id: eventData.id,
-            eventName: eventData.title,
-            title: eventData.title,
-            miniDescription: eventData.short_description,
-            eventDetails: eventData.description,
-            eventDescriptionHTML: eventData.description,
-            start_date: eventData.start_date,
-            end_date: eventData.end_date,
-            location: eventData.location,
-            status: eventData.status,
-            imageUrl: eventData.featured_image_url,
-            gallery: eventData.galleries || [],
-            metadata: eventData.metadata,
-          });
-        } else {
-          throw new Error("Event not found");
-        }
+        // Mock event data
+        const data = {
+          id: parseInt(params.id),
+          eventName: "Upcoming Sample Event",
+          eventTitle: "Upcoming Sample Event Title",
+          eventType: "Workshop",
+          eventDate: "2024-06-15T10:00:00Z",
+          timeframe: "10:00 AM - 4:00 PM",
+          location: "Sample Location",
+          eventDetails: "Upcoming sample event details",
+          miniDescription: "Upcoming sample mini description",
+          topics: "upcoming, sample, test",
+          eventDescriptionHTML: "<p>Upcoming sample HTML description</p>",
+          imageUrl: "",
+          gallery: [],
+        };
+        setEvent(data);
       } catch (err) {
         console.error("Error fetching event:", err);
         setError(err.message || "Failed to load event");
@@ -170,12 +166,7 @@ export default function EventPage() {
                   <div>
                     <img
                       src={image.image_url}
-                      alt={image.alt_text || `Event gallery ${index + 1}`}
-                      style={{
-                        width: "100%",
-                        height: "auto",
-                        display: "block",
-                      }}
+                      alt={`Event gallery ${index + 1}`}
                     />
                   </div>
                 </div>
@@ -199,12 +190,7 @@ export default function EventPage() {
             <img
               src={event.imageUrl}
               alt={event.eventName}
-              style={{
-                width: "100%",
-                height: "400px",
-                objectFit: "cover",
-                borderRadius: "8px",
-              }}
+              className="w-full h-96 object-cover rounded-lg"
             />
           </div>
         )}
@@ -214,6 +200,11 @@ export default function EventPage() {
           <div className="col-md-8">
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
+              {event.eventTitle && (
+                <h3 className="text-lg text-gray-600 mb-4">
+                  {event.eventTitle}
+                </h3>
+              )}
 
               {event.miniDescription && (
                 <p
@@ -225,21 +216,23 @@ export default function EventPage() {
               )}
 
               {event.eventDetails && (
-                <div className="mb-4">
-                  <p style={{ lineHeight: "1.8", color: "#333" }}>
-                    {event.eventDetails}
-                  </p>
-                </div>
+                <p className="mb-4">{event.eventDetails}</p>
               )}
 
               {event.eventDescriptionHTML && (
                 <div
                   className="mb-4"
-                  style={{ lineHeight: "1.8" }}
                   dangerouslySetInnerHTML={{
                     __html: event.eventDescriptionHTML,
                   }}
                 />
+              )}
+
+              {event.topics && (
+                <div className="mb-4">
+                  <h3 className="ul-event-details-inner-title">Topics</h3>
+                  <p className="ul-event-details-descr">{event.topics}</p>
+                </div>
               )}
             </div>
           </div>
@@ -251,21 +244,17 @@ export default function EventPage() {
                 Event Information
               </h4>
               <ul className="ul-project-details-infos-list">
-                {event.start_date && (
-                  <li>
-                    <span className="key">START DATE</span>:{" "}
-                    <span className="value">
-                      {formatDate(event.start_date)}
-                    </span>
-                  </li>
-                )}
-                {event.end_date && (
-                  <li>
-                    <span className="key">END DATE</span>:{" "}
-                    <span className="value">{formatDate(event.end_date)}</span>
-                  </li>
-                )}
-                {event.start_date && event.end_date && (
+                <li>
+                  <span className="key">TYPE</span>:{" "}
+                  <span className="value">{event.eventType}</span>
+                </li>
+                <li>
+                  <span className="key">DATE</span>:{" "}
+                  <span className="value">
+                    {new Date(event.eventDate).toLocaleDateString()}
+                  </span>
+                </li>
+                {event.timeframe && (
                   <li>
                     <span className="key">TIME</span>:{" "}
                     <span className="value">
