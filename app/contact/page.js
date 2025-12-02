@@ -3,13 +3,12 @@
 import Header from "../shared/Header";
 import React, { useState } from "react";
 import { toast as sonnerToast } from "sonner";
-import { contactApi } from "@/lib/apiClient";
+import { apiClient } from "@/lib/api-client";
 
 export default function Collect() {
   const [loading, setLoading] = useState(false);
   const [serverMsg, setServerMsg] = useState("");
   const [serverErr, setServerErr] = useState(null);
-  const { toast } = useToast();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,10 +32,8 @@ export default function Collect() {
 
     if (Object.keys(errs).length) {
       setServerErr(errs);
-      toast({
-        title: "Validation Error",
+      sonnerToast.error("Validation Error", {
         description: "Please fill in all required fields correctly.",
-        variant: "destructive",
       });
       return;
     }
@@ -50,7 +47,7 @@ export default function Collect() {
         message,
       });
 
-      const data = await contactApi.create({
+      const data = await apiClient.post("/contact", {
         name,
         email,
         subject,

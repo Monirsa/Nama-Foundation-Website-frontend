@@ -2,7 +2,6 @@ import "../styles/style.css";
 import "../styles/flaticon_charitics.css";
 // In your layout.js or _app.js
 import "../../node_modules/swiper/swiper-bundle.min.css";
-import "../../node_modules/swiper/swiper-bundle.min.js";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "flatpickr/dist/flatpickr.min.css";
 import "swiper/css";

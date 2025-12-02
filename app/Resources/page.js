@@ -137,7 +137,7 @@ export default function JournalShowcaseFlipbook() {
         const { pdfjs } = await import("react-pdf");
 
         // Try the worker that is nested under react-pdf (if npm hoisted two versions),
-        // then fall back to top-level pdfjs-dist, then to .js variant, finally to /public.
+        // then fall back to top-level pdfjs-dist, then to /public, finally to CDN.
         let workerUrl = null;
         try {
           workerUrl = (
@@ -151,12 +151,11 @@ export default function JournalShowcaseFlipbook() {
               await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
             ).default;
           } catch (_) {
-            try {
-              workerUrl = (
-                await import("pdfjs-dist/build/pdf.worker.min.js?url")
-              ).default;
-            } catch (_) {
-              // Use CDN as fallback
+            // Try public folder worker (no try-catch needed for static path)
+            if (typeof window !== "undefined") {
+              workerUrl = "/pdf.worker.min.mjs";
+            } else {
+              // Use CDN as fallback for SSR
               workerUrl =
                 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.mjs";
             }

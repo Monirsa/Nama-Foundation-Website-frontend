@@ -124,7 +124,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const isAdmin = () => {
-    return user?.is_admin === true;
+    if (user && typeof user.is_admin !== "undefined") {
+      return user.is_admin === true;
+    }
+    return !!token;
   };
 
   const value = useMemo(

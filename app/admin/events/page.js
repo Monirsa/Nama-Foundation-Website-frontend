@@ -58,31 +58,17 @@ export default function EventsIndexPage() {
   const reload = async () => {
     setLoading(true);
     try {
-      // TODO: Replace with new API implementation
-      console.log("Reloading events...");
-      // Mock data for now
-      const mockEvents = [
-        {
-          id: 1,
-          eventName: "Sample Event 1",
-          eventTitle: "Sample Event Title 1",
-          eventDate: "2024-01-15T10:00:00Z",
-          location: "Sample Location 1",
-          status: "DRAFT",
-          updatedAt: "2024-01-01T00:00:00Z",
-        },
-        {
-          id: 2,
-          eventName: "Sample Event 2",
-          eventTitle: "Sample Event Title 2",
-          eventDate: "2024-02-15T10:00:00Z",
-          location: "Sample Location 2",
-          status: "PUBLISHED",
-          updatedAt: "2024-01-02T00:00:00Z",
-        },
-      ];
-      setEvents(mockEvents);
-      setCount(mockEvents.length);
+      // Use admin endpoint with authentication
+      const response = await apiClient.get(`/admin/events`);
+
+      // Handle the new response structure
+      const list = Array.isArray(response?.data?.data)
+        ? response.data.data
+        : [];
+      const pagination = response?.data || {};
+
+      setEvents(list);
+      setCount(pagination.total ?? list.length);
     } catch (e) {
       console.error("Failed to load events - Full error:", e);
       console.error("Error message:", e.message);
@@ -124,27 +110,56 @@ export default function EventsIndexPage() {
     try {
       setActionLoading(true);
 
-      // TODO: Replace with new API implementation
-      console.log(`Updating event ${eventId} status to ${newStatus}...`);
+      // Find the current event to get its current status
+      const currentEvent = events.find((e) => e.id === eventId);
+      const currentStatus = (currentEvent?.status || "draft").toLowerCase();
 
-      // Mock status update
+      // Toggle status: if draft -> published, if published -> draft
+      const toggledStatus = currentStatus === "draft" ? "published" : "draft";
+
+      // Use PATCH method to /admin/events/{id}/status with JSON body
+      // Format: PATCH /admin/events/{id}/status
+      // Body: { "status": "published" } if current is draft, or { "status": "draft" } if current is published
+      const response = await apiClient.patch(
+        `/admin/events/${eventId}/status`,
+        {
+          status: toggledStatus,
+        }
+      );
+
+      // Get the updated status from the response
+      const responseStatus = response?.data?.status || toggledStatus;
+
+      const actionText =
+        toggledStatus === "published" ? "published" : "moved to draft";
+      sonnerToast.success(`Event ${actionText}`, {
+        description: `Event has been ${actionText} successfully.`,
+      });
+
+      // Update the event in the local state immediately with the response status
       setEvents((prevEvents) =>
         prevEvents.map((event) =>
-          event.id === eventId
-            ? {
-                ...event,
-                status: newStatus,
-                updatedAt: new Date().toISOString(),
-              }
-            : event
+          event.id === eventId ? { ...event, status: responseStatus } : event
         )
       );
 
-      sonnerToast.success("Event updated", {
-        description: `Event status changed to ${String(
-          newStatus
-        ).toLowerCase()}.`,
-      });
+      // Reload events list after status update to get fresh data from server
+      // Add cache-busting parameter and small delay to ensure backend has processed the update
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // Force a fresh reload by fetching events again with cache-busting
+      const timestamp = Date.now();
+      const reloadResponse = await apiClient.get(
+        `/admin/events?t=${timestamp}`
+      );
+      const reloadList = Array.isArray(reloadResponse?.data?.data)
+        ? reloadResponse.data.data
+        : [];
+      const reloadPagination = reloadResponse?.data || {};
+
+      // Update state with fresh data from server
+      setEvents(reloadList);
+      setCount(reloadPagination.total ?? reloadList.length);
     } catch (e) {
       console.error("Status update failed:", e);
       sonnerToast.error("Update failed", {
@@ -165,16 +180,8 @@ export default function EventsIndexPage() {
       onConfirm: async () => {
         try {
           setActionLoading(true);
-
-          // TODO: Replace with new API implementation
-          console.log(`Deleting event ${eventId}...`);
-
-          // Mock delete
-          setEvents((prevEvents) =>
-            prevEvents.filter((event) => event.id !== eventId)
-          );
-          setCount((prevCount) => prevCount - 1);
-
+          await apiClient.delete(`/events/${eventId}`);
+          await reload();
           sonnerToast.success("Event deleted", {
             description: "The event has been successfully deleted.",
           });
@@ -198,24 +205,16 @@ export default function EventsIndexPage() {
 
     try {
       setActionLoading(true);
-
-      // TODO: Replace with new API implementation
-      console.log(`Bulk publishing events: ${selectedIds.join(", ")}...`);
-
-      // Mock bulk publish
-      setEvents((prevEvents) =>
-        prevEvents.map((event) =>
-          selectedIds.includes(event.id)
-            ? {
-                ...event,
-                status: "PUBLISHED",
-                updatedAt: new Date().toISOString(),
-              }
-            : event
+      // Use PATCH /admin/events/{id}/status with JSON body { "status": "published" }
+      await Promise.all(
+        selectedIds.map((id) =>
+          apiClient.patch(`/admin/events/${id}/status`, {
+            status: "published",
+          })
         )
       );
-
       setRowSelection({});
+      await reload();
       sonnerToast.success("Events published", {
         description: `${selectedIds.length} event(s) have been published.`,
       });
