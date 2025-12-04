@@ -38,29 +38,56 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
+        setError(null);
 
-        // TODO: Replace with new API implementation
-        console.log(`Fetching upcoming event ${params.id}...`);
+        const response = await apiClient.get(`/events/${params.id}`);
 
-        // Mock event data
-        const data = {
-          id: parseInt(params.id),
-          eventName: "Upcoming Sample Event",
-          eventTitle: "Upcoming Sample Event Title",
-          eventType: "Workshop",
-          eventDate: "2024-06-15T10:00:00Z",
-          timeframe: "10:00 AM - 4:00 PM",
-          location: "Sample Location",
-          eventDetails: "Upcoming sample event details",
-          miniDescription: "Upcoming sample mini description",
-          topics: "upcoming, sample, test",
-          eventDescriptionHTML: "<p>Upcoming sample HTML description</p>",
-          imageUrl: "",
-          gallery: [],
+        // Handle different response structures
+        const eventData = response?.data?.data || response?.data || null;
+
+        if (!eventData) {
+          setError("Event not found");
+          return;
+        }
+
+        // Map API response to component expected format
+        // Handle different possible field names from API
+        const mappedEvent = {
+          id: eventData.id,
+          eventName:
+            eventData.title ||
+            eventData.eventName ||
+            eventData.eventTitle ||
+            "",
+          eventTitle: eventData.eventTitle || eventData.title || "",
+          eventType: eventData.eventType || eventData.type || "",
+          eventDate:
+            eventData.start_date || eventData.eventDate || eventData.date || "",
+          start_date: eventData.start_date || eventData.eventDate || "",
+          end_date: eventData.end_date || eventData.endDate || "",
+          timeframe: eventData.timeframe || "",
+          location: eventData.location || "",
+          eventDetails: eventData.description || eventData.eventDetails || "",
+          miniDescription:
+            eventData.short_description || eventData.miniDescription || "",
+          topics: eventData.topics || "",
+          eventDescriptionHTML:
+            eventData.description ||
+            eventData.eventDescriptionHTML ||
+            eventData.eventDetails ||
+            "",
+          imageUrl:
+            eventData.featured_image_url ||
+            eventData.imageUrl ||
+            eventData.coverImageUrl ||
+            "",
+          gallery: eventData.galleries || eventData.gallery || [],
+          status: eventData.status || "",
+          metadata: eventData.metadata || {},
         };
-        setEvent(data);
+
+        setEvent(mappedEvent);
       } catch (err) {
-        console.error("Error fetching event:", err);
         setError(err.message || "Failed to load event");
       } finally {
         setLoading(false);
@@ -161,16 +188,23 @@ export default function EventPage() {
         {event.gallery && event.gallery.length > 0 && (
           <div className="ul-project-details-img-slider swiper">
             <div className="swiper-wrapper">
-              {event.gallery.map((image, index) => (
-                <div key={image.id || index} className="swiper-slide">
-                  <div>
-                    <img
-                      src={image.image_url}
-                      alt={`Event gallery ${index + 1}`}
-                    />
+              {event.gallery.map((image, index) => {
+                const imageUrl =
+                  image.image_url || image.imageUrl || image.url || image;
+                return (
+                  <div key={image.id || index} className="swiper-slide">
+                    <div>
+                      <img
+                        src={imageUrl}
+                        alt={`Event gallery ${index + 1}`}
+                        onError={(e) => {
+                          e.target.style.display = "none";
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="ul-project-details-slider-nav ul-slider-nav">
@@ -251,10 +285,12 @@ export default function EventPage() {
                 <li>
                   <span className="key">DATE</span>:{" "}
                   <span className="value">
-                    {new Date(event.eventDate).toLocaleDateString()}
+                    {event.eventDate || event.start_date
+                      ? formatDate(event.eventDate || event.start_date)
+                      : "TBA"}
                   </span>
                 </li>
-                {event.timeframe && (
+                {event.start_date && event.end_date ? (
                   <li>
                     <span className="key">TIME</span>:{" "}
                     <span className="value">
@@ -262,7 +298,12 @@ export default function EventPage() {
                       {formatTime(event.end_date)}
                     </span>
                   </li>
-                )}
+                ) : event.timeframe ? (
+                  <li>
+                    <span className="key">TIME</span>:{" "}
+                    <span className="value">{event.timeframe}</span>
+                  </li>
+                ) : null}
                 {event.location && (
                   <li>
                     <span className="key">LOCATION</span>:{" "}
