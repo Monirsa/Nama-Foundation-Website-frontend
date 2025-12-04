@@ -171,6 +171,11 @@ export function Blogs() {
     },
   ];
 
+  // Don't render anything if no events
+  if (!loading && events.length === 0) {
+    return null;
+  }
+
   return (
     <>
       {/* BLOG SECTION START */}

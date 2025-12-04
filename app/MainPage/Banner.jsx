@@ -10,10 +10,10 @@ export default function Banner() {
             <div className="ul-banner-txt">
               <div className="wow animate__fadeInUp">
                 <span className="ul-banner-sub-title ul-section-sub-title">
-                  Change The World Together
+                  Investment For Future Sustainability
                 </span>
                 <h1 className="ul-banner-title">
-                  For The People & Causes That Build a Better Future{" "}
+                  Building Stronger Communities Through Knowledge & Opportunity
                 </h1>
                 <p className="ul-banner-descr">
                   At NAMA Foundation, we work to empower communities through
