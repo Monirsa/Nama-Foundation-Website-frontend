@@ -185,27 +185,6 @@ export default function LoginWrapper() {
               >
                 {isLoading ? "Signing in..." : "Sign In"}
               </Button>
-
-              {/* Test button for debugging */}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  console.log("Testing localStorage...");
-                  localStorage.setItem(
-                    "access_token",
-                    "test-token-" + Date.now()
-                  );
-                  console.log(
-                    "Test token saved:",
-                    localStorage.getItem("access_token")
-                  );
-                  router.push("/admin");
-                }}
-                className="w-full h-11 rounded-lg text-base"
-              >
-                Test Login (Mock)
-              </Button>
             </CardFooter>
           </form>
         </Card>
