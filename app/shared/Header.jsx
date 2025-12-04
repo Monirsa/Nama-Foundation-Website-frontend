@@ -105,6 +105,9 @@ export default function Header() {
                   <a type="button">About Us</a>
                   <div className="ul-header-submenu">
                     <ul>
+                    <li>
+                        <Link href="/">Home</Link>
+                      </li>
                       <li>
                         <Link href="/AboutUS">Overview</Link>
                       </li>

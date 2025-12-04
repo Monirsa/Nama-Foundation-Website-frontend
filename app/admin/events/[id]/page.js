@@ -68,10 +68,8 @@ export default function EditEventPage() {
   useEffect(() => {
     const token = authService.getStoredToken();
     if (token) {
-      console.log("Token found in edit event page:", token);
       apiClient.setToken(token);
     } else {
-      console.log("No token found, redirecting to login");
       router.push("/login");
     }
   }, [router]);
@@ -82,7 +80,6 @@ export default function EditEventPage() {
     const fetchEvent = async () => {
       try {
         // TODO: Replace with new API implementation
-        console.log(`Fetching event ${id}...`);
 
         // Mock event data
         const foundEvent = {
@@ -119,9 +116,6 @@ export default function EditEventPage() {
             : "draft";
         }
 
-        console.log("Original status:", foundEvent?.status);
-        console.log("Normalized status:", normalizedStatus);
-
         // Map the API response to our form data
         const newFormData = {
           title: foundEvent?.title || "",
@@ -137,29 +131,18 @@ export default function EditEventPage() {
           status: normalizedStatus,
         };
 
-        console.log("Mapped form data with status:", newFormData.status);
         setFormData(newFormData);
-        console.log("Mapped form data:", newFormData);
 
         // Set image previews from existing URLs
         if (foundEvent.featured_image_url) {
           setFeaturedImagePreview(foundEvent.featured_image_url);
-          console.log(
-            "Set featured image preview:",
-            foundEvent.featured_image_url
-          );
-        } else {
-          console.log("No featured image URL found");
         }
 
         const galleryUrls = Array.isArray(foundEvent.galleries)
           ? foundEvent.galleries.map((img) => img.image_url)
           : [];
         setGalleryPreviews(galleryUrls);
-        console.log("Setting gallery previews:", galleryUrls);
-        console.log("Gallery count:", galleryUrls.length);
       } catch (error) {
-        console.error("Error fetching event:", error);
         sonnerToast.error("Error", {
           description: `Failed to fetch event: ${error.message}`,
         });
@@ -175,6 +158,10 @@ export default function EditEventPage() {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
+  };
+
+  const handleStatusChange = (value) => {
+    handleInputChange("status", value);
   };
 
   const validateForm = () => {
@@ -222,35 +209,35 @@ export default function EditEventPage() {
 
   // ---------- NEW: upload to our API route and get URLs ----------
   const uploadImages = async () => {
-    if (!coverFile && galleryFiles.length === 0)
+    if (!featuredImage && galleryImages.length === 0) {
       return {
-        coverUrl: formData.imageUrl,
-        galleryUrls: formData.galleryUrls,
+        coverUrl: featuredImagePreview || formData.imageUrl || "",
+        galleryUrls: galleryPreviews || formData.galleryUrls || [],
       };
+    }
 
     try {
       setUploading(true);
 
       // Handle cover image upload separately if needed
-      let coverUrl = formData.imageUrl;
-      if (coverFile) {
+      let coverUrl = featuredImagePreview || formData.imageUrl || "";
+      if (featuredImage) {
         // For now, we'll handle cover image through the main event update
         // This could be enhanced to upload cover separately if needed
-        coverUrl = URL.createObjectURL(coverFile); // Temporary URL for preview
+        coverUrl = URL.createObjectURL(featuredImage); // Temporary URL for preview
       }
 
       // Handle gallery images
-      let galleryUrls = formData.galleryUrls;
-      if (galleryFiles.length > 0) {
+      let galleryUrls = galleryPreviews || formData.galleryUrls || [];
+      if (galleryImages.length > 0) {
         // TODO: Replace with new API implementation
-        console.log(`Uploading ${galleryFiles.length} gallery images...`);
 
         // Mock gallery upload - generate mock URLs
-        const newGalleryUrls = galleryFiles.map((file, index) =>
+        const newGalleryUrls = galleryImages.map((file) =>
           URL.createObjectURL(file)
         );
 
-        galleryUrls = [...formData.galleryUrls, ...newGalleryUrls];
+        galleryUrls = [...galleryUrls, ...newGalleryUrls];
 
         // Update the gallery previews with the new URLs
         setGalleryPreviews(galleryUrls);
@@ -306,7 +293,6 @@ export default function EditEventPage() {
       };
 
       // TODO: Replace with new API implementation
-      console.log("Saving event with updates:", updates);
 
       // Mock save - update local state
       setEvent((prevEvent) => ({
@@ -330,7 +316,6 @@ export default function EditEventPage() {
 
       router.push("/admin/events");
     } catch (err) {
-      console.error("Error updating event:", err);
       sonnerToast.error("Error", {
         description: `Failed to update event: ${err.message}`,
       });
@@ -363,7 +348,6 @@ export default function EditEventPage() {
       };
 
       // TODO: Replace with new API implementation
-      console.log("Saving and publishing event with updates:", updates);
 
       // Mock save and publish - update local state
       setEvent((prevEvent) => ({
@@ -373,8 +357,8 @@ export default function EditEventPage() {
         updatedAt: new Date().toISOString(),
       }));
 
-      sonnerToast.success("Event published", {
-        description: "The event has been published successfully.",
+      sonnerToast.success("Success", {
+        description: "Event published successfully and is now live.",
       });
 
       // Mock refresh - update gallery previews
@@ -705,10 +689,6 @@ export default function EditEventPage() {
                             alt={`Gallery ${i + 1}`}
                             className="w-full h-28 object-cover rounded-lg border border-border"
                             onError={(e) => {
-                              console.error(
-                                `Failed to load gallery image ${i}:`,
-                                src
-                              );
                               e.target.style.display = "none";
                             }}
                           />
