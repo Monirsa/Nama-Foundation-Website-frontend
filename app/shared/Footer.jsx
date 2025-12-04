@@ -185,23 +185,11 @@ export function Footer() {
               </div>
             </div>
 
-            <div className="ul-footer-widget ul-footer-recent-posts">
-              <h3 className="ul-footer-widget-title">Recent Posts</h3>
-              <div className="ul-blog-sidebar-posts">
-                {loading ? (
-                  <div className="ul-blog-sidebar-post ul-footer-post">
-                    <div className="txt">
-                      <span>Loading events...</span>
-                    </div>
-                  </div>
-                ) : recentEvents.length === 0 ? (
-                  <div className="ul-blog-sidebar-post ul-footer-post">
-                    <div className="txt">
-                      <span>No recent events</span>
-                    </div>
-                  </div>
-                ) : (
-                  recentEvents.map((event) => {
+            {!loading && recentEvents.length > 0 && (
+              <div className="ul-footer-widget ul-footer-recent-posts">
+                <h3 className="ul-footer-widget-title">Recent Posts</h3>
+                <div className="ul-blog-sidebar-posts">
+                  {recentEvents.map((event) => {
                     const formattedDate = formatEventDate(
                       event.start_date || event.eventDate
                     );
@@ -243,10 +231,10 @@ export function Footer() {
                         </div>
                       </div>
                     );
-                  })
-                )}
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="ul-footer-widget ul-contact-widget">
               <h3 className="ul-footer-widget-title">Contact Us</h3>

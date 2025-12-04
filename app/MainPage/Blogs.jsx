@@ -171,131 +171,130 @@ export function Blogs() {
     },
   ];
 
-  // Don't render anything if no events
-  if (!loading && events.length === 0) {
-    return null;
-  }
-
   return (
     <>
       {/* BLOG SECTION START */}
-      <section className="ul-blogs ul-section-spacing">
-        <div className="ul-blogs-container wow animate__fadeInUp">
-          <div className="row gy-3">
-            {/* section heading */}
-            <div className="col-sm-5">
-              <div className="ul-section-heading">
-                <div className="left">
-                  <span className="ul-section-sub-title"> Latest Blog </span>
-                  <h2 className="ul-section-title">Read Our Latest News</h2>
-                  <p className="ul-section-descr">
-                    We help companies develop powerful corporate social
-                    responsibility, grantmaking, and employee engagement
-                    strategies.
-                  </p>
-                  <div className="ul-blogs-slider-nav ul-slider-nav">
-                    <button className="prev">
-                      <i className="flaticon-back" />
-                    </button>
-                    <button className="next">
-                      <i className="flaticon-next" />
-                    </button>
+      {!loading && events.length > 0 && (
+        <section className="ul-blogs ul-section-spacing">
+          <div className="ul-blogs-container wow animate__fadeInUp">
+            <div className="row gy-3">
+              {/* section heading */}
+              <div className="col-sm-5">
+                <div className="ul-section-heading">
+                  <div className="left">
+                    <span className="ul-section-sub-title"> Latest Blog </span>
+                    <h2 className="ul-section-title">Read Our Latest News</h2>
+                    <p className="ul-section-descr">
+                      We help companies develop powerful corporate social
+                      responsibility, grantmaking, and employee engagement
+                      strategies.
+                    </p>
+                    <div className="ul-blogs-slider-nav ul-slider-nav">
+                      <button className="prev">
+                        <i className="flaticon-back" />
+                      </button>
+                      <button className="next">
+                        <i className="flaticon-next" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* blog slider */}
+              <div className="col-sm-7">
+                <div className="ul-blogs-slider swiper">
+                  <div className="swiper-wrapper">
+                    {loading ? (
+                      <div className="swiper-slide">
+                        <div className="ul-blog">
+                          <div className="text-center py-5">
+                            <p>Loading events...</p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : events.length === 0 ? (
+                      <div className="swiper-slide">
+                        <div className="ul-blog">
+                          <div className="text-center py-5">
+                            <p>No events available</p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      events.map((event) => {
+                        const { day, month } = formatEventDate(
+                          event.start_date
+                        );
+                        const imageUrl =
+                          event.featured_image_url || "/img/blog-1.jpg";
+
+                        return (
+                          <div key={event.id} className="swiper-slide">
+                            <div className="ul-blog">
+                              <div className="ul-blog-img">
+                                <img
+                                  src={imageUrl}
+                                  alt={event.title || "Event"}
+                                />
+                                {day && month && (
+                                  <div className="date">
+                                    <span className="number">{day}</span>
+                                    <span className="txt">{month}</span>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="ul-blog-txt">
+                                <div className="ul-blog-infos">
+                                  {/* single info */}
+                                  <div className="ul-blog-info">
+                                    <span className="icon">
+                                      <i className="flaticon-account" />
+                                    </span>
+                                    <span className="text font-normal text-[14px] text-etGray">
+                                      {event.creatorUsername || "By Admin"}
+                                    </span>
+                                  </div>
+                                  {/* single info */}
+                                  <div className="ul-blog-info">
+                                    <span className="icon">
+                                      <i className="flaticon-price-tag" />
+                                    </span>
+                                    <span className="text font-normal text-[14px] text-etGray">
+                                      {event.eventType || "Event"}
+                                    </span>
+                                  </div>
+                                </div>
+                                <Link
+                                  href={`/events/${event.id}`}
+                                  className="ul-blog-title"
+                                >
+                                  {event.title ||
+                                    event.eventName ||
+                                    "Event Title"}
+                                </Link>
+                                <Link
+                                  href={`/events/${event.id}`}
+                                  className="ul-blog-btn"
+                                >
+                                  Read More{" "}
+                                  <span className="icon">
+                                    <i className="flaticon-next" />
+                                  </span>
+                                </Link>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
                   </div>
                 </div>
               </div>
             </div>
-
-            {/* blog slider */}
-            <div className="col-sm-7">
-              <div className="ul-blogs-slider swiper">
-                <div className="swiper-wrapper">
-                  {loading ? (
-                    <div className="swiper-slide">
-                      <div className="ul-blog">
-                        <div className="text-center py-5">
-                          <p>Loading events...</p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : events.length === 0 ? (
-                    <div className="swiper-slide">
-                      <div className="ul-blog">
-                        <div className="text-center py-5">
-                          <p>No events available</p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    events.map((event) => {
-                      const { day, month } = formatEventDate(event.start_date);
-                      const imageUrl =
-                        event.featured_image_url || "/img/blog-1.jpg";
-
-                      return (
-                        <div key={event.id} className="swiper-slide">
-                          <div className="ul-blog">
-                            <div className="ul-blog-img">
-                              <img
-                                src={imageUrl}
-                                alt={event.title || "Event"}
-                              />
-                              {day && month && (
-                                <div className="date">
-                                  <span className="number">{day}</span>
-                                  <span className="txt">{month}</span>
-                                </div>
-                              )}
-                            </div>
-                            <div className="ul-blog-txt">
-                              <div className="ul-blog-infos">
-                                {/* single info */}
-                                <div className="ul-blog-info">
-                                  <span className="icon">
-                                    <i className="flaticon-account" />
-                                  </span>
-                                  <span className="text font-normal text-[14px] text-etGray">
-                                    {event.creatorUsername || "By Admin"}
-                                  </span>
-                                </div>
-                                {/* single info */}
-                                <div className="ul-blog-info">
-                                  <span className="icon">
-                                    <i className="flaticon-price-tag" />
-                                  </span>
-                                  <span className="text font-normal text-[14px] text-etGray">
-                                    {event.eventType || "Event"}
-                                  </span>
-                                </div>
-                              </div>
-                              <Link
-                                href={`/events/${event.id}`}
-                                className="ul-blog-title"
-                              >
-                                {event.title ||
-                                  event.eventName ||
-                                  "Event Title"}
-                              </Link>
-                              <Link
-                                href={`/events/${event.id}`}
-                                className="ul-blog-btn"
-                              >
-                                Read More{" "}
-                                <span className="icon">
-                                  <i className="flaticon-next" />
-                                </span>
-                              </Link>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* GALLERY SECTION START */}
       <div className="ul-gallery overflow-hidden ul-section-spacing mx-auto pt-0">
