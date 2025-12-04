@@ -63,10 +63,8 @@ export default function NewEventPage() {
   useEffect(() => {
     const token = authService.getStoredToken();
     if (token) {
-      console.log("Token found in new event page:", token);
       apiClient.setToken(token);
     } else {
-      console.log("No token found, redirecting to login");
       router.push("/login");
     }
   }, [router]);
@@ -117,39 +115,41 @@ export default function NewEventPage() {
   };
 
   const removeGalleryAt = (idx) => {
-    setGalleryFiles((prev) => prev.filter((_, i) => i !== idx));
+    setGalleryImages((prev) => prev.filter((_, i) => i !== idx));
     setGalleryPreviews((prev) => prev.filter((_, i) => i !== idx));
   };
 
   // ---------- upload helpers ----------
   const uploadCover = async () => {
-    if (!coverFile) return formData.coverImageUrl;
-
-    // Mock upload - return a placeholder URL
-    console.log("Mock cover upload for file:", coverFile.name);
-    return `https://via.placeholder.com/800x400/4F46E5/FFFFFF?text=${encodeURIComponent(
-      coverFile.name
-    )}`;
+    if (!featuredImage) return null;
+    // Image will be uploaded as part of FormData
+    return null;
   };
 
   const uploadGalleryImages = async (eventId) => {
-    if (!eventId || galleryFiles.length === 0) {
+    if (!eventId || galleryImages.length === 0) {
       return { ok: true };
     }
 
-    // Mock gallery upload
-    console.log(
-      "Mock gallery upload for event:",
-      eventId,
-      "files:",
-      galleryFiles.length
-    );
+    // Upload gallery images via API
+    try {
+      const galleryFormData = new FormData();
+      galleryImages.forEach((file) => {
+        galleryFormData.append("gallery_images[]", file);
+      });
 
-    setGalleryFiles([]);
-    setGalleryPreviews([]);
-    setGalleryCaption("");
+      await apiClient.postFormData(
+        `/admin/events/${eventId}/gallery`,
+        galleryFormData
+      );
 
-    return { ok: true };
+      setGalleryImages([]);
+      setGalleryPreviews([]);
+
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: error.message };
+    }
   };
 
   const handleSave = async () => {
@@ -180,12 +180,30 @@ export default function NewEventPage() {
         ? new Date(formData.end_date).toISOString()
         : "";
 
-      // Mock event creation
-      console.log("Mock event creation with payload:", request_payload);
-      const created = { id: Math.floor(Math.random() * 1000) + 1 };
+      // Add date fields to FormData
+      if (startDate) formDataToSend.append("start_date", startDate);
+      if (endDate) formDataToSend.append("end_date", endDate);
+      if (formData.location)
+        formDataToSend.append("location", formData.location);
+      if (formData.eventType)
+        formDataToSend.append("eventType", formData.eventType);
+      if (formData.topics) formDataToSend.append("topics", formData.topics);
+      formDataToSend.append("status", "DRAFT");
 
-      const hadGallery = galleryFiles.length > 0;
-      const galleryCount = galleryFiles.length;
+      // Add featured image if available
+      if (featuredImage) {
+        formDataToSend.append("featured_image", featuredImage);
+      }
+
+      // Create the event via API
+      const response = await apiClient.postFormData(
+        "/admin/events",
+        formDataToSend
+      );
+      const created = response?.data || response;
+
+      const hadGallery = galleryImages.length > 0;
+      const galleryCount = galleryImages.length;
       let gallerySuccessNote = "";
       const eventId = created?.id;
       if (eventId && hadGallery) {
@@ -200,6 +218,23 @@ export default function NewEventPage() {
         } else {
           gallerySuccessNote = `${galleryCount} gallery image${
             galleryCount === 1 ? "" : "s"
+          } uploaded.`;
+        }
+      }
+
+      // Upload gallery images if any
+      if (created?.id && galleryFiles.length > 0) {
+        const galleryResult = await uploadGalleryImages(created.id);
+        if (!galleryResult.ok) {
+          toast({
+            title: "Gallery upload failed",
+            description:
+              galleryResult.message || "Images could not be uploaded.",
+            variant: "destructive",
+          });
+        } else {
+          gallerySuccessNote = `${galleryFiles.length} gallery image${
+            galleryFiles.length === 1 ? "" : "s"
           } uploaded.`;
         }
       }
@@ -235,30 +270,49 @@ export default function NewEventPage() {
 
     setUploading(true);
     try {
-      const coverUrl = await uploadCover();
-      const topicsValue = serializeTopics(formData.topics);
+      const topicsValue = formData.topics
+        ? Array.isArray(formData.topics)
+          ? formData.topics.join(",")
+          : formData.topics
+        : "";
 
-      const request_payload = {
-        ...formData,
-        topics: topicsValue || undefined,
-        eventDate: formData.eventDate
-          ? new Date(formData.eventDate).toISOString()
-          : undefined,
-        eventSlug: formData.eventSlug || undefined,
-        status: "PUBLISHED",
-        coverImageUrl: coverUrl || undefined,
-        galleryUrls: undefined,
-      };
+      // Format dates properly for backend
+      const startDate = formData.start_date
+        ? new Date(formData.start_date).toISOString()
+        : "";
+      const endDate = formData.end_date
+        ? new Date(formData.end_date).toISOString()
+        : "";
 
-      // Mock event creation
-      console.log(
-        "Mock event creation (publish) with payload:",
-        request_payload
+      // Create FormData for the request
+      const formDataToSend = new FormData();
+      formDataToSend.append("title", formData.title);
+      formDataToSend.append("description", formData.description);
+      if (formData.short_description)
+        formDataToSend.append("short_description", formData.short_description);
+      if (startDate) formDataToSend.append("start_date", startDate);
+      if (endDate) formDataToSend.append("end_date", endDate);
+      if (formData.location)
+        formDataToSend.append("location", formData.location);
+      if (formData.eventType)
+        formDataToSend.append("eventType", formData.eventType);
+      if (topicsValue) formDataToSend.append("topics", topicsValue);
+      formDataToSend.append("status", "PUBLISHED");
+
+      // Add featured image if available
+      if (featuredImage) {
+        formDataToSend.append("featured_image", featuredImage);
+      }
+
+      // Create the event via API
+      const response = await apiClient.postFormData(
+        "/admin/events",
+        formDataToSend
       );
-      const created = { id: Math.floor(Math.random() * 1000) + 1 };
+      const created = response?.data || response;
 
-      const hadGallery = galleryFiles.length > 0;
-      const galleryCount = galleryFiles.length;
+      const hadGallery = galleryImages.length > 0;
+      const galleryCount = galleryImages.length;
       let gallerySuccessNote = "";
       const eventId = created?.id;
       if (eventId && hadGallery) {
@@ -284,7 +338,6 @@ export default function NewEventPage() {
       toast({ title: "Event published", description: publishDescription });
       router.push("/admin/events");
     } catch (err) {
-      console.error("Error creating event:", err);
       toast({
         title: "Error",
         description:
