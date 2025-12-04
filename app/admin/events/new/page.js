@@ -188,7 +188,11 @@ export default function NewEventPage() {
       if (formData.eventType)
         formDataToSend.append("eventType", formData.eventType);
       if (formData.topics) formDataToSend.append("topics", formData.topics);
-      formDataToSend.append("status", "draft");
+
+      // Use form status or default to "draft", ensure lowercase
+      // Valid values: "draft", "published", "cancelled"
+      const statusValue = (formData.status || "draft").toLowerCase();
+      formDataToSend.append("status", statusValue);
 
       // Add featured image if available
       if (featuredImage) {
@@ -559,7 +563,7 @@ export default function NewEventPage() {
                 <SelectContent>
                   <SelectItem value="draft">Draft</SelectItem>
                   <SelectItem value="published">Published</SelectItem>
-                  <SelectItem value="archived">Archived</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
             </div>
