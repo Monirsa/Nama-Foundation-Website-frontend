@@ -188,7 +188,7 @@ export default function NewEventPage() {
       if (formData.eventType)
         formDataToSend.append("eventType", formData.eventType);
       if (formData.topics) formDataToSend.append("topics", formData.topics);
-      formDataToSend.append("status", "DRAFT");
+      formDataToSend.append("status", "draft");
 
       // Add featured image if available
       if (featuredImage) {
@@ -218,23 +218,6 @@ export default function NewEventPage() {
         } else {
           gallerySuccessNote = `${galleryCount} gallery image${
             galleryCount === 1 ? "" : "s"
-          } uploaded.`;
-        }
-      }
-
-      // Upload gallery images if any
-      if (created?.id && galleryFiles.length > 0) {
-        const galleryResult = await uploadGalleryImages(created.id);
-        if (!galleryResult.ok) {
-          toast({
-            title: "Gallery upload failed",
-            description:
-              galleryResult.message || "Images could not be uploaded.",
-            variant: "destructive",
-          });
-        } else {
-          gallerySuccessNote = `${galleryFiles.length} gallery image${
-            galleryFiles.length === 1 ? "" : "s"
           } uploaded.`;
         }
       }
@@ -297,7 +280,7 @@ export default function NewEventPage() {
       if (formData.eventType)
         formDataToSend.append("eventType", formData.eventType);
       if (topicsValue) formDataToSend.append("topics", topicsValue);
-      formDataToSend.append("status", "PUBLISHED");
+      formDataToSend.append("status", "published");
 
       // Add featured image if available
       if (featuredImage) {
@@ -539,7 +522,7 @@ export default function NewEventPage() {
                       />
                       <button
                         type="button"
-                        onClick={() => removeGalleryImage(i)}
+                        onClick={() => removeGalleryAt(i)}
                         className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-6 h-6 rounded-full bg-background/80 border border-border"
                         aria-label="Remove image"
                         title="Remove image"
