@@ -66,13 +66,24 @@ export default function Header() {
     searchOpener?.addEventListener("click", openSearch);
     searchCloser?.addEventListener("click", closeSearch);
 
-    // Sticky header
+    // Sticky header with throttling for better performance
+    let ticking = false;
     const onScroll = () => {
       if (!stickyHeader) return;
-      if (window.scrollY > 80) stickyHeader.classList.add("sticky");
-      else stickyHeader.classList.remove("sticky");
+
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          if (window.scrollY > 80) {
+            stickyHeader.classList.add("sticky");
+          } else {
+            stickyHeader.classList.remove("sticky");
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
-    window.addEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
     return () => {
@@ -105,7 +116,7 @@ export default function Header() {
                   <a type="button">About Us</a>
                   <div className="ul-header-submenu">
                     <ul>
-                    <li>
+                      <li>
                         <Link href="/">Home</Link>
                       </li>
                       <li>
@@ -186,9 +197,10 @@ export default function Header() {
                         <Link href="/projects/details">NAMA Index</Link>
                       </li>
                       <li>
-                        <Link href="/application">Volunteer and Internship Application </Link>{" "}
+                        <Link href="/application">
+                          Volunteer and Internship Application{" "}
+                        </Link>{" "}
                       </li>
-                      
                     </ul>
                   </div>
                 </div>
@@ -197,7 +209,9 @@ export default function Header() {
                   <div className="ul-header-submenu">
                     <ul>
                       <li>
-                        <Link href="https://namafoundation.org/journal/index.php/nijed/index">NIJED</Link>
+                        <Link href="https://namafoundation.org/journal/index.php/nijed/index">
+                          NIJED
+                        </Link>
                       </li>
                       <li>
                         <Link href="/Resources">Annual Reports</Link>
@@ -205,7 +219,7 @@ export default function Header() {
                       <li>
                         <Link href="/Resources">Project Report</Link>
                       </li>
-                       <li>
+                      <li>
                         <Link href="/Resources">Other Publications</Link>
                       </li>
                     </ul>

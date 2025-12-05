@@ -278,31 +278,89 @@ export default function EditEventPage() {
         formDataToSend.append("featured_image", featuredImage);
       }
 
-      // Add gallery images in the correct format: galleries[0][image], galleries[1][image], etc.
-      if (galleryImages.length > 0) {
-        galleryImages.forEach((file, index) => {
-          formDataToSend.append(`galleries[${index}][image]`, file);
-        });
-      }
+      // IMPORTANT: Do NOT add galleries here - they will replace ALL existing galleries
+      // We'll upload new galleries separately after the update to preserve existing ones
 
-      // Update the event via API
-      const response = await apiClient.putFormData(
+      // Use POST with _method=PUT for Laravel form data updates
+      formDataToSend.append("_method", "PUT");
+
+      // Update the event via API (without galleries)
+      const response = await apiClient.postFormData(
         `/admin/events/${id}`,
         formDataToSend
       );
 
-      const updatedEvent = response?.data || response;
+      // Check if the response indicates success
+      if (response?.success === false) {
+        const errorMsg =
+          response?.message || response?.error || "Update failed";
+        throw new Error(errorMsg);
+      }
+
+      // Handle different response structures
+      // Laravel typically returns: { data: {...} } or { success: true, data: {...} }
+      let updatedEvent = null;
+      if (response?.data) {
+        updatedEvent = Array.isArray(response.data)
+          ? response.data[0]
+          : response.data;
+      } else if (response?.id || response?.title) {
+        updatedEvent = response;
+      }
+
+      // Verify we got a valid response with event data
+      if (!updatedEvent || (!updatedEvent.id && !updatedEvent.title)) {
+        // If we have a message, it might be an error response
+        if (response?.message) {
+          throw new Error(response.message);
+        }
+        // If response has errors object (Laravel validation errors)
+        if (response?.errors) {
+          const errorMessages = Object.values(response.errors)
+            .flat()
+            .join(", ");
+          throw new Error(`Validation failed: ${errorMessages}`);
+        }
+        throw new Error("Invalid response from server - event data not found");
+      }
 
       // Update local state with the response
       if (updatedEvent) {
         setEvent(updatedEvent);
       }
 
+      // Upload new gallery images separately (preserves existing galleries)
+      // Store count before clearing
+      const newGalleryCount = galleryImages.length;
+      if (galleryImages.length > 0) {
+        for (const file of galleryImages) {
+          try {
+            const galleryFormData = new FormData();
+            galleryFormData.append("image", file);
+
+            await apiClient.postFormData(
+              `/admin/events/${id}/galleries`,
+              galleryFormData
+            );
+          } catch (galleryError) {
+            // Log error but continue with other images
+            console.error("Failed to upload gallery image:", galleryError);
+          }
+        }
+      }
+
       // Clear new gallery images after successful upload
       setGalleryImages([]);
 
+      const saveDescription =
+        newGalleryCount > 0
+          ? `Event updated successfully with ${newGalleryCount} new gallery image${
+              newGalleryCount === 1 ? "" : "s"
+            }.`
+          : "Your changes have been saved.";
+
       sonnerToast.success("Event updated", {
-        description: "Your changes have been saved.",
+        description: saveDescription,
       });
 
       // Refresh the event data to get updated gallery URLs
@@ -330,8 +388,29 @@ export default function EditEventPage() {
 
       router.push("/admin/events");
     } catch (err) {
+      // Extract detailed error information
+      let errorMessage = "An unknown error occurred";
+
+      if (err?.message) {
+        errorMessage = err.message;
+      } else if (typeof err === "string") {
+        errorMessage = err;
+      } else if (err?.response) {
+        // Try to parse error response
+        try {
+          const errorData =
+            typeof err.response === "string"
+              ? JSON.parse(err.response)
+              : err.response;
+          errorMessage =
+            errorData?.message || errorData?.error || JSON.stringify(errorData);
+        } catch {
+          errorMessage = err.response;
+        }
+      }
+
       sonnerToast.error("Error", {
-        description: `Failed to update event: ${err.message}`,
+        description: `Failed to update event: ${errorMessage}`,
       });
     } finally {
       setUploading(false);
@@ -386,31 +465,88 @@ export default function EditEventPage() {
         formDataToSend.append("featured_image", featuredImage);
       }
 
-      // Add gallery images in the correct format: galleries[0][image], galleries[1][image], etc.
-      if (galleryImages.length > 0) {
-        galleryImages.forEach((file, index) => {
-          formDataToSend.append(`galleries[${index}][image]`, file);
-        });
-      }
+      // IMPORTANT: Do NOT add galleries here - they will replace ALL existing galleries
+      // We'll upload new galleries separately after the update to preserve existing ones
 
-      // Update the event via API
-      const response = await apiClient.putFormData(
+      // Use POST with _method=PUT for Laravel form data updates
+      formDataToSend.append("_method", "PUT");
+
+      // Update the event via API (without galleries)
+      const response = await apiClient.postFormData(
         `/admin/events/${id}`,
         formDataToSend
       );
 
-      const updatedEvent = response?.data || response;
+      // Check if the response indicates success
+      if (response?.success === false) {
+        const errorMsg =
+          response?.message || response?.error || "Publish failed";
+        throw new Error(errorMsg);
+      }
+
+      // Handle different response structures
+      // Laravel typically returns: { data: {...} } or { success: true, data: {...} }
+      let updatedEvent = null;
+      if (response?.data) {
+        updatedEvent = Array.isArray(response.data)
+          ? response.data[0]
+          : response.data;
+      } else if (response?.id || response?.title) {
+        updatedEvent = response;
+      }
+
+      // Verify we got a valid response with event data
+      if (!updatedEvent || (!updatedEvent.id && !updatedEvent.title)) {
+        // If we have a message, it might be an error response
+        if (response?.message) {
+          throw new Error(response.message);
+        }
+        // If response has errors object (Laravel validation errors)
+        if (response?.errors) {
+          const errorMessages = Object.values(response.errors)
+            .flat()
+            .join(", ");
+          throw new Error(`Validation failed: ${errorMessages}`);
+        }
+        throw new Error("Invalid response from server - event data not found");
+      }
 
       // Update local state with the response
       if (updatedEvent) {
         setEvent(updatedEvent);
       }
 
+      // Upload new gallery images separately (preserves existing galleries)
+      const newGalleryCount = galleryImages.length;
+      if (galleryImages.length > 0) {
+        for (const file of galleryImages) {
+          try {
+            const galleryFormData = new FormData();
+            galleryFormData.append("image", file);
+
+            await apiClient.postFormData(
+              `/admin/events/${id}/galleries`,
+              galleryFormData
+            );
+          } catch (galleryError) {
+            // Log error but continue with other images
+            console.error("Failed to upload gallery image:", galleryError);
+          }
+        }
+      }
+
       // Clear new gallery images after successful upload
       setGalleryImages([]);
 
+      const publishDescription =
+        newGalleryCount > 0
+          ? `Event published successfully with ${newGalleryCount} new gallery image${
+              newGalleryCount === 1 ? "" : "s"
+            }.`
+          : "Event published successfully and is now live.";
+
       sonnerToast.success("Success", {
-        description: "Event published successfully and is now live.",
+        description: publishDescription,
       });
 
       // Refresh the event data to get updated gallery URLs
@@ -438,8 +574,29 @@ export default function EditEventPage() {
 
       router.push("/admin/events");
     } catch (err) {
+      // Extract detailed error information
+      let errorMessage = "An unknown error occurred";
+
+      if (err?.message) {
+        errorMessage = err.message;
+      } else if (typeof err === "string") {
+        errorMessage = err;
+      } else if (err?.response) {
+        // Try to parse error response
+        try {
+          const errorData =
+            typeof err.response === "string"
+              ? JSON.parse(err.response)
+              : err.response;
+          errorMessage =
+            errorData?.message || errorData?.error || JSON.stringify(errorData);
+        } catch {
+          errorMessage = err.response;
+        }
+      }
+
       sonnerToast.error("Error", {
-        description: `Failed to publish event: ${err.message}`,
+        description: `Failed to publish event: ${errorMessage}`,
       });
     } finally {
       setUploading(false);

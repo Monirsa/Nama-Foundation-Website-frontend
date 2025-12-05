@@ -194,6 +194,8 @@ export default function PartnersPage() {
                     }}
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 20vw, 14vw"
                     unoptimized
+                    loading="eager"
+                    priority={index < 12}
                   />
                 </div>
               </div>

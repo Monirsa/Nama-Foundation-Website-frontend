@@ -21,6 +21,7 @@
         position: absolute;
         top: 0;
         width: 100%;
+        transition: all 0.2s ease;
 
         @include md {
             padding: 12px 0;
@@ -30,6 +31,7 @@
             box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
             position: fixed;
             background-color: var(--white);
+            transition: all 0.2s ease;
 
             .ul-header-nav a,
             .ul-header-nav a:not([href]):not([class]) {
