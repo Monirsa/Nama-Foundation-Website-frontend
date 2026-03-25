@@ -3,8 +3,7 @@ import Link from "next/link";
 
 export  default  function TeamPageSection() {
   return (
-    <>
-      <section className="ul-breadcrumb ul-section-spacing">
+    <section className="ul-breadcrumb ul-section-spacing Team-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">Our Team</h2>
           <ul className="ul-breadcrumb-nav">
@@ -20,6 +19,5 @@ export  default  function TeamPageSection() {
           </ul>
         </div>
       </section>
-    </>
   );
 }

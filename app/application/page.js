@@ -25,7 +25,7 @@ export default function VolunteerPage() {
 
   return (
     <main>
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Volunteer-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">Volunteer</h2>
           <ul className="ul-breadcrumb-nav">
@@ -42,7 +42,7 @@ export default function VolunteerPage() {
             <div className="row row-cols-md-2 row-cols-1 gy-4 align-items-center">
               <div className="col">
                 <div className="ul-why-join-img">
-                  <img src="/img/why-join.jpg" alt="Image" />
+                  <img src="/img/why-volunteer.jpg" alt="Image" />
                 </div>
               </div>
 

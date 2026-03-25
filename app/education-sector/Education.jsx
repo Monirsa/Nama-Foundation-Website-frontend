@@ -4,7 +4,7 @@ export function Education() {
   return (
     <main className="bg-[#f4f4f4]">
       {/* <!-- BREADCRUMBS SECTION START --> */}
-      <section class="ul-breadcrumb ul-section-spacing">
+        <section className="ul-breadcrumb ul-section-spacing EducationSector-header">
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">Education Sector</h2>
           <ul class="ul-breadcrumb-nav">
@@ -32,7 +32,7 @@ export function Education() {
                 {/* <!-- single blog --> */}
                 <div class="ul-blog ul-blog-2 ul-blog-inner">
                   <div class="ul-blog-img">
-                    <img src="/img/blog-b-1.jpg" alt="Blog Image" />
+                    <img src="/img/InstitutionalDevelopment.jpg" alt="Blog Image" />
                   </div>
                   <div class="ul-blog-txt">
                     <a class="ul-blog-title">Institutional Development</a>
@@ -194,7 +194,7 @@ export function Education() {
                 {/* <!-- single blog --> */}
                 <div class="ul-blog ul-blog-2 ul-blog-inner">
                   <div class="ul-blog-img">
-                    <img src="/img/blog-b-2.jpg" alt="Blog Image" />
+                    <img src="/img/StudentsEmpowerment.jpg" alt="Blog Image" />
                   </div>
                   <div class="ul-blog-txt">
                     <a href="blog-details.html" class="ul-blog-title">
@@ -315,7 +315,7 @@ export function Education() {
                 {/* <!-- single blog --> */}
                 <div class="ul-blog ul-blog-2 ul-blog-inner">
                   <div class="ul-blog-img">
-                    <img src="/img/blog-b-3.jpg" alt="Blog Image" />
+                    <img src="/img/Community.jpg" alt="Blog Image" />
                   </div>
                   <div class="ul-blog-txt">
                     <div class="ul-blog-infos">
@@ -371,7 +371,7 @@ export function Education() {
               </section>
               <div class="ul-blog ul-blog-2 ul-blog-inner">
                 <div class="ul-blog-img">
-                  <img src="/img/blog-b-1.jpg" alt="Blog Image" />
+                  <img src="/img/MalaysiaInitiative.jpg" alt="Blog Image" />
                 </div>
                 <div class="ul-blog-txt">
                   <a href="blog-details.html" class="ul-blog-title">
@@ -459,7 +459,7 @@ export function Education() {
                   {/* <!-- single blog --> */}
                   <div class="ul-blog ul-blog-2 ul-blog-inner">
                     <div class="ul-blog-img">
-                      <img src="/img/blog-b-3.jpg" alt="Blog Image" />
+                      <img src="/img/Education Loans.jpg" alt="Blog Image" />
                     </div>
                     <div class="ul-blog-txt">
                       <div class="ul-blog-infos">

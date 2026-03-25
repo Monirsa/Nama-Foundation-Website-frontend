@@ -12,12 +12,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiClient } from "@/lib/api-client";
+import { authService } from "@/services/auth";
 
-const REQUEST_STATUSES = ["PENDING", "IN_PROGRESS", "RESOLVED", "CLOSED"];
-const EMAIL_STATUSES = ["PENDING", "SENT", "FAILED", "NOT_REQUIRED"];
+const REQUEST_STATUSES = ["new", "replied", "closed"];
 
-export default function SupportDetailPage() {
-  const { id } = useParams();
+export default function ContactRequestDetailPage() {
+  const params = useParams();
+  const id = params?.id;
   const router = useRouter();
 
   const [item, setItem] = useState(null);
@@ -27,8 +28,19 @@ export default function SupportDetailPage() {
   async function load() {
     try {
       setLoading(true);
-      const data = await apiClient.get(`/support/${id}`);
-      setItem(data);
+
+      const token = authService.getStoredToken();
+      if (token) {
+        apiClient.setToken(token);
+      }
+
+      const response = await apiClient.get(`/admin/contact-requests/${id}`);
+
+      if (response?.success && response?.data) {
+        setItem(response.data);
+      } else {
+        setItem(response || null);
+      }
     } catch (e) {
       console.error(e);
       setItem(null);
@@ -45,7 +57,17 @@ export default function SupportDetailPage() {
   async function updateFields(fields) {
     try {
       setSaving(true);
-      await apiClient.patch(`/support/${id}`, fields);
+
+      const token = authService.getStoredToken();
+      if (token) {
+        apiClient.setToken(token);
+      }
+
+      await apiClient.put(`/admin/contact-requests/${id}`, {
+        status: fields.status ?? item?.status ?? "new",
+        admin_reply: fields.admin_reply ?? item?.admin_reply ?? "",
+      });
+
       await load();
     } catch (e) {
       console.error(e);
@@ -55,10 +77,16 @@ export default function SupportDetailPage() {
     }
   }
 
-  // ✔ derive this BEFORE any early return (no hook needed)
-  const submittedAt = item?.timestamp
+  const submittedAt = item?.created_at
     ? (() => {
-        const d = new Date(item.timestamp);
+        const d = new Date(item.created_at);
+        return isNaN(d) ? "—" : d.toLocaleString();
+      })()
+    : "—";
+
+  const repliedAt = item?.replied_at
+    ? (() => {
+        const d = new Date(item.replied_at);
         return isNaN(d) ? "—" : d.toLocaleString();
       })()
     : "—";
@@ -67,30 +95,27 @@ export default function SupportDetailPage() {
   if (!item) return <div className="p-6">Not found</div>;
 
   const Field = ({ label, value, children }) => (
-    <div className="grid grid-cols-3 gap-2 py-1">
+    <div className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-3">
       <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="col-span-2">{children ?? value ?? "—"}</div>
+      <div className="sm:col-span-2 break-words">{children ?? value ?? "—"}</div>
     </div>
   );
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
+    <div className="space-y-6 p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            {item.subject || "Support Request"}
+            {item.subject || "Contact Request"}
           </h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <StatusBadge status={item.status_of_request || "PENDING"} />
-            <StatusBadge status={item.email_status || "PENDING"} />
+            <StatusBadge status={item.status || "new"} />
             <span className="text-sm text-muted-foreground">
               Submitted: {submittedAt}
-              {Number.isFinite(item?.days_since_submitted) &&
-                ` • ${item.days_since_submitted} day(s) ago`}
             </span>
           </div>
         </div>
+
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => router.back()}>
             Back
@@ -98,62 +123,40 @@ export default function SupportDetailPage() {
         </div>
       </div>
 
-      {/* Quick actions */}
-      <div className="rounded-lg border p-4 bg-card space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <div className="text-xs mb-1 opacity-70">Request Status</div>
-            <Select
-              value={item.status_of_request || "PENDING"}
-              onValueChange={(v) => updateFields({ status_of_request: v })}
-              disabled={saving}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select status" />
-              </SelectTrigger>
-              <SelectContent>
-                {REQUEST_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s.replaceAll("_", " ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <div className="rounded-lg border bg-card p-4 space-y-3">
+        <h2 className="font-semibold">Quick Actions</h2>
 
-          <div>
-            <div className="text-xs mb-1 opacity-70">Email Status</div>
-            <Select
-              value={item.email_status || "PENDING"}
-              onValueChange={(v) => updateFields({ email_status: v })}
-              disabled={saving}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select email status" />
-              </SelectTrigger>
-              <SelectContent>
-                {EMAIL_STATUSES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s.replaceAll("_", " ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="max-w-sm">
+          <div className="mb-1 text-xs opacity-70">Request Status</div>
+          <Select
+            value={item.status || "new"}
+            onValueChange={(v) => updateFields({ status: v })}
+            disabled={saving}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+            <SelectContent>
+              {REQUEST_STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s.charAt(0).toUpperCase() + s.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {/* Requester */}
-      <div className="rounded-lg border p-4 bg-card">
-        <h2 className="font-semibold mb-2">Requester</h2>
+      <div className="rounded-lg border bg-card p-4">
+        <h2 className="mb-2 font-semibold">Requester</h2>
         <Field label="Name" value={item.name} />
         <Field label="Email">
-          {item.email_address ? (
+          {item.email ? (
             <a
               className="text-primary underline-offset-4 hover:underline"
-              href={`mailto:${item.email_address}`}
+              href={`mailto:${item.email}`}
             >
-              {item.email_address}
+              {item.email}
             </a>
           ) : (
             "—"
@@ -161,14 +164,14 @@ export default function SupportDetailPage() {
         </Field>
       </div>
 
-      {/* Message */}
-      <div className="rounded-lg border p-4 bg-card">
-        <h2 className="font-semibold mb-2">Message</h2>
+      <div className="rounded-lg border bg-card p-4">
+        <h2 className="mb-2 font-semibold">Message</h2>
         <Field label="Subject" value={item.subject} />
         <Field label="Body">
           <div className="whitespace-pre-wrap">{item.message || "—"}</div>
         </Field>
       </div>
+
     </div>
   );
 }

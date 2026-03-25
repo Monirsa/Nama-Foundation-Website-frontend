@@ -8,7 +8,7 @@ import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 export default function NAMADIALOGUE() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing bg-white">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
             Think ahead lifting up communities{" "}
@@ -41,7 +41,7 @@ export default function NAMADIALOGUE() {
               <div className="ul-about-imgs">
                 <div className="img-wrapper">
                   <img
-                    src="/img/service-51.jpg"
+                    src="/img/service-52.jpg"
                     alt="Image"
                     className="img-about"
                   />

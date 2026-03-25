@@ -34,71 +34,82 @@ const formatEventDate = (dateString) => {
   return { day, month };
 };
 
+const isUpcomingPublishedEvent = (event) => {
+  if (!event?.start_date) return false;
+
+  const status = (event.status || "").toLowerCase().trim();
+  const eventDate = new Date(event.start_date);
+  const now = new Date();
+
+  return status === "published" && !isNaN(eventDate) && eventDate >= now;
+};
+
 export default function EventsPage() {
-  const [allEvents, setAllEvents] = useState([]); // Store all events
+  const [allEvents, setAllEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const eventsPerPage = 6;
 
-  // Fetch all events at once
   const fetchEvents = async () => {
     try {
       setLoading(true);
       setError(null);
 
       const response = await apiClient.get("/events");
+      console.log("Upcoming events API response:", response);
 
-      if (response?.success && response?.data) {
-        const responseData = response.data;
+      let allUpcomingEvents = [];
 
-        // Handle different response structures
-        let allPublishedEvents = [];
+      // Handle common response shapes safely
+      const payload = response?.data?.data ?? response?.data ?? response;
 
-        // Check if response has paginated structure (data.data array)
-        if (responseData.data && Array.isArray(responseData.data)) {
-          // Paginated response structure: { success: true, data: { data: [...], last_page: X } }
-          allPublishedEvents = responseData.data.filter(
-            (event) => event.status?.toLowerCase().trim() === "published"
-          );
+      if (Array.isArray(payload?.data)) {
+        // Paginated shape: { data: [...] , last_page: ... }
+        allUpcomingEvents = payload.data.filter(isUpcomingPublishedEvent);
 
-          // Fetch remaining pages if there are more
-          const totalPages = responseData.last_page || 1;
+        const totalPages = payload.last_page || 1;
 
-          if (totalPages > 1) {
-            const additionalPages = [];
-            for (let page = 2; page <= totalPages; page++) {
-              try {
-                const pageResponse = await apiClient.get(
-                  `/events?page=${page}`
+        if (totalPages > 1) {
+          const additionalPages = [];
+
+          for (let page = 2; page <= totalPages; page++) {
+            try {
+              const pageResponse = await apiClient.get(`/events?page=${page}`);
+              const pagePayload =
+                pageResponse?.data?.data ?? pageResponse?.data ?? pageResponse;
+
+              if (Array.isArray(pagePayload?.data)) {
+                const pageEvents = pagePayload.data.filter(
+                  isUpcomingPublishedEvent
                 );
-                if (pageResponse?.success && pageResponse?.data?.data) {
-                  const pageEvents = pageResponse.data.data.filter(
-                    (event) => event.status === "published"
-                  );
-                  additionalPages.push(...pageEvents);
-                }
-              } catch (err) {
-                console.warn(`Failed to fetch page ${page}:`, err);
+                additionalPages.push(...pageEvents);
               }
+            } catch (err) {
+              console.warn(`Failed to fetch page ${page}:`, err);
             }
-            allPublishedEvents = [...allPublishedEvents, ...additionalPages];
           }
-        } else if (Array.isArray(responseData)) {
-          // Direct array response
-          allPublishedEvents = responseData.filter(
-            (event) => event.status?.toLowerCase().trim() === "published"
-          );
-        }
 
-        setAllEvents(allPublishedEvents);
+          allUpcomingEvents = [...allUpcomingEvents, ...additionalPages];
+        }
+      } else if (Array.isArray(payload)) {
+        // Direct array shape
+        allUpcomingEvents = payload.filter(isUpcomingPublishedEvent);
       } else {
         console.warn("Invalid response structure:", response);
-        setAllEvents([]);
+        allUpcomingEvents = [];
       }
+
+      // Sort nearest upcoming first
+      allUpcomingEvents.sort(
+        (a, b) => new Date(a.start_date) - new Date(b.start_date)
+      );
+
+      setAllEvents(allUpcomingEvents);
+      setCurrentPage(1);
     } catch (err) {
       console.error("Failed to fetch events:", err);
-      setError(err.message || "Failed to load events");
+      setError(err?.message || "Failed to load events");
       setAllEvents([]);
     } finally {
       setLoading(false);
@@ -109,7 +120,6 @@ export default function EventsPage() {
     fetchEvents();
   }, []);
 
-  // Calculate pagination
   const totalPages = Math.ceil(allEvents.length / eventsPerPage);
   const startIndex = (currentPage - 1) * eventsPerPage;
   const endIndex = startIndex + eventsPerPage;
@@ -118,27 +128,22 @@ export default function EventsPage() {
   const handlePageChange = (page) => {
     if (page && page !== currentPage && page >= 1 && page <= totalPages) {
       setCurrentPage(page);
-      // Scroll to top of events section
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  // Generate pagination page numbers (show max 7 pages)
   const getPageNumbers = () => {
     const maxVisible = 7;
     const pages = [];
 
     if (totalPages <= maxVisible) {
-      // Show all pages if total pages is less than max visible
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
     } else {
-      // Show pages around current page
       let start = Math.max(1, currentPage - 3);
       let end = Math.min(totalPages, start + maxVisible - 1);
 
-      // Adjust start if we're near the end
       if (end - start < maxVisible - 1) {
         start = Math.max(1, end - maxVisible + 1);
       }
@@ -154,10 +159,10 @@ export default function EventsPage() {
   return (
     <main>
       <WowInitializer />
-      {/* // <!-- BREADCRUMBS SECTION START --> */}
-      <section className="ul-breadcrumb ul-section-spacing">
+
+      <section className="ul-breadcrumb ul-section-spacing Events-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">Events</h2>
+          <h2 className="ul-breadcrumb-title">Upcoming Events</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
               <Link href="/">Home</Link>
@@ -171,9 +176,9 @@ export default function EventsPage() {
           </ul>
         </div>
       </section>
+
       <section className="ul-section-spacing">
         <div className="ul-container">
-          {/* <!-- events --> */}
           <div className="ul-events-wrapper">
             {loading ? (
               <div className="text-center py-5">
@@ -201,7 +206,7 @@ export default function EventsPage() {
               </div>
             ) : (
               <div className="row ul-bs-row row-cols-lg-2 row-cols-1">
-                {currentEvents.map((event, index) => {
+                {currentEvents.map((event) => {
                   const { day, month } = formatEventDate(event.start_date);
                   const imageUrl =
                     event.featured_image_url || "/img/event-img.jpg";
@@ -238,15 +243,20 @@ export default function EventsPage() {
                             </span>
                           )}
                         </div>
+
                         <div className="ul-event-txt">
                           <h3 className="ul-event-title">
                             <Link href={`/upcoming-events/${event.id}`}>
                               {event.title}
                             </Link>
                           </h3>
+
                           <p className="ul-event-descr">
-                            {event.short_description || event.description}
+                            {event.short_description ||
+                              event.description ||
+                              "No description available."}
                           </p>
+
                           {event.location && (
                             <div className="ul-event-info">
                               <span className="ul-event-info-title">Venue</span>
@@ -255,6 +265,7 @@ export default function EventsPage() {
                               </p>
                             </div>
                           )}
+
                           <Link
                             href={`/upcoming-events/${event.id}`}
                             className="ul-btn"
@@ -272,7 +283,6 @@ export default function EventsPage() {
           </div>
         </div>
 
-        {/* Pagination */}
         {!loading && !error && allEvents.length > 0 && totalPages > 1 && (
           <div className="ul-container mt-5">
             <div className="ul-pagination">
@@ -294,6 +304,7 @@ export default function EventsPage() {
                     <i className="flaticon-back"></i>
                   </a>
                 </li>
+
                 <li className="pages">
                   {getPageNumbers().map((page) => (
                     <a
@@ -309,6 +320,7 @@ export default function EventsPage() {
                     </a>
                   ))}
                 </li>
+
                 <li>
                   <a
                     href="#"

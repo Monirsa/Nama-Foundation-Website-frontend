@@ -1,18 +1,17 @@
 import SwiperManager from "../js/SwiperManager";
 
-
-export default function Gallary(){
-     const swiperConfigs = [
+export default function Gallary() {
+  const swiperConfigs = [
     {
-      selector: '.ul-blogs-slider',
+      selector: ".ul-blogs-slider",
       options: {
         slidesPerView: 2.6,
         loop: true,
         autoplay: { delay: 3000, disableOnInteraction: false },
         spaceBetween: 30,
         navigation: {
-          nextEl: '.ul-blogs-slider-nav .next',
-          prevEl: '.ul-blogs-slider-nav .prev',
+          nextEl: ".ul-blogs-slider-nav .next",
+          prevEl: ".ul-blogs-slider-nav .prev",
         },
         breakpoints: {
           0: { slidesPerView: 1 },
@@ -24,7 +23,7 @@ export default function Gallary(){
       },
     },
     {
-      selector: '.ul-gallery-slider',
+      selector: ".ul-gallery-slider",
       options: {
         slidesPerView: 6,
         loop: true,
@@ -39,72 +38,128 @@ export default function Gallary(){
       },
     },
   ];
-    return (
-        <div className="ul-gallery overflow-hidden ul-section-spacing mx-auto pt-5">
-        <div className="ul-gallery-slider swiper">
-          <div className="swiper-wrapper">
-            {/* single gallery item */}
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-1.png" alt="Gallery 1" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-1.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
 
-            {/* repeat items */}
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-2.png" alt="Gallery 2" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-2.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
+  return (
+    <div className="ul-gallery overflow-hidden ul-section-spacing mx-auto pt-5">
+      <div className="ul-gallery-slider swiper">
+        <div className="swiper-wrapper">
 
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-3.png" alt="Gallery 3" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-3.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
+          {/* Gallery 1 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery1.jpg" alt="Gallery 1" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
             </div>
-
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-4.png" alt="Gallery 4" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-4.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
-
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-5.png" alt="Gallery 5" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-5.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
-
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-6.png" alt="Gallery 6" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-6.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
-
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-1.png" alt="Gallery 1 again" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-1.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
-
-            <div className="ul-gallery-item swiper-slide">
-              <img src="/img/gallery-item-2.png" alt="Gallery 2 again" />
-              <div className="ul-gallery-item-btn-wrapper">
-                <a href="/img/gallery-item-2.png" data-fslightbox="gallery"><i className="flaticon-instagram" /></a>
-              </div>
-            </div>
-
           </div>
-        </div>
-              <SwiperManager configs={swiperConfigs} />
 
+          {/* Gallery 2 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery2.jpg" alt="Gallery 2" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 3 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery3.jpg" alt="Gallery 3" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 4 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery4.jpg" alt="Gallery 4" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 5 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery5.jpg" alt="Gallery 5" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 6 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery6.jpg" alt="Gallery 6" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 7 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery7.jpg" alt="Gallery 7" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+          {/* Gallery 8 */}
+          <div className="ul-gallery-item swiper-slide">
+            <img src="/img/gallery8.jpg" alt="Gallery 8" />
+            <div className="ul-gallery-item-btn-wrapper">
+              <a
+                href="https://www.facebook.com/namafoundation.org/photos/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <i className="flaticon-facebook" />
+              </a>
+            </div>
+          </div>
+
+        </div>
       </div>
-    )
-};
+
+      <SwiperManager configs={swiperConfigs} />
+    </div>
+  );
+}

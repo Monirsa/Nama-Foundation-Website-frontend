@@ -1,3 +1,147 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+
+/* Hover animation for Key Features boxes */
+.ul-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ul-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 25px rgba(0,0,0,0.12);
+}
+
+.AboutUS-header {
+  background-image: url("/img/aboutus.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.CEO-header {
+  background-image: url("/img/ceom.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.nama-index-header {
+  background-image: url("/img/namaindex.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Trustees-header {
+  background-image: url("/img/trustees/trustees.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Team-header {
+  background-image: url("/img/team/team.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.BecomePartner-header {
+  background-image: url("/img/becomepartner.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.EducationSector-header {
+  background-image: url("/img/educationsector.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.ThirdSector-header {
+  background-image: url("/img/thirdsector.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Our-Partners-header {
+  background-image: url("/img/our-partners.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Contact-header {
+  background-image: url("/img/contactus.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Events-header {
+  background-image: url("/img/event.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Scholarship-header {
+  background-image: url("/img/Scholarship.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Grant-header {
+  background-image: url("/img/grant.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Volunteer-header {
+  background-image: url("/img/volunteer.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+.Resources-header {
+  background-image: url("/img/resources.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* Equal height testimonial cards */
+.ul-testimonial-slider .swiper-slide {
+  display: flex;
+}
+
+.ul-testimonial-slider .ul-review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 420px;
+}
+
+/* Limit testimonial text */
+.ul-review-descr {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ul-review-descr.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.read-more-btn {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c9a227;
+  cursor: pointer;
+}
+
+/* Avatar */
+.reviewer-image img {
+  width: 100px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 50%;
+}

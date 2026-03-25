@@ -7,7 +7,7 @@ export default function GrantPage() {
   return (
     <>
       {/* BREADCRUMBS SECTION START */}
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Grant-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">Grant</h2>
           <ul className="ul-breadcrumb-nav">
@@ -26,6 +26,25 @@ export default function GrantPage() {
 
       {/* Main Content Section */}
       <section className="ul-section-spacing ul-inner-container">
+          <div
+            style={{
+            maxWidth: "clamp(700px, 75vw, 1000px)",
+            margin: "0 auto",
+            marginBottom: "clamp(50px, 5vw, 100px)",
+          }}
+        >
+          <h2
+            className="ul-section-title"
+            style={{
+              color: navy,
+              marginBottom: "clamp(20px, 2vw, 35px)",
+              fontSize: "clamp(32px, 3.5vw, 60px)",
+              fontWeight: 900,
+              fontFamily: "var(--font-quicksand)",
+            }}
+          >
+            For Sustainable Development
+          </h2>
         {/* Introduction Section */}
         <div
           style={{
@@ -99,6 +118,7 @@ export default function GrantPage() {
               }}
             />
           </div>
+        </div>
         </div>
 
         {/* How it Works Section */}

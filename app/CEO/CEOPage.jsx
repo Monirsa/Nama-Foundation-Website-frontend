@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function CEOPage() {
   return (
-    <section className="ul-breadcrumb ul-section-spacing">
+    <section className="ul-breadcrumb ul-section-spacing CEO-header">
       <div className="ul-container">
         <h2 className="ul-breadcrumb-title pt-5">CEO Message</h2>
         <ul className="ul-breadcrumb-nav">

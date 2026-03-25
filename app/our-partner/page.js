@@ -71,7 +71,7 @@ const partners = [
 export default function PartnersPage() {
   return (
     <main>
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Our-Partners-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">our partners</h2>
           <ul className="ul-breadcrumb-nav">

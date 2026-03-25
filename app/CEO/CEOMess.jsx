@@ -10,17 +10,8 @@ export default function CeoMessage() {
               <div className="ul-team-member-img">
                 <img src="/img/ceo.jpg" alt="Team Member Image" />
                 <div className="ul-team-member-socials">
-                  <a href="#">
-                    <i className="flaticon-facebook"></i>
-                  </a>
-                  <a href="#">
-                    <i className="flaticon-twitter"></i>
-                  </a>
-                  <a href="#">
-                    <i className="flaticon-linkedin-big-logo"></i>
-                  </a>
-                  <a href="#">
-                    <i className="flaticon-instagram"></i>
+                <a href="https://www.linkedin.com/in/saleh-bazead-36957a178/" target="_blank" rel="noopener noreferrer"> 
+                <i className="flaticon-linkedin-big-logo"></i>
                   </a>
                 </div>
               </div>

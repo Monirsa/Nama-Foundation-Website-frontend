@@ -2,8 +2,31 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
+import { apiClient } from "@/lib/api-client";
 import "swiper/css";
 import SwiperManager from "../../js/SwiperManager";
+
+// Helper function to format date
+const formatDate = (dateString) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
+// Helper function to format time
+const formatTime = (dateString) => {
+  if (!dateString) return "";
+  const date = new Date(dateString);
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
 export default function EventPage() {
   const params = useParams();
@@ -15,30 +38,61 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
+        setError(null);
 
-        // TODO: Replace with new API implementation
-        console.log(`Fetching event ${params.id}...`);
+        const response = await apiClient.get(`/events/${params.id}`);
+        const eventData = response?.data?.data || response?.data || null;
 
-        // Mock event data
-        const data = {
-          id: parseInt(params.id),
-          eventName: "Sample Event",
-          eventTitle: "Sample Event Title",
-          eventType: "Workshop",
-          eventDate: "2024-01-15T10:00:00Z",
-          timeframe: "10:00 AM - 4:00 PM",
-          location: "Sample Location",
-          eventDetails: "Sample event details",
-          miniDescription: "Sample mini description",
-          topics: "sample, test",
-          eventDescriptionHTML: "<p>Sample HTML description</p>",
-          imageUrl: "",
-          gallery: [],
+        if (!eventData) {
+          setError("Event not found");
+          return;
+        }
+
+        const mappedEvent = {
+          id: eventData.id,
+          eventName:
+            eventData.title ||
+            eventData.eventName ||
+            eventData.eventTitle ||
+            "",
+          eventTitle: eventData.eventTitle || eventData.title || "",
+          eventType: eventData.eventType || eventData.type || "",
+          eventDate:
+            eventData.start_date || eventData.eventDate || eventData.date || "",
+          start_date: eventData.start_date || eventData.eventDate || "",
+          end_date: eventData.end_date || eventData.endDate || "",
+          timeframe: eventData.timeframe || "",
+          location: eventData.location || "",
+
+          // plain text only
+          eventDetails: eventData.eventDetails || "",
+
+          // HTML only
+          eventDescriptionHTML:
+            eventData.description || eventData.eventDescriptionHTML || "",
+
+          miniDescription:
+            eventData.short_description || eventData.miniDescription || "",
+          topics: eventData.topics || "",
+
+          imageUrl:
+            eventData.featured_image_url ||
+            eventData.imageUrl ||
+            eventData.coverImageUrl ||
+            "",
+          gallery: Array.isArray(eventData.galleries)
+            ? eventData.galleries
+            : Array.isArray(eventData.gallery)
+            ? eventData.gallery
+            : [],
+          status: eventData.status || "",
+          metadata: eventData.metadata || {},
         };
-        setEvent(data);
+
+        setEvent(mappedEvent);
       } catch (err) {
         console.error("Error fetching event:", err);
-        setError(err.message);
+        setError(err?.message || "Failed to load event");
       } finally {
         setLoading(false);
       }
@@ -106,13 +160,12 @@ export default function EventPage() {
 
   return (
     <main className="overflow-hidden">
-      {/* <!-- BREADCRUMBS SECTION START --> */}
       <section className="ul-breadcrumb ul-section-spacing">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">{event.eventName}</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
-              <a href="/">Home</a>
+              <Link href="/">Home</Link>
             </li>
             <li>
               <span className="separator">
@@ -120,7 +173,7 @@ export default function EventPage() {
               </span>
             </li>
             <li>
-              <a href="/events">Events</a>
+              <Link href="/past-events">Past Events</Link>
             </li>
             <li>
               <span className="separator">
@@ -131,23 +184,29 @@ export default function EventPage() {
           </ul>
         </div>
       </section>
-      {/* <!-- BREADCRUMBS SECTION END --> */}
 
       <div className="ul-container ul-section-spacing">
-        {/* Event Images Slider */}
         {event.gallery && event.gallery.length > 0 && (
           <div className="ul-project-details-img-slider swiper">
             <div className="swiper-wrapper">
-              {event.gallery.map((image, index) => (
-                <div key={index} className="swiper-slide">
-                  <div>
-                    <img
-                      src={image.image_url}
-                      alt={`Event gallery ${index + 1}`}
-                    />
+              {event.gallery.map((image, index) => {
+                const imageUrl =
+                  image.image_url || image.imageUrl || image.url || image;
+
+                return (
+                  <div key={image.id || index} className="swiper-slide">
+                    <div>
+                      <img
+                        src={imageUrl}
+                        alt={image.alt_text || `Event gallery ${index + 1}`}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="ul-project-details-slider-nav ul-slider-nav">
@@ -161,7 +220,6 @@ export default function EventPage() {
           </div>
         )}
 
-        {/* Cover Image if no gallery */}
         {(!event.gallery || event.gallery.length === 0) && event.imageUrl && (
           <div className="mb-4">
             <img
@@ -173,10 +231,10 @@ export default function EventPage() {
         )}
 
         <div className="row gx-5 gy-4 flex-column-reverse flex-lg-row">
-          {/* event details content */}
           <div className="col-md-8">
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
+
               {event.eventTitle && (
                 <h3 className="text-lg text-gray-600 mb-4">
                   {event.eventTitle}
@@ -211,7 +269,6 @@ export default function EventPage() {
             </div>
           </div>
 
-          {/* sidebar */}
           <div className="col-md-4">
             <div className="ul-project-details-infos">
               <h4 className="ul-project-details-infos-title">
@@ -220,40 +277,46 @@ export default function EventPage() {
               <ul className="ul-project-details-infos-list">
                 <li>
                   <span className="key">TYPE</span>:{" "}
-                  <span className="value">{event.eventType}</span>
+                  <span className="value">{event.eventType || "Event"}</span>
                 </li>
                 <li>
                   <span className="key">DATE</span>:{" "}
                   <span className="value">
-                    {new Date(event.eventDate).toLocaleDateString()}
+                    {event.eventDate ? formatDate(event.eventDate) : "TBA"}
                   </span>
                 </li>
-                {event.timeframe && (
+
+                {event.start_date && event.end_date ? (
+                  <li>
+                    <span className="key">TIME</span>:{" "}
+                    <span className="value">
+                      {formatTime(event.start_date)} -{" "}
+                      {formatTime(event.end_date)}
+                    </span>
+                  </li>
+                ) : event.timeframe ? (
                   <li>
                     <span className="key">TIME</span>:{" "}
                     <span className="value">{event.timeframe}</span>
                   </li>
-                )}
+                ) : null}
+
                 {event.location && (
                   <li>
                     <span className="key">LOCATION</span>:{" "}
                     <span className="value">{event.location}</span>
                   </li>
                 )}
-                <li>
-                  <span className="key">STATUS</span>:{" "}
-                  <span className="value">{event.status}</span>
-                </li>
-                {event.creatorUsername && (
+
+                {event.status && (
                   <li>
-                    <span className="key">CREATOR</span>:{" "}
-                    <span className="value">{event.creatorUsername}</span>
-                  </li>
-                )}
-                {event.topics && (
-                  <li>
-                    <span className="key">TOPICS</span>:{" "}
-                    <span className="value">{event.topics}</span>
+                    <span className="key">STATUS</span>:{" "}
+                    <span
+                      className="value"
+                      style={{ textTransform: "capitalize" }}
+                    >
+                      {event.status}
+                    </span>
                   </li>
                 )}
               </ul>
@@ -277,7 +340,6 @@ export default function EventPage() {
         </div>
       </div>
 
-      {/* SwiperManager init */}
       <SwiperManager configs={swiperConfigs} />
     </main>
   );

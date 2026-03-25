@@ -7,7 +7,7 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function Bright() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing bg-white">
+        <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">Bright </h2>
           <ul class="ul-breadcrumb-nav">

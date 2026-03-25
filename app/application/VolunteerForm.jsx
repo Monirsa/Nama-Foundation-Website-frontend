@@ -5,8 +5,8 @@ import { useToast } from "@/hooks/use-toast";
 import { apiClient } from "@/lib/api-client";
 
 // Centralized option lists (values match backend expectations)
-const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]; // display capitalized
-const TIMES = ["morning", "afternoon", "evening"]; // lowercase per API
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const TIMES = ["morning", "afternoon", "evening"];
 const INTERESTS = [
   "education",
   "community",
@@ -26,7 +26,7 @@ export default function VolunteerForm() {
       email: "",
       nationality: "",
       phone: "",
-      date_of_birth: "", // YYYY-MM-DD
+      date_of_birth: "",
       address_line_1: "",
       address_line_2: "",
       city: "",
@@ -36,9 +36,9 @@ export default function VolunteerForm() {
       languages: "",
       education_level: "",
       program_major: "",
-      available_days: [], // user picks
-      available_times: [], // user picks
-      interests: [], // user picks
+      available_days: [],
+      available_times: [],
+      interests: [],
       skills_experience: "",
       motivation: "",
       emergency_name: "",
@@ -47,6 +47,7 @@ export default function VolunteerForm() {
       reference_name: "",
       reference_contact: "",
       has_medical_condition: false,
+      condition_details: "",
       agrees_to_terms: false,
       application_type: "volunteer",
     }),
@@ -54,12 +55,11 @@ export default function VolunteerForm() {
   );
 
   const [formData, setFormData] = useState(initialData);
-  const [file, setFile] = useState(null); // PDF file
+  const [file, setFile] = useState(null);
   const fileInputRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
 
-  // ------- Generic handlers -------
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -81,11 +81,9 @@ export default function VolunteerForm() {
     setFile(f);
   };
 
-  // ------- Simple front-end validation -------
   const validate = () => {
     const errors = [];
 
-    // Basic required text fields
     const requiredText = [
       "first_name",
       "last_name",
@@ -94,32 +92,45 @@ export default function VolunteerForm() {
       "date_of_birth",
       "country",
     ];
+
     requiredText.forEach((k) => {
-      if (!String(formData[k] || "").trim()) errors.push(`${k} is required`);
+      if (!String(formData[k] || "").trim()) {
+        errors.push(`${k.replaceAll("_", " ")} is required`);
+      }
     });
 
     if (!formData.agrees_to_terms) {
       errors.push("You must agree to terms.");
     }
 
-    // Require at least one availability day/time and one interest
-    if (formData.available_days.length === 0)
+    if (formData.available_days.length === 0) {
       errors.push("Select at least one available day.");
-    if (formData.available_times.length === 0)
-      errors.push("Select at least one available time.");
-    if (formData.interests.length === 0)
-      errors.push("Select at least one interest.");
+    }
 
-    // Require PDF
-    if (!file) errors.push("Please upload your PDF (CV/Resume).");
-    else if (file.type !== "application/pdf") {
+    if (formData.available_times.length === 0) {
+      errors.push("Select at least one available time.");
+    }
+
+    if (formData.interests.length === 0) {
+      errors.push("Select at least one interest.");
+    }
+
+    if (formData.has_medical_condition && !String(formData.condition_details || "").trim()) {
+      errors.push("Condition details are required.");
+    }
+
+    if (!file) {
+      errors.push("Please upload your PDF (CV/Resume).");
+    } else if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
       errors.push("Only PDF files are accepted.");
     }
 
     return errors;
   };
 
-  // ------- Submit (multipart/form-data) -------
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -134,10 +145,10 @@ export default function VolunteerForm() {
     }
 
     setLoading(true);
+
     try {
       const payload = new FormData();
 
-      // Map fields to API keys (arrays as JSON strings; booleans as 'true'/'false')
       const apiData = {
         first_name: formData.first_name,
         last_name: formData.last_name,
@@ -167,16 +178,20 @@ export default function VolunteerForm() {
         reference_name: formData.reference_name,
         reference_contact: formData.reference_contact,
         has_medical_condition: formData.has_medical_condition,
+        condition_details: formData.condition_details,
       };
 
       Object.entries(apiData).forEach(([key, val]) => {
-        if (Array.isArray(val)) payload.append(key, JSON.stringify(val));
-        else if (typeof val === "boolean")
-          payload.append(key, val ? "true" : "false");
-        else payload.append(key, val ?? "");
+        if (Array.isArray(val)) {
+          val.forEach((item) => payload.append(`${key}[]`, item));
+        } else if (typeof val === "boolean") {
+          payload.append(key, val ? "1" : "0");
+        } else {
+          payload.append(key, val ?? "");
+        }
       });
 
-      // Resume file
+      // Change "resume" to "cv" if your Laravel backend expects "cv"
       payload.append("resume", file);
 
       await apiClient.postFormData("/applications", payload);
@@ -185,6 +200,7 @@ export default function VolunteerForm() {
         title: "Success!",
         description: "Application submitted successfully! ✅",
       });
+
       setFormData(initialData);
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -213,7 +229,6 @@ export default function VolunteerForm() {
 
       <div className="ul-inner-contact-container">
         <form className="ul-contact-form ul-form" onSubmit={handleSubmit}>
-          {/* Application Type */}
           <Section title="Application Type">
             <div className="form-group">
               <label className="mb-2" style={{ fontSize: 12, opacity: 0.9 }}>
@@ -241,6 +256,7 @@ export default function VolunteerForm() {
                     Volunteer
                   </span>
                 </label>
+
                 <label
                   className="d-flex align-items-center"
                   style={{ cursor: "pointer" }}
@@ -264,7 +280,6 @@ export default function VolunteerForm() {
             </div>
           </Section>
 
-          {/* Basic Info */}
           <Section title="Personal Information">
             <Row>
               <Input
@@ -319,7 +334,6 @@ export default function VolunteerForm() {
             </Row>
           </Section>
 
-          {/* Address */}
           <Section title="Address">
             <Row>
               <Input
@@ -335,6 +349,7 @@ export default function VolunteerForm() {
                 onChange={handleChange}
               />
             </Row>
+
             <Row>
               <Input
                 label="City"
@@ -349,6 +364,7 @@ export default function VolunteerForm() {
                 onChange={handleChange}
               />
             </Row>
+
             <Row>
               <Input
                 label="Zip Code"
@@ -366,7 +382,6 @@ export default function VolunteerForm() {
             </Row>
           </Section>
 
-          {/* Education & Languages */}
           <Section title="Education & Languages">
             <Row>
               <Input
@@ -382,6 +397,7 @@ export default function VolunteerForm() {
                 onChange={handleChange}
               />
             </Row>
+
             <Row>
               <Input
                 label="Languages (comma separated)"
@@ -393,7 +409,6 @@ export default function VolunteerForm() {
             </Row>
           </Section>
 
-          {/* Availability & Interests */}
           <Section title="Availability & Interests">
             <CheckboxGroup
               label="Available Days *"
@@ -415,7 +430,6 @@ export default function VolunteerForm() {
             />
           </Section>
 
-          {/* Skills & Motivation */}
           <Section title="Skills & Motivation">
             <Textarea
               label="Skills / Experience"
@@ -433,7 +447,6 @@ export default function VolunteerForm() {
             />
           </Section>
 
-          {/* Emergency & Reference */}
           <Section title="Emergency Contact & Reference">
             <Row>
               <Input
@@ -449,6 +462,7 @@ export default function VolunteerForm() {
                 onChange={handleChange}
               />
             </Row>
+
             <Row>
               <Input
                 label="Emergency Phone"
@@ -457,6 +471,7 @@ export default function VolunteerForm() {
                 onChange={handleChange}
               />
             </Row>
+
             <Row>
               <Input
                 label="Reference Name"
@@ -474,7 +489,6 @@ export default function VolunteerForm() {
             </Row>
           </Section>
 
-          {/* Health */}
           <Section title="Health">
             <div style={{ marginBottom: 16 }}>
               <label
@@ -511,7 +525,6 @@ export default function VolunteerForm() {
             )}
           </Section>
 
-          {/* File upload & Terms */}
           <Section title="Upload & Consent">
             <div
               style={{
@@ -542,6 +555,7 @@ export default function VolunteerForm() {
                   Resume/CV (PDF only) *
                 </label>
               </div>
+
               <div
                 style={{
                   fontSize: 14,
@@ -551,13 +565,15 @@ export default function VolunteerForm() {
               >
                 Click to browse or drag and drop your PDF file
               </div>
+
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="application/pdf"
+                accept="application/pdf,.pdf"
                 onChange={handleFileChange}
                 style={{ display: "none" }}
               />
+
               {file && (
                 <div
                   style={{
@@ -613,8 +629,6 @@ export default function VolunteerForm() {
   );
 }
 
-/* ---------- Small presentational helpers ---------- */
-
 function Section({ title, children }) {
   return (
     <div
@@ -667,16 +681,19 @@ function CheckboxGroup({ label, items, values, onToggle }) {
       <div className="mb-2" style={{ fontSize: 12, opacity: 0.9 }}>
         {label}
       </div>
+
       <div
         className="mb-2"
         style={{ fontSize: 11, color: "#6b7280", fontStyle: "italic" }}
       >
         You can select multiple options
       </div>
+
       <div className="d-flex flex-wrap" style={{ gap: 10 }}>
         {items.map((it) => {
           const checked = values.includes(it);
           const text = it.charAt(0).toUpperCase() + it.slice(1);
+
           return (
             <label
               key={it}
@@ -692,20 +709,18 @@ function CheckboxGroup({ label, items, values, onToggle }) {
                 cursor: "pointer",
                 userSelect: "none",
                 transition: "all 0.2s ease",
-              }}
-              onClick={(e) => {
-                e.preventDefault();
-                onToggle(it);
+                position: "relative",
               }}
             >
               <input
                 type="checkbox"
                 checked={checked}
-                onChange={(e) => {
-                  e.preventDefault();
-                  onToggle(it);
+                onChange={() => onToggle(it)}
+                style={{
+                  position: "absolute",
+                  opacity: 0,
+                  pointerEvents: "none",
                 }}
-                style={{ position: "absolute", inset: 0, opacity: 0 }}
               />
               <span style={{ fontSize: 14, fontWeight: 500 }}>{text}</span>
             </label>
@@ -714,14 +729,4 @@ function CheckboxGroup({ label, items, values, onToggle }) {
       </div>
     </div>
   );
-}
-
-/** Safely parse JSON error bodies (or return plain text) */
-async function safeJson(res) {
-  try {
-    const txt = await res.text();
-    return JSON.parse(txt);
-  } catch {
-    return { status: res.status, statusText: res.statusText };
-  }
 }

@@ -8,7 +8,7 @@ export default function ScholarshipHome() {
   return (
     <>
       {/* BREADCRUMBS SECTION START */}
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Scholarship-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">Scholarship</h2>
           <ul className="ul-breadcrumb-nav">

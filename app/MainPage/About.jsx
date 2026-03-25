@@ -9,7 +9,7 @@ export function About() {
             <div className="ul-about-imgs">
               <div className="img-wrapper">
                 <img
-                  src="/img/about-img.png"
+                  src="/img/about.jpg"
                   alt="Image"
                   className="img-about"
                 />
@@ -52,9 +52,7 @@ export function About() {
 
               <div className="ul-about-block">
                 <div className="block-left"></div>
-                <div className="block-right">
-                  <img src="/img/about-block-img.jpg" alt="Image" />
-                </div>
+
               </div>
 
               <div className="ul-about-bottom">

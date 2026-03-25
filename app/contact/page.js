@@ -47,7 +47,7 @@ export default function Collect() {
         message,
       });
 
-      const data = await apiClient.post("/contact", {
+      const data = await apiClient.post("/contact-requests", {
         name,
         email,
         subject,
@@ -89,7 +89,7 @@ export default function Collect() {
 
   return (
     <main>
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Contact-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title m-2">Contact us</h2>
           <ul className="ul-breadcrumb-nav">

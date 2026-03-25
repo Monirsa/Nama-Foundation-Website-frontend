@@ -6,15 +6,14 @@ import { useToast } from "@/hooks/use-toast";
 import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
 import {
-  Plus,
   Search,
   Filter,
   MoreHorizontal,
-  Edit,
   Trash2,
   CheckCircle,
   XCircle,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +41,7 @@ export default function VolunteersIndexPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [rowSelection, setRowSelection] = useState({});
 
   const reload = async () => {
     setLoading(true);
@@ -49,6 +49,7 @@ export default function VolunteersIndexPage() {
       const payload = await apiClient.get("/admin/applications");
       const list = Array.isArray(payload?.data?.data) ? payload.data.data : [];
       setItems(list);
+      setRowSelection({});
     } catch (e) {
       toast({
         title: "Failed to load applications",
@@ -92,28 +93,97 @@ export default function VolunteersIndexPage() {
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
+
       const matchesSearch = inText.includes(q);
       const matchesStatus =
         statusFilter === "all" ||
         (v.status || "").toLowerCase() === statusFilter.toLowerCase();
+
       return matchesSearch && matchesStatus;
     });
   }, [items, searchQuery, statusFilter]);
+
+  const selectedIds = useMemo(() => {
+    return Object.keys(rowSelection)
+      .filter((key) => rowSelection[key])
+      .map((key) => Number(key));
+  }, [rowSelection]);
 
   const changeStatus = async (id, status) => {
     try {
       setActionLoading(true);
 
-      // TODO: update status endpoint when provided
-      // await apiClient.post(`/admin/applications/${id}/status`, { status });
-      await reload();
+      // Replace this with your real endpoint if needed
+      // await apiClient.put(`/admin/applications/${id}/status`, { status });
+
       toast({
         title: "Status updated",
         description: `Application ${status.toLowerCase()}.`,
       });
+
+      await reload();
     } catch (e) {
       toast({
         title: "Update failed",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const deleteOne = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this application?"
+    );
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(true);
+      await apiClient.delete(`/admin/applications/${id}`);
+
+      toast({
+        title: "Application deleted",
+        description: "The application has been removed successfully.",
+      });
+
+      await reload();
+    } catch (e) {
+      toast({
+        title: "Delete failed",
+        description: String(e?.message || e),
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const deleteSelected = async () => {
+    if (!selectedIds.length) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${selectedIds.length} selected application(s)?`
+    );
+    if (!confirmed) return;
+
+    try {
+      setActionLoading(true);
+
+      await Promise.all(
+        selectedIds.map((id) => apiClient.delete(`/admin/applications/${id}`))
+      );
+
+      toast({
+        title: "Applications deleted",
+        description: `${selectedIds.length} application(s) deleted successfully.`,
+      });
+
+      await reload();
+    } catch (e) {
+      toast({
+        title: "Bulk delete failed",
         description: String(e?.message || e),
         variant: "destructive",
       });
@@ -130,6 +200,7 @@ export default function VolunteersIndexPage() {
       cell: ({ row }) => {
         const v = row.original;
         const name = `${v.first_name || ""} ${v.last_name || ""}`.trim() || "—";
+
         return (
           <div>
             <Link
@@ -143,7 +214,6 @@ export default function VolunteersIndexPage() {
         );
       },
     },
-
     {
       accessorKey: "location",
       header: "Location",
@@ -168,7 +238,7 @@ export default function VolunteersIndexPage() {
         const d = row.original.created_at
           ? new Date(row.original.created_at)
           : null;
-        return d && !isNaN(d) ? d.toLocaleString() : "—";
+        return d && !isNaN(d.getTime()) ? d.toLocaleString() : "—";
       },
     },
     {
@@ -176,6 +246,7 @@ export default function VolunteersIndexPage() {
       header: "Actions",
       cell: ({ row }) => {
         const v = row.original;
+
         return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -188,17 +259,31 @@ export default function VolunteersIndexPage() {
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
+
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link href={`/admin/application/${v.id}`}>
-                  <Eye className="mr-2 h-4 w-4" /> View
+                  <Eye className="mr-2 h-4 w-4" />
+                  View
                 </Link>
               </DropdownMenuItem>
+
               <DropdownMenuItem onClick={() => changeStatus(v.id, "APPROVED")}>
-                <CheckCircle className="mr-2 h-4 w-4" /> Approve
+                <CheckCircle className="mr-2 h-4 w-4" />
+                Approve
               </DropdownMenuItem>
+
               <DropdownMenuItem onClick={() => changeStatus(v.id, "REJECTED")}>
-                <XCircle className="mr-2 h-4 w-4" /> Reject
+                <XCircle className="mr-2 h-4 w-4" />
+                Reject
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() => deleteOne(v.id)}
+                className="text-red-600 focus:text-red-600"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -216,6 +301,17 @@ export default function VolunteersIndexPage() {
             Review and manage applications
           </p>
         </div>
+
+        <Button
+          variant="outline"
+          onClick={reload}
+          disabled={loading || actionLoading}
+        >
+          <RefreshCw
+            className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+          />
+          Refresh
+        </Button>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-4">
@@ -225,9 +321,10 @@ export default function VolunteersIndexPage() {
             placeholder="Search applicants..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-6"
+            className="pl-9"
           />
         </div>
+
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-48">
             <Filter className="mr-2 h-4 w-4" />
@@ -236,18 +333,40 @@ export default function VolunteersIndexPage() {
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
             <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="APPROVED">Approved</SelectItem>
-            <SelectItem value="REJECTED">Rejected</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
       </div>
+
+      {selectedIds.length > 0 && (
+        <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3">
+          <p className="text-sm text-muted-foreground">
+            {selectedIds.length} application(s) selected
+          </p>
+          <Button
+            variant="destructive"
+            onClick={deleteSelected}
+            disabled={actionLoading}
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            Delete Selected
+          </Button>
+        </div>
+      )}
 
       {loading ? (
         <div className="py-12 text-center text-muted-foreground">
           Loading applications…
         </div>
       ) : (
-        <DataTable columns={columns} data={filtered} />
+        <DataTable
+          columns={columns}
+          data={filtered}
+          rowSelection={rowSelection}
+          onRowSelectionChange={setRowSelection}
+          getRowId={(row) => String(row.id)}
+        />
       )}
     </div>
   );

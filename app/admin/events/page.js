@@ -56,32 +56,39 @@ export default function EventsIndexPage() {
   });
 
   const reload = async () => {
-    setLoading(true);
-    try {
-      // Use admin endpoint with authentication
-      const response = await apiClient.get(`/admin/events`);
+  setLoading(true);
+  try {
+    const response = await apiClient.get(`/admin/events`);
 
-      // Handle the new response structure
-      const list = Array.isArray(response?.data?.data)
-        ? response.data.data
-        : [];
-      const pagination = response?.data || {};
+    console.log("ADMIN EVENTS RESPONSE:", response);
 
-      setEvents(list);
-      setCount(pagination.total ?? list.length);
-    } catch (e) {
-      console.error("Failed to load events - Full error:", e);
-      console.error("Error message:", e.message);
-      console.error("Error status:", e.status);
-      console.error("Error response:", e.response);
+    const payload = response?.data?.data;
+    const list = Array.isArray(payload?.data)
+      ? payload.data
+      : Array.isArray(payload)
+      ? payload
+      : [];
 
-      sonnerToast.error("Failed to load events", {
-        description: String(e?.message || e),
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    const pagination =
+      payload && !Array.isArray(payload)
+        ? payload
+        : {};
+
+    setEvents(list);
+    setCount(pagination.total ?? list.length);
+  } catch (e) {
+    console.error("Failed to load events - Full error:", e);
+    console.error("Error message:", e.message);
+    console.error("Error status:", e.status);
+    console.error("Error response:", e.response);
+
+    sonnerToast.error("Failed to load events", {
+      description: String(e?.message || e),
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   useEffect(() => {
     reload();
@@ -149,15 +156,20 @@ export default function EventsIndexPage() {
 
       // Force a fresh reload by fetching events again with cache-busting
       const timestamp = Date.now();
-      const reloadResponse = await apiClient.get(
-        `/admin/events?t=${timestamp}`
-      );
-      const reloadList = Array.isArray(reloadResponse?.data?.data)
-        ? reloadResponse.data.data
-        : [];
-      const reloadPagination = reloadResponse?.data || {};
+      const reloadResponse = await apiClient.get(`/admin/events?t=${timestamp}`);
 
-      // Update state with fresh data from server
+      const reloadPayload = reloadResponse?.data?.data;
+      const reloadList = Array.isArray(reloadPayload?.data)
+        ? reloadPayload.data
+        : Array.isArray(reloadPayload)
+        ? reloadPayload
+        : [];
+
+      const reloadPagination =
+        reloadPayload && !Array.isArray(reloadPayload)
+          ? reloadPayload
+          : {};
+
       setEvents(reloadList);
       setCount(reloadPagination.total ?? reloadList.length);
     } catch (e) {
@@ -171,31 +183,32 @@ export default function EventsIndexPage() {
   };
 
   const handleDelete = (eventId) => {
-    setConfirmDialog({
-      open: true,
-      title: "Delete Event",
-      description:
-        "Are you sure you want to delete this event? This action cannot be undone.",
-      variant: "destructive",
-      onConfirm: async () => {
-        try {
-          setActionLoading(true);
-          await apiClient.delete(`/events/${eventId}`);
-          await reload();
-          sonnerToast.success("Event deleted", {
-            description: "The event has been successfully deleted.",
-          });
-        } catch (e) {
-          sonnerToast.error("Delete failed", {
-            description: String(e?.message || e),
-          });
-        } finally {
-          setActionLoading(false);
-          setConfirmDialog((prev) => ({ ...prev, open: false }));
-        }
-      },
-    });
-  };
+  setConfirmDialog({
+    open: true,
+    title: "Delete Event",
+    description:
+      "Are you sure you want to delete this event? This action cannot be undone.",
+    variant: "destructive",
+    onConfirm: async () => {
+      try {
+        setActionLoading(true);
+        await apiClient.delete(`/admin/events/${eventId}`);
+        await reload();
+        sonnerToast.success("Event deleted", {
+          description: "The event has been successfully deleted.",
+        });
+      } catch (e) {
+        console.error("Delete failed:", e);
+        sonnerToast.error("Delete failed", {
+          description: String(e?.message || e),
+        });
+      } finally {
+        setActionLoading(false);
+        setConfirmDialog((prev) => ({ ...prev, open: false }));
+      }
+    },
+  });
+};
 
   const handleBulkPublish = async () => {
     const selectedIds = Object.keys(rowSelection)

@@ -52,7 +52,7 @@ export default function EventPage() {
 
         // Map API response to component expected format
         // Handle different possible field names from API
-        const mappedEvent = {
+       const mappedEvent = {
           id: eventData.id,
           eventName:
             eventData.title ||
@@ -60,7 +60,12 @@ export default function EventPage() {
             eventData.eventTitle ||
             "",
           eventTitle: eventData.eventTitle || eventData.title || "",
-          eventType: eventData.eventType || eventData.type || "",
+          eventType:
+            eventData.eventType ||
+            eventData.type ||
+            eventData.metadata?.event_type ||
+            eventData.metadata?.type ||
+            "Event",
           eventDate:
             eventData.start_date || eventData.eventDate || eventData.date || "",
           start_date: eventData.start_date || eventData.eventDate || "",
@@ -157,7 +162,7 @@ export default function EventPage() {
   return (
     <main className="overflow-hidden">
       {/* <!-- BREADCRUMBS SECTION START --> */}
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">{event.eventName}</h2>
           <ul className="ul-breadcrumb-nav">
@@ -247,10 +252,6 @@ export default function EventPage() {
                 >
                   {event.miniDescription}
                 </p>
-              )}
-
-              {event.eventDetails && (
-                <p className="mb-4">{event.eventDetails}</p>
               )}
 
               {event.eventDescriptionHTML && (
@@ -352,16 +353,27 @@ export default function EventPage() {
               </ul>
 
               <div className="ul-footer-socials ul-project-details-infos-shares">
-                <a href="#">
+                <a
+                  href="https://www.facebook.com/namafoundation.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-facebook"></i>
                 </a>
-                <a href="#">
-                  <i className="flaticon-twitter"></i>
-                </a>
-                <a href="#">
+
+                <a
+                  href="https://www.linkedin.com/company/namafoundation/posts/?feedView=all"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-linkedin-big-logo"></i>
                 </a>
-                <a href="#">
+
+                <a
+                  href="https://www.youtube.com/@namafoundation1977"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-youtube"></i>
                 </a>
               </div>

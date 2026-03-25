@@ -7,7 +7,7 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function ACT() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing bg-white">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
             Africa Education <br />
@@ -61,10 +61,10 @@ export default function ACT() {
             <div className="col">
               <div className="ul-about-txt">
                 <span className="ul-section-sub-title ul-section-sub-title--2">
-                  Education Loans
+                  Africa Education Development Trust
                 </span>
                 <h2 className="ul-section-title">
-                  Africa Education Development Trust
+                  What is Africa Education Development Trust?
                 </h2>
                 <p className="ul-section-descr ">
                   Africa Education Development Trust project provides education

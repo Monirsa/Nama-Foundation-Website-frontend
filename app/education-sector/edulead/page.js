@@ -21,7 +21,7 @@ export default function EDULEAD() {
   ];
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">Edulead</h2>
           <ul class="ul-breadcrumb-nav">

@@ -1,126 +1,173 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { apiClient } from "@/lib/api-client";
 
-const WowInitializer = dynamic(() => import("../components/WowInitializer"), { ssr: false });
+const WowInitializer = dynamic(() => import("../components/WowInitializer"), {
+  ssr: false,
+});
 
 export default function EventsPage() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await apiClient.get("/events");
+        const payload = response?.data?.data;
+
+        const list = Array.isArray(payload?.data)
+          ? payload.data
+          : Array.isArray(payload)
+          ? payload
+          : [];
+
+        setEvents(list);
+      } catch (err) {
+        console.error("Failed to load past events:", err);
+        setError(err?.message || "Failed to load events");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  const pastEvents = useMemo(() => {
+        const now = new Date();
+
+        return events
+            .filter((event) => {
+            if (!event?.start_date) return false;
+
+            const eventDate = new Date(event.start_date);
+            const status = (event?.status || "").toLowerCase();
+
+            return !isNaN(eventDate) && eventDate < now && status === "published";
+            })
+            .sort((a, b) => new Date(b.start_date) - new Date(a.start_date));
+        }, [events]);
+
   return (
     <main>
       <WowInitializer />
-      {/* // <!-- BREADCRUMBS SECTION START --> */}
-      <section class="ul-breadcrumb ul-section-spacing">
-        <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">Events</h2>
-          <ul class="ul-breadcrumb-nav">
+
+      <section className="ul-breadcrumb ul-section-spacing Events-header">
+        <div className="ul-container">
+          <h2 className="ul-breadcrumb-title">Past Events</h2>
+          <ul className="ul-breadcrumb-nav">
             <li>
-              <a href="index.html">Home</a>
+              <Link href="/">Home</Link>
             </li>
             <li>
-              <span class="separator">
-                <i class="flaticon-right"></i>
+              <span className="separator">
+                <i className="flaticon-right"></i>
               </span>
             </li>
-            <li>Events</li>
+            <li>Past Events</li>
           </ul>
         </div>
       </section>
-      <section class="ul-section-spacing">
-            <div class="ul-container">
-                {/* <!-- events --> */}
-                <div class="ul-events-wrapper">
-                    <div class="row ul-bs-row row-cols-lg-2 row-cols-1">
-                        {/* <!-- single event --> */}
-                        <div class="col wow animate__fadeInUp">
-                            <div class="ul-event ul-event--inner mb-3" data-wow-duration=".6s" data-wow-offset="100">
-                                <div class="ul-event-img">
-                                    <img src="/img/event-img.jpg" alt="Event Image"/>
-                                    <span class="date">29 <span>July</span></span>
-                                </div>
-                                <div class="ul-event-txt">
-                                    <h3 class="ul-event-title"><a href="event-details.html">Manager Disapproved of the Most Recent Work.</a></h3>
-                                    <p class="ul-event-descr">Dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernaturaut</p>
-                                    <div class="ul-event-info">
-                                        <span class="ul-event-info-title">Venue</span>
-                                        <p class="ul-event-info-descr">350 5th AveNew York, NY 118 United States</p>
-                                    </div>
-                                    <a href="event-details.html" class="ul-btn"><i class="flaticon-fast-forward-double-right-arrows-symbol"></i> Event Details</a>
-                                </div>
-                            </div>
+
+      <section className="ul-section-spacing">
+        <div className="ul-container">
+          <div className="ul-events-wrapper">
+            {loading ? (
+              <div className="text-center py-5">
+                <h3>Loading past events...</h3>
+              </div>
+            ) : error ? (
+              <div className="text-center py-5">
+                <h3>Error loading events</h3>
+                <p>{error}</p>
+              </div>
+            ) : pastEvents.length === 0 ? (
+              <div className="text-center py-5">
+                <h3>No past events found</h3>
+              </div>
+            ) : (
+              <div className="row ul-bs-row row-cols-lg-2 row-cols-1">
+                {pastEvents.map((event, index) => {
+                  const eventDate = event?.start_date
+                    ? new Date(event.start_date)
+                    : null;
+
+                  const day =
+                    eventDate && !isNaN(eventDate) ? eventDate.getDate() : "";
+                  const month =
+                    eventDate && !isNaN(eventDate)
+                      ? eventDate.toLocaleString("en-US", { month: "short" })
+                      : "";
+
+                  return (
+                    <div
+                      className="col wow animate__fadeInUp"
+                      key={event.id}
+                    >
+                      <div
+                        className={`ul-event ul-event--inner ${
+                          index % 2 === 0 ? "mb-3" : ""
+                        }`}
+                        data-wow-duration=".6s"
+                        data-wow-offset="100"
+                      >
+                        <div className="ul-event-img">
+                          <img
+                            src={
+                              event.featured_image_url || "/img/event-img.jpg"
+                            }
+                            alt={event.title || "Event Image"}
+                          />
+                          <span className="date">
+                            {day} <span>{month}</span>
+                          </span>
                         </div>
 
-                        {/* <!-- single event --> */}
-                        <div class="col wow animate__fadeInUp">
-                            <div class="ul-event ul-event--inner">
-                                <div class="ul-event-img">
-                                    <img src="/img/blog-b-1.jpg" alt="Event Image"/>
-                                    <span class="date">29 <span>July</span></span>
-                                </div>
-                                <div class="ul-event-txt">
-                                    <h3 class="ul-event-title"><a href="event-details.html">Manager Disapproved of the Most Recent Work.</a></h3>
-                                    <p class="ul-event-descr">Dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernaturaut</p>
-                                    <div class="ul-event-info">
-                                        <span class="ul-event-info-title">Venue</span>
-                                        <p class="ul-event-info-descr">350 5th AveNew York, NY 118 United States</p>
-                                    </div>
-                                    <a href="event-details.html" class="ul-btn"><i class="flaticon-fast-forward-double-right-arrows-symbol"></i> Event Details</a>
-                                </div>
-                            </div>
-                        </div>
+                        <div className="ul-event-txt">
+                          <h3 className="ul-event-title">
+                            <Link href={`/past-events/${event.id}`}>
+                              {event.title}
+                            </Link>
+                          </h3>
 
-                        {/* <!-- single event --> */}
-                        <div class="col wow animate__fadeInUp">
-                            <div class="ul-event ul-event--inner">
-                                <div class="ul-event-img">
-                                    <img src="/img/blog-b-2.jpg" alt="Event Image"/>
-                                    <span class="date">29 <span>July</span></span>
-                                </div>
-                                <div class="ul-event-txt">
-                                    <h3 class="ul-event-title"><a href="event-details.html">Manager Disapproved of the Most Recent Work.</a></h3>
-                                    <p class="ul-event-descr">Dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernaturaut</p>
-                                    <div class="ul-event-info">
-                                        <span class="ul-event-info-title">Venue</span>
-                                        <p class="ul-event-info-descr">350 5th AveNew York, NY 118 United States</p>
-                                    </div>
-                                    <a href="event-details.html" class="ul-btn"><i class="flaticon-fast-forward-double-right-arrows-symbol"></i> Event Details</a>
-                                </div>
-                            </div>
-                        </div>
+                          <p className="ul-event-descr">
+                            {event.short_description ||
+                              event.description ||
+                              "No description available."}
+                          </p>
 
-                        {/* <!-- single event --> */}
-                        <div class="col wow animate__fadeInUp">
-                            <div class="ul-event ul-event--inner">
-                                <div class="ul-event-img">
-                                    <img src="/img/blog-3.jpg" alt="Event Image"/>
-                                    <span class="date">29 <span>July</span></span>
-                                </div>
-                                <div class="ul-event-txt">
-                                    <h3 class="ul-event-title"><a href="event-details.html">Manager Disapproved of the Most Recent Work.</a></h3>
-                                    <p class="ul-event-descr">Dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernaturaut</p>
-                                    <div class="ul-event-info">
-                                        <span class="ul-event-info-title">Venue</span>
-                                        <p class="ul-event-info-descr">350 5th AveNew York, NY 118 United States</p>
-                                    </div>
-                                    <a href="event-details.html" class="ul-btn"><i class="flaticon-fast-forward-double-right-arrows-symbol"></i> Event Details</a>
-                                </div>
-                            </div>
+                          <div className="ul-event-info">
+                            <span className="ul-event-info-title">Venue</span>
+                            <p className="ul-event-info-descr">
+                              {event.location || "TBD"}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/past-events/${event.id}`}
+                            className="ul-btn"
+                          >
+                            <i className="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
+                            Event Details
+                          </Link>
                         </div>
+                      </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="ul-pagination">
-                <ul>
-                    <li><a href="#"><i class="flaticon-back"></i></a></li>
-                    <li class="pages">
-                        <a href="#" class="active">1</a>
-                        <a href="#">2</a>
-                        <a href="#">3</a>
-                    </li>
-                    <li><a href="#"><i class="flaticon-next"></i></a></li>
-                </ul>
-            </div>
-        </section>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

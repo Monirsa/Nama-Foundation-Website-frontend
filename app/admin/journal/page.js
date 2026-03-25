@@ -19,7 +19,15 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { Filter, Search, Download, Plus, Loader2, Trash2 } from "lucide-react";
+import {
+  Filter,
+  Search,
+  Download,
+  Plus,
+  Loader2,
+  Trash2,
+  Pencil,
+} from "lucide-react";
 
 const STATUS_FILTERS = [
   { value: "ALL", label: "All statuses" },
@@ -27,9 +35,13 @@ const STATUS_FILTERS = [
   { value: "published", label: "Published" },
 ];
 
-const PLACEHOLDER_COVER = "/img/image.png";
+const TYPE_FILTERS = [
+  { value: "ALL", label: "All types" },
+  { value: "nama_insight", label: "NAMA Insight" },
+  { value: "impact_report", label: "Impact Report" },
+];
 
-// Removed normalizeTags function as tags field is no longer needed
+const PLACEHOLDER_COVER = "/img/image.png";
 
 const resolveAssetPath = (assetPath, fallback = PLACEHOLDER_COVER) => {
   if (!assetPath) return fallback;
@@ -51,6 +63,11 @@ const formatDate = (value) => {
   });
 };
 
+const formatResourceType = (type) => {
+  if (type === "impact_report") return "Impact Report";
+  return "NAMA Insight";
+};
+
 export default function AdminJournalisPage() {
   const { toast } = useToast();
   const router = useRouter();
@@ -61,6 +78,7 @@ export default function AdminJournalisPage() {
   const [deletingId, setDeletingId] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [typeFilter, setTypeFilter] = useState("ALL");
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState(null);
 
@@ -69,12 +87,10 @@ export default function AdminJournalisPage() {
     try {
       const response = await apiClient.get(`/admin/journals?ts=${Date.now()}`);
 
-      // Handle response structure: { success: true, data: { data: [...], current_page, ... } }
       let list = [];
       let paginationData = null;
 
       if (response?.success && response?.data) {
-        // New structure: { success: true, data: { data: [...], ... } }
         const responseData = response.data;
         list = Array.isArray(responseData.data) ? responseData.data : [];
         paginationData = {
@@ -84,7 +100,6 @@ export default function AdminJournalisPage() {
           per_page: responseData.per_page ?? 15,
         };
       } else if (Array.isArray(response?.data?.data)) {
-        // Fallback: { data: { data: [...] } }
         list = response.data.data;
         paginationData = {
           current_page: response.data.current_page ?? 1,
@@ -93,7 +108,6 @@ export default function AdminJournalisPage() {
           per_page: response.data.per_page ?? 15,
         };
       } else if (Array.isArray(response)) {
-        // Direct array response
         list = response;
       }
 
@@ -101,6 +115,7 @@ export default function AdminJournalisPage() {
         const statusValueRaw =
           typeof item.status === "string" ? item.status.trim() : "";
         const statusValue = (statusValueRaw || "draft").toLowerCase();
+
         return {
           id: item.id ?? index + 1,
           title: item.title ?? "Untitled journal",
@@ -108,6 +123,10 @@ export default function AdminJournalisPage() {
           publication_date: item.publication_date ?? null,
           published_at: item.published_at ?? null,
           category: item.category ?? "general",
+          resource_type: (item.resource_type || "nama_insight")
+            .toString()
+            .toLowerCase()
+            .trim(),
           content: item.content ?? "",
           excerpt: item.excerpt ?? "",
           status: statusValue,
@@ -119,7 +138,6 @@ export default function AdminJournalisPage() {
           cover_image_url: item.cover_image_url ?? "",
           created_at: item.created_at,
           updated_at: item.updated_at,
-          published_at: item.published_at,
         };
       });
 
@@ -128,7 +146,7 @@ export default function AdminJournalisPage() {
     } catch (error) {
       console.error("Failed to load journals", error);
       toast({
-        title: "Failed to load journals",
+        title: "Failed to load resources",
         description: error?.message ?? "An unexpected error occurred.",
         variant: "destructive",
       });
@@ -139,15 +157,12 @@ export default function AdminJournalisPage() {
     }
   };
 
-  // Initialize token when component mounts
   useEffect(() => {
     const token = authService.getStoredToken();
     if (token) {
-      console.log("Token found in journal page:", token);
       apiClient.setToken(token);
       reload();
     } else {
-      console.log("No token found, redirecting to login");
       router.push("/login");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,22 +170,30 @@ export default function AdminJournalisPage() {
 
   const filteredJournals = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+
     return journals.filter((journal) => {
       const statusKey = (journal.status || "").trim().toLowerCase();
+      const typeKey = (journal.resource_type || "").trim().toLowerCase();
+
       const matchesStatus =
         statusFilter === "ALL" || statusKey === statusFilter;
-      if (!query) return matchesStatus;
+
+      const matchesType = typeFilter === "ALL" || typeKey === typeFilter;
+
+      if (!query) return matchesStatus && matchesType;
+
       const blob =
-        `${journal.title} ${journal.description} ${journal.content} ${journal.excerpt}`.toLowerCase();
-      return matchesStatus && blob.includes(query);
+        `${journal.title} ${journal.description} ${journal.content} ${journal.excerpt} ${journal.category}`.toLowerCase();
+
+      return matchesStatus && matchesType && blob.includes(query);
     });
-  }, [journals, searchQuery, statusFilter]);
+  }, [journals, searchQuery, statusFilter, typeFilter]);
 
   const changeStatus = useCallback(
     async (journal) => {
       if (!journal?.id) {
         toast({
-          title: "Missing journal id",
+          title: "Missing resource id",
           description: "Unable to update status for this entry.",
           variant: "destructive",
         });
@@ -181,24 +204,23 @@ export default function AdminJournalisPage() {
       if (!token) {
         toast({
           title: "Authentication required",
-          description: "Please log in again to update journal status.",
+          description: "Please log in again to update resource status.",
           variant: "destructive",
         });
         router.push("/login");
         return;
       }
+
       apiClient.setToken(token);
 
       setUpdatingId(journal.id);
       try {
         await apiClient.patch(`/admin/journals/${journal.id}/status`, {});
-
-        // Always reload so we display whatever the backend set (draft/published)
         await reload();
 
         toast({
           title: "Status updated",
-          description: "Journal status changed successfully.",
+          description: "Resource status changed successfully.",
         });
       } catch (error) {
         console.error("Failed to update journal status", error);
@@ -211,21 +233,20 @@ export default function AdminJournalisPage() {
         setUpdatingId(null);
       }
     },
-    [toast, reload, router]
+    [toast, router]
   );
 
   const deleteJournal = useCallback(
     async (journal) => {
       if (!journal?.id) {
         toast({
-          title: "Missing journal id",
+          title: "Missing resource id",
           description: "Unable to delete this entry.",
           variant: "destructive",
         });
         return;
       }
 
-      // Confirm deletion
       if (
         !confirm(
           `Are you sure you want to delete "${journal.title}"? This action cannot be undone.`
@@ -241,13 +262,13 @@ export default function AdminJournalisPage() {
         setJournals((prev) => prev.filter((item) => item.id !== journal.id));
 
         toast({
-          title: "Journal deleted",
-          description: "The journal has been deleted successfully.",
+          title: "Resource deleted",
+          description: "The item has been deleted successfully.",
         });
       } catch (error) {
         console.error("Failed to delete journal", error);
         toast({
-          title: "Failed to delete journal",
+          title: "Failed to delete resource",
           description: error?.message ?? "An unexpected error occurred.",
           variant: "destructive",
         });
@@ -263,7 +284,7 @@ export default function AdminJournalisPage() {
       createSelectionColumn(),
       {
         accessorKey: "title",
-        header: "Journal",
+        header: "Resource",
         cell: ({ row }) => {
           const journal = row.original;
           return (
@@ -271,7 +292,7 @@ export default function AdminJournalisPage() {
               <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 border-slate-200 shadow-sm">
                 <Image
                   src={journal.cover_image || PLACEHOLDER_COVER}
-                  alt={journal.title || "Journal cover"}
+                  alt={journal.title || "Resource cover"}
                   fill
                   sizes="64px"
                   className="object-cover"
@@ -293,6 +314,22 @@ export default function AdminJournalisPage() {
                 ) : null}
               </div>
             </div>
+          );
+        },
+      },
+      {
+        accessorKey: "resource_type",
+        header: "Type",
+        cell: ({ row }) => {
+          const type = row.original.resource_type;
+
+          return (
+            <Badge
+              variant="secondary"
+              className="bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-700 border-amber-200 hover:from-amber-100 hover:to-yellow-100 px-3 py-1 font-medium"
+            >
+              {formatResourceType(type)}
+            </Badge>
           );
         },
       },
@@ -335,12 +372,24 @@ export default function AdminJournalisPage() {
           const pdfPath = journal.journal_pdf_url || journal.journal_pdf;
           const disabledDownload = !pdfPath || pdfPath === "/";
           const isPublished = statusKey === "published";
-          const nextStatus = isPublished ? "draft" : "published";
           const isUpdating = updatingId === journal.id;
           const isDeleting = deletingId === journal.id;
 
           return (
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                asChild
+                disabled={isUpdating || isDeleting}
+                className="h-9 px-4 border-amber-300 text-amber-700 hover:bg-amber-50 hover:border-amber-400 font-medium transition-all duration-200"
+              >
+                <Link href={`/admin/journal/${journal.id}`}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit
+                </Link>
+              </Button>
+
               <Button
                 variant={isPublished ? "outline" : "default"}
                 size="sm"
@@ -357,6 +406,7 @@ export default function AdminJournalisPage() {
                 ) : null}
                 {isPublished ? "Mark Draft" : "Publish"}
               </Button>
+
               <Button
                 variant="outline"
                 size="sm"
@@ -373,6 +423,7 @@ export default function AdminJournalisPage() {
                   Download PDF
                 </Link>
               </Button>
+
               <Button
                 variant="destructive"
                 size="sm"
@@ -398,15 +449,14 @@ export default function AdminJournalisPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
       <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div className="space-y-2">
               <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-                Research Journals
+                Resources
               </h1>
               <p className="text-slate-600 text-lg">
-                Manage published and in-progress journal entries for the
+                Manage NAMA Insight and Impact Report resources for the
                 foundation.
               </p>
             </div>
@@ -428,14 +478,13 @@ export default function AdminJournalisPage() {
                 className="h-10 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
               >
                 <Link href="/admin/journal/new">
-                  <Plus className="mr-2 h-4 w-4" /> New Journal
+                  <Plus className="mr-2 h-4 w-4" /> New Resource
                 </Link>
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Search and Filter Section */}
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex flex-col gap-4 md:flex-row">
             <div className="relative flex-1">
@@ -447,6 +496,7 @@ export default function AdminJournalisPage() {
                 className="pl-12 h-12 text-base border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg"
               />
             </div>
+
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full md:w-56 h-12 border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg">
                 <Filter className="mr-3 h-5 w-5 text-slate-400" />
@@ -460,16 +510,29 @@ export default function AdminJournalisPage() {
                 ))}
               </SelectContent>
             </Select>
+
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-full md:w-56 h-12 border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg">
+                <Filter className="mr-3 h-5 w-5 text-slate-400" />
+                <SelectValue placeholder="Filter by type" />
+              </SelectTrigger>
+              <SelectContent>
+                {TYPE_FILTERS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        {/* Table Section */}
         {loading ? (
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12">
             <div className="flex flex-col items-center justify-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
               <p className="text-slate-600 text-lg font-medium">
-                Loading journals...
+                Loading resources...
               </p>
             </div>
           </div>
@@ -484,6 +547,7 @@ export default function AdminJournalisPage() {
                 initialSorting={[{ id: "created_at", desc: true }]}
               />
             </div>
+
             {pagination && (
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
                 <div className="flex items-center justify-between text-sm text-slate-600">

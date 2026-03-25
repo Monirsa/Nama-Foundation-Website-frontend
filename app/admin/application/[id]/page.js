@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
 import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft } from "lucide-react";
 
 export default function VolunteerDetailPage() {
   const params = useParams();
@@ -91,6 +92,17 @@ export default function VolunteerDetailPage() {
 
   return (
     <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <Button
+          variant="outline"
+          onClick={() => router.back()}
+          className="mb-2"
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back
+        </Button>
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">
@@ -203,6 +215,7 @@ export default function VolunteerDetailPage() {
                 className="text-primary"
                 href={item.resume_url}
                 target="_blank"
+                rel="noreferrer"
               >
                 Download Resume
               </a>

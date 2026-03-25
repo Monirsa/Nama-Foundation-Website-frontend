@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import "swiper/css";
 import SwiperManager from "../../js/SwiperManager";
+import { apiClient } from "@/lib/api-client";
 
 export default function EventPage() {
   const params = useParams();
@@ -15,30 +17,50 @@ export default function EventPage() {
     const fetchEvent = async () => {
       try {
         setLoading(true);
+        setError(null);
 
-        // TODO: Replace with new API implementation
-        console.log(`Fetching past event ${params.id}...`);
+        const response = await apiClient.get(`/events/${params.id}`);
+        console.log("Past event detail response:", response);
 
-        // Mock event data
-        const data = {
-          id: parseInt(params.id),
-          eventName: "Past Sample Event",
-          eventTitle: "Past Sample Event Title",
-          eventType: "Workshop",
-          eventDate: "2023-12-15T10:00:00Z",
-          timeframe: "10:00 AM - 4:00 PM",
-          location: "Sample Location",
-          eventDetails: "Past sample event details",
-          miniDescription: "Past sample mini description",
-          topics: "past, sample, test",
-          eventDescriptionHTML: "<p>Past sample HTML description</p>",
-          imageUrl: "",
-          gallery: [],
+        const data = response?.data?.data || response?.data || response;
+
+        if (!data || !data.id) {
+          throw new Error("Event not found");
+        }
+
+        const mappedEvent = {
+          id: data.id,
+          eventName: data.title || "",
+          eventTitle: data.short_description || "",
+          eventType: data.event_type || "Event",
+          eventDate: data.start_date || "",
+          start_date: data.start_date || "",
+          end_date: data.end_date || "",
+          timeframe:
+            data.start_date && data.end_date
+              ? `${new Date(data.start_date).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })} - ${new Date(data.end_date).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}`
+              : "",
+          location: data.location || "",
+          eventDetails: data.eventDetails || "",
+          miniDescription: data.short_description || "",
+          topics: data.topics || "",
+          eventDescriptionHTML: data.description || data.eventDescriptionHTML || "",
+          imageUrl: data.featured_image_url || "",
+          gallery: Array.isArray(data.galleries) ? data.galleries : [],
+          status: data.status || "",
+          creatorUsername: data.creatorUsername || "",
         };
-        setEvent(data);
+
+        setEvent(mappedEvent);
       } catch (err) {
         console.error("Error fetching event:", err);
-        setError(err.message);
+        setError(err?.message || "Failed to load event");
       } finally {
         setLoading(false);
       }
@@ -106,13 +128,12 @@ export default function EventPage() {
 
   return (
     <main className="overflow-hidden">
-      {/* <!-- BREADCRUMBS SECTION START --> */}
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">{event.eventName}</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
-              <a href="/">Home</a>
+              <Link href="/">Home</Link>
             </li>
             <li>
               <span className="separator">
@@ -120,7 +141,7 @@ export default function EventPage() {
               </span>
             </li>
             <li>
-              <a href="/past-events">Past Events</a>
+              <Link href="/past-events">Past Events</Link>
             </li>
             <li>
               <span className="separator">
@@ -131,10 +152,8 @@ export default function EventPage() {
           </ul>
         </div>
       </section>
-      {/* <!-- BREADCRUMBS SECTION END --> */}
 
       <div className="ul-container ul-section-spacing">
-        {/* Event Images Slider */}
         {event.gallery && event.gallery.length > 0 && (
           <div className="ul-project-details-img-slider swiper">
             <div className="swiper-wrapper">
@@ -143,7 +162,7 @@ export default function EventPage() {
                   <div>
                     <img
                       src={image.image_url}
-                      alt={`Event gallery ${index + 1}`}
+                      alt={image.alt_text || `Event gallery ${index + 1}`}
                     />
                   </div>
                 </div>
@@ -161,7 +180,6 @@ export default function EventPage() {
           </div>
         )}
 
-        {/* Cover Image if no gallery */}
         {(!event.gallery || event.gallery.length === 0) && event.imageUrl && (
           <div className="mb-4">
             <img
@@ -173,10 +191,10 @@ export default function EventPage() {
         )}
 
         <div className="row gx-5 gy-4 flex-column-reverse flex-lg-row">
-          {/* event details content */}
           <div className="col-md-8">
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
+
               {event.eventTitle && (
                 <h3 className="text-lg text-gray-600 mb-4">
                   {event.eventTitle}
@@ -189,9 +207,7 @@ export default function EventPage() {
                 </p>
               )}
 
-              {event.eventDetails && (
-                <p className="mb-4">{event.eventDetails}</p>
-              )}
+              {event.eventDetails && <p className="mb-4">{event.eventDetails}</p>}
 
               {event.eventDescriptionHTML && (
                 <div
@@ -201,17 +217,9 @@ export default function EventPage() {
                   }}
                 />
               )}
-
-              {event.topics && (
-                <div className="mb-4">
-                  <h3 className="ul-event-details-inner-title">Topics</h3>
-                  <p className="ul-event-details-descr">{event.topics}</p>
-                </div>
-              )}
             </div>
           </div>
 
-          {/* sidebar */}
           <div className="col-md-4">
             <div className="ul-project-details-infos">
               <h4 className="ul-project-details-infos-title">
@@ -225,7 +233,9 @@ export default function EventPage() {
                 <li>
                   <span className="key">DATE</span>:{" "}
                   <span className="value">
-                    {new Date(event.eventDate).toLocaleDateString()}
+                    {event.eventDate
+                      ? new Date(event.eventDate).toLocaleDateString()
+                      : "—"}
                   </span>
                 </li>
                 {event.timeframe && (
@@ -240,10 +250,12 @@ export default function EventPage() {
                     <span className="value">{event.location}</span>
                   </li>
                 )}
-                <li>
-                  <span className="key">STATUS</span>:{" "}
-                  <span className="value">{event.status}</span>
-                </li>
+                {event.status && (
+                  <li>
+                    <span className="key">STATUS</span>:{" "}
+                    <span className="value">{event.status}</span>
+                  </li>
+                )}
                 {event.creatorUsername && (
                   <li>
                     <span className="key">CREATOR</span>:{" "}
@@ -259,16 +271,27 @@ export default function EventPage() {
               </ul>
 
               <div className="ul-footer-socials ul-project-details-infos-shares">
-                <a href="#">
+                <a
+                  href="https://www.facebook.com/namafoundation.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-facebook"></i>
                 </a>
-                <a href="#">
-                  <i className="flaticon-twitter"></i>
-                </a>
-                <a href="#">
+
+                <a
+                  href="https://www.linkedin.com/company/namafoundation/posts/?feedView=all"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-linkedin-big-logo"></i>
                 </a>
-                <a href="#">
+
+                <a
+                  href="https://www.youtube.com/@namafoundation1977"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <i className="flaticon-youtube"></i>
                 </a>
               </div>
@@ -277,7 +300,6 @@ export default function EventPage() {
         </div>
       </div>
 
-      {/* SwiperManager init */}
       <SwiperManager configs={swiperConfigs} />
     </main>
   );

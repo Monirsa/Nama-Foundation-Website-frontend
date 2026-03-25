@@ -8,7 +8,7 @@ export default function Roots() {
 
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">Roots</h2>
           <ul class="ul-breadcrumb-nav">

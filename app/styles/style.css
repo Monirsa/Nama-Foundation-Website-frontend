@@ -380,8 +380,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: clamp(7px, 0.53vw, 10px);
-  padding: 0 clamp(6px, 0.47vw, 9px);
-  padding-right: clamp(12px, 0.89vw, 17px);
+  padding: 0 clamp(16px, 1.2vw, 24px); /* equal left & right padding */
   font-weight: 800;
   font-size: clamp(13px, 0.84vw, 16px);
   position: relative;
@@ -3257,7 +3256,7 @@ button {
 } */
 
 .ul-stats-item {
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 2px solid #d4af37; /* gold border */
   padding: 15px;
   aspect-ratio: 1/1;
   border-radius: 999px;
@@ -3265,12 +3264,11 @@ button {
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  background: no-repeat center center/cover;
-  background-image: url(/img/stat-bg.png);
+  background: linear-gradient(135deg, #d4af37, #f5d76e); /* gold background */
   transition: 0.4s ease;
   position: relative;
   z-index: 1;
-  color: var(--white);
+  color: white; /* keep text white */
 }
 .ul-stats-item::before {
   position: absolute;
@@ -6976,4 +6974,82 @@ button.swiper-pagination-bullet {
   .border-start-lg{
     border-left:1px solid #dfe6f0;
   }
+}
+
+/* ===============================
+   Header Search Bar (Dropdown)
+   =============================== */
+
+.header-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.header-search-bar {
+  position: absolute;
+  top: 45px;
+  right: 0;
+  width: 260px;
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.12);
+  padding: 8px;
+  display: flex;
+  gap: 6px;
+
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition: all 0.3s ease;
+}
+
+.header-search-bar input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 7px 10px;
+  font-size: 14px;
+  background: transparent;
+}
+
+.header-search-bar button {
+  border: none;
+  background: var(--ul-primary);
+  color: var(--white);
+  border-radius: 6px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.header-search-bar.open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.search-results{
+position:absolute;
+top:45px;
+left:0;
+width:100%;
+background:white;
+box-shadow:0 10px 30px rgba(0,0,0,0.1);
+border-radius:6px;
+overflow:hidden;
+z-index:1000;
+}
+
+.search-result-item{
+padding:10px 14px;
+cursor:pointer;
+border-bottom:1px solid #eee;
+font-size:14px;
+}
+
+.search-result-item:hover{
+background:#f5f5f5;
 }

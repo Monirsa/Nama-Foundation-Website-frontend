@@ -1,16 +1,23 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: "standalone",
+
   experimental: {
     serverActions: {
       bodySizeLimit: "100mb",
     },
   },
+
   images: {
     remotePatterns: [
       {
+        protocol: "http",
+        hostname: "api.namafoundation.org",
+        pathname: "/**",
+      },
+      {
         protocol: "https",
-        hostname: "irfad-test-2.s3.ap-southeast-2.amazonaws.com",
-        port: "",
+        hostname: "api.namafoundation.org",
         pathname: "/**",
       },
     ],

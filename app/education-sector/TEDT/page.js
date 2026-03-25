@@ -7,10 +7,10 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function ACT() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing bg-white">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
-            Africa Education <br/>Development Trust
+            Tanzania Education <br/>Development Trust
           </h2>
           <ul class="ul-breadcrumb-nav">
             <li>
@@ -29,7 +29,7 @@ export default function ACT() {
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>AEDT</li>
+            <li>TEDT</li>
           </ul>
         </div>
       </section>
@@ -60,15 +60,13 @@ export default function ACT() {
             <div className="col">
               <div className="ul-about-txt">
                 <span className="ul-section-sub-title ul-section-sub-title--2">
-                  Africa Education Development Trust
+                  Tanzania Education Development Trust
                 </span>
                 <h2 className="ul-section-title">
-                  Attitude Cultivates Transformation{" "}
+                  What is Tanzania Education Development Trust?{" "}
                 </h2>
                 <p className="ul-section-descr ">
-                  Africa Education Development Trust project provides education
-                  financial assistance to Kenya students to allow students to
-                  enroll in tertiary education
+                  Tanzania Education Development Trust project provides education financial assistance to Tanzania students to allow students to enroll in tertiary education.
                 </p>
 
                 {/* <div className="ul-about-bottom">

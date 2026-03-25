@@ -50,7 +50,6 @@ export default function JournalShowcaseFlipbook() {
         setLoading(true);
         setError(null);
 
-        // Fetch all journals with pagination support
         let allJournals = [];
         let currentPage = 1;
         let hasMorePages = true;
@@ -58,9 +57,6 @@ export default function JournalShowcaseFlipbook() {
         while (hasMorePages) {
           const response = await apiClient.get(`/journals?page=${currentPage}`);
 
-          console.log(`Fetched page ${currentPage}:`, response);
-
-          // Handle the response structure: { success: true, data: { data: [...], ... } }
           if (response?.success && response?.data) {
             const journals = Array.isArray(response.data.data)
               ? response.data.data
@@ -68,7 +64,6 @@ export default function JournalShowcaseFlipbook() {
 
             allJournals = [...allJournals, ...journals];
 
-            // Check if there are more pages
             const totalPages = response.data.last_page || 1;
             hasMorePages = currentPage < totalPages;
             currentPage++;
@@ -77,41 +72,54 @@ export default function JournalShowcaseFlipbook() {
           }
         }
 
-        console.log("All journals fetched:", allJournals);
-        console.log("Total journals:", allJournals.length);
-
-        // Map API response to items format
         const mappedItems = allJournals
           .filter((journal) => {
-            // Case-insensitive status check and check for PDF URL
             const status = (journal.status || "").toLowerCase().trim();
             const hasPdf =
-              journal.journal_pdf_url || journal.pdf_url || journal.pdf;
-
-            console.log("Journal filter check:", {
-              id: journal.id,
-              title: journal.title,
-              status: journal.status,
-              normalizedStatus: status,
-              hasPdf: !!hasPdf,
-              pdfUrl: journal.journal_pdf_url || journal.pdf_url || journal.pdf,
-            });
+              journal.journal_pdf_url ||
+              journal.pdf_url ||
+              journal.pdf ||
+              journal.journal_pdf;
 
             return status === "published" && hasPdf;
           })
           .map((journal) => ({
-            title: journal.title || "Untitled Journal",
+            id: journal.id,
+            title: journal.title || "Untitled",
             coverSrc:
               journal.cover_image_url ||
               journal.cover_image ||
               "/img/default-cover.jpg",
-            pdfUrl: journal.journal_pdf_url || journal.pdf_url || journal.pdf,
+            pdfUrl:
+              journal.journal_pdf_url ||
+              journal.pdf_url ||
+              journal.pdf ||
+              journal.journal_pdf,
             description: journal.description || journal.excerpt || "",
             publicationDate: journal.publication_date || journal.published_at,
             category: journal.category || "",
-          }));
+            sortOrder: Number(journal.sort_order || 0),
+            resourceType: (
+              journal.resource_type ||
+              journal.type ||
+              journal.category_type ||
+              journal.report_type ||
+              "nama_insight"
+            )
+              .toString()
+              .toLowerCase()
+              .trim()
+              .replace(/\s+/g, "_"),
+          }))
+          .sort((a, b) => {
+            if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+            return (
+              new Date(b.publicationDate || 0) -
+              new Date(a.publicationDate || 0)
+            );
+          });
 
-        console.log("Mapped items:", mappedItems);
+        console.log("Mapped resources:", mappedItems);
         setItems(mappedItems);
       } catch (err) {
         console.error("Error fetching journals:", err);
@@ -125,19 +133,44 @@ export default function JournalShowcaseFlipbook() {
     fetchJournals();
   }, []);
 
+  const namaInsights = useMemo(
+    () =>
+      items.filter((item) => {
+        const type = (item.resourceType || "").toLowerCase().trim();
+        return (
+          type === "nama_insight" ||
+          type === "our_nama_insight" ||
+          type === "insight" ||
+          type === "nama insight"
+        );
+      }),
+    [items]
+  );
+
+  const impactReports = useMemo(
+    () =>
+      items.filter((item) => {
+        const type = (item.resourceType || "").toLowerCase().trim();
+        return (
+          type === "impact_report" ||
+          type === "our_impact_report" ||
+          type === "report" ||
+          type === "impact report"
+        );
+      }),
+    [items]
+  );
+
   const [open, setOpen] = useState(false);
   const [activePdf, setActivePdf] = useState(null);
   const [pdfReady, setPdfReady] = useState(false);
 
-  // --- Worker setup: load the EXACT worker that matches the API React-PDF resolves ---
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const { pdfjs } = await import("react-pdf");
 
-        // Try the worker that is nested under react-pdf (if npm hoisted two versions),
-        // then fall back to top-level pdfjs-dist, then to /public, finally to CDN.
         let workerUrl = null;
         try {
           workerUrl = (
@@ -151,11 +184,9 @@ export default function JournalShowcaseFlipbook() {
               await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
             ).default;
           } catch (_) {
-            // Try public folder worker (no try-catch needed for static path)
             if (typeof window !== "undefined") {
               workerUrl = "/pdf.worker.min.mjs";
             } else {
-              // Use CDN as fallback for SSR
               workerUrl =
                 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.mjs";
             }
@@ -164,19 +195,15 @@ export default function JournalShowcaseFlipbook() {
 
         if (mounted && workerUrl && typeof workerUrl === "string") {
           pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-          console.log("PDF.js worker loaded:", workerUrl);
           setPdfReady(true);
         } else if (mounted) {
-          // Fallback to CDN if workerUrl is invalid
           const fallbackWorker =
             "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.mjs";
           pdfjs.GlobalWorkerOptions.workerSrc = fallbackWorker;
-          console.log("PDF.js worker loaded (fallback):", fallbackWorker);
           setPdfReady(true);
         }
       } catch (error) {
         console.error("Error loading PDF.js worker:", error);
-        // Set ready anyway - the Document component will handle errors
         if (mounted) {
           setPdfReady(true);
         }
@@ -189,29 +216,19 @@ export default function JournalShowcaseFlipbook() {
 
   const resolvedPdfUrl = useMemo(() => {
     if (!activePdf || typeof window === "undefined") return null;
-    // For S3 URLs, use them directly - they should have CORS configured
     const url = activePdf.startsWith("http")
       ? activePdf
       : `${window.location.origin}${activePdf}`;
-    console.log("Resolved PDF URL (S3):", url);
-
-    // If it's an S3 URL, ensure it's properly formatted
-    if (url.includes("s3.amazonaws.com") || url.includes("s3.")) {
-      console.log("Detected S3 URL, will load with CORS");
-    }
-
     return url;
   }, [activePdf]);
 
-  // modal size
-  const [bookSize, setBookSize] = useState({ w: 1100, h: 700 });
   useEffect(() => {
     const calc = () => {
       const vw = Math.min(window.innerWidth, 1600);
       const vh = window.innerHeight;
       const w = Math.max(720, Math.min(vw * 0.92, 1400));
       const h = Math.max(460, Math.min(vh * 0.84, (w / 16) * 10));
-      setBookSize({ w: Math.floor(w), h: Math.floor(h) });
+      return { w: Math.floor(w), h: Math.floor(h) };
     };
     calc();
     window.addEventListener("resize", calc);
@@ -219,14 +236,11 @@ export default function JournalShowcaseFlipbook() {
   }, []);
 
   const openPdf = (url) => {
-    if (!url) {
-      console.error("No PDF URL provided");
-      return;
-    }
-    console.log("Opening PDF:", url);
+    if (!url) return;
     setActivePdf(url);
     setOpen(true);
   };
+
   const close = () => {
     setOpen(false);
     setTimeout(() => setActivePdf(null), 150);
@@ -234,9 +248,9 @@ export default function JournalShowcaseFlipbook() {
 
   return (
     <>
-      <section className="ul-breadcrumb ul-section-spacing">
+      <section className="ul-breadcrumb ul-section-spacing Resources-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">Resources </h2>
+          <h2 className="ul-breadcrumb-title">Resources</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
@@ -250,20 +264,12 @@ export default function JournalShowcaseFlipbook() {
           </ul>
         </div>
       </section>
+
       <section className="ul-section-spacing">
         <div className="ul-container">
-          <div className="ul-section-heading">
-            <div className="left">
-              <div className="ul-section-sub-title">Our Resources</div>
-              <h2 className="ul-section-title">
-                Our Journals & Impact Reports
-              </h2>
-            </div>
-          </div>
-
           {loading && (
             <div className="flex items-center justify-center py-12">
-              <div className="text-neutral-600">Loading journals...</div>
+              <div className="text-neutral-600">Loading resources...</div>
             </div>
           )}
 
@@ -276,158 +282,201 @@ export default function JournalShowcaseFlipbook() {
           {!loading && !error && items.length === 0 && (
             <div className="flex items-center justify-center py-12">
               <div className="text-neutral-600">
-                No journals available at the moment.
+                No resources available at the moment.
               </div>
             </div>
           )}
 
           {!loading && !error && items.length > 0 && (
             <>
-              <style jsx>{`
+              <style jsx global>{`
+                .resource-section {
+                  margin-bottom: clamp(55px, 6vw, 110px);
+                }
+
+                .resource-section:last-child {
+                  margin-bottom: 0;
+                }
+
+                .resource-section-header {
+                  display: flex;
+                  align-items: center;
+                  gap: clamp(14px, 1.4vw, 26px);
+                  margin-bottom: clamp(26px, 2.8vw, 44px);
+                }
+
+                .resource-section-label {
+                  white-space: nowrap;
+                  margin: 0;
+                  line-height: 1;
+                  text-transform: uppercase;
+                  letter-spacing: 0.02em;
+                  font-size: clamp(18px, 1.55vw, 28px);
+                  font-weight: 700;
+                  font-family: var(--font-quicksand), var(--font-primary),
+                    sans-serif;
+                  color: #1f2b6c;
+                }
+
+                .resource-section-line {
+                  position: relative;
+                  flex: 1;
+                  height: 2px;
+                  border-radius: 999px;
+                  overflow: hidden;
+                  background: linear-gradient(
+                    90deg,
+                    rgba(219, 178, 55, 0.15) 0%,
+                    rgba(219, 178, 55, 0.95) 18%,
+                    rgba(243, 210, 97, 1) 50%,
+                    rgba(219, 178, 55, 0.95) 82%,
+                    rgba(219, 178, 55, 0.15) 100%
+                  );
+                  box-shadow: 0 0 8px rgba(219, 178, 55, 0.18),
+                    0 0 16px rgba(219, 178, 55, 0.08);
+                }
+
+                .resource-section-line::before {
+                  content: "";
+                  position: absolute;
+                  top: -1px;
+                  left: -22%;
+                  width: 22%;
+                  height: 4px;
+                  border-radius: 999px;
+                  background: linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0) 0%,
+                    rgba(255, 248, 220, 0.55) 40%,
+                    rgba(255, 255, 255, 0.95) 52%,
+                    rgba(255, 248, 220, 0.55) 64%,
+                    rgba(255, 255, 255, 0) 100%
+                  );
+                  filter: blur(0.4px);
+                  animation: goldShine 3.2s ease-in-out infinite;
+                }
+
+                .resource-grid {
+                  justify-content: center;
+                }
+
                 .journal-cover-wrapper {
                   position: relative;
-                  perspective: 1000px;
-                  margin-bottom: clamp(30px, 3.15vw, 60px);
+                  margin-bottom: clamp(24px, 2vw, 36px);
                 }
+
                 .journal-cover {
                   position: relative;
                   background: var(--white);
-                  border-radius: clamp(12px, 1.26vw, 24px);
                   overflow: hidden;
                   box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.12);
                   transition: all 0.4s ease;
                   cursor: pointer;
-                  transform-style: preserve-3d;
                   aspect-ratio: 3/4;
                   display: flex;
                   flex-direction: column;
+                  border-radius: 0;
                 }
+
                 .journal-cover:hover {
-                  transform: translateY(-8px) rotateY(-2deg);
+                  transform: translateY(-8px);
                   box-shadow: 0px 16px 50px rgba(0, 0, 0, 0.2);
                 }
-                .journal-cover:nth-child(even):hover {
-                  transform: translateY(-8px) rotateY(2deg);
-                }
+
                 .journal-cover-img {
                   position: relative;
                   width: 100%;
-                  flex: 1;
+                  height: 100%;
                   overflow: hidden;
                   background: var(--ul-gray3);
                 }
+
                 .journal-cover-img img {
                   width: 100%;
                   height: 100%;
                   object-fit: cover;
                   transition: transform 0.4s ease;
                 }
+
                 .journal-cover:hover .journal-cover-img img {
-                  transform: scale(1.05);
+                  transform: scale(1.03);
                 }
-                .journal-cover-overlay {
-                  position: absolute;
-                  top: 0;
-                  left: 0;
-                  right: 0;
-                  bottom: 0;
-                  background: linear-gradient(
-                    to bottom,
-                    rgba(0, 0, 0, 0) 0%,
-                    rgba(0, 0, 0, 0.3) 100%
-                  );
-                  pointer-events: none;
-                }
-                .journal-cover-content {
-                  position: absolute;
-                  bottom: 0;
-                  left: 0;
-                  right: 0;
-                  padding: clamp(20px, 2.1vw, 40px);
-                  background: linear-gradient(
-                    to top,
-                    rgba(0, 0, 0, 0.8) 0%,
-                    rgba(0, 0, 0, 0.4) 70%,
-                    transparent 100%
-                  );
-                  color: var(--white);
-                }
-                .journal-cover-title {
-                  font-weight: 900;
-                  font-size: clamp(20px, 2.1vw, 36px);
-                  line-height: 1.2;
-                  margin-bottom: clamp(8px, 0.84vw, 16px);
-                  color: var(--white);
-                  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-                  letter-spacing: -0.02em;
-                }
-                .journal-cover-subtitle {
-                  font-size: clamp(12px, 1.05vw, 16px);
+
+                .journal-title-under {
+                  margin-top: 12px;
+                  text-align: center;
+                  font-size: clamp(14px, 1vw, 16px);
                   font-weight: 600;
-                  color: rgba(255, 255, 255, 0.9);
-                  text-transform: uppercase;
-                  letter-spacing: 0.05em;
-                  margin-bottom: clamp(4px, 0.42vw, 8px);
+                  line-height: 1.4;
+                  color: var(--ul-black);
                 }
-                .journal-cover-descr {
-                  font-size: clamp(13px, 1.05vw, 15px);
-                  color: rgba(255, 255, 255, 0.85);
-                  line-height: 1.5;
-                  margin-top: clamp(8px, 0.84vw, 12px);
-                  display: -webkit-box;
-                  -webkit-line-clamp: 2;
-                  -webkit-box-orient: vertical;
-                  overflow: hidden;
+
+                .empty-section-note {
+                  text-align: center;
+                  color: #777;
+                  padding: 10px 0 0;
                 }
+
+                @keyframes goldShine {
+                  0% {
+                    left: -22%;
+                    opacity: 0;
+                  }
+                  20% {
+                    opacity: 1;
+                  }
+                  50% {
+                    opacity: 0.95;
+                  }
+                  80% {
+                    opacity: 1;
+                  }
+                  100% {
+                    left: 100%;
+                    opacity: 0;
+                  }
+                }
+
                 @media screen and (max-width: 991px) {
-                  .journal-cover {
-                    aspect-ratio: 3/4;
+                  .resource-section-header {
+                    gap: 10px;
+                    margin-bottom: 24px;
+                  }
+
+                  .resource-section-label {
+                    font-size: clamp(16px, 3.8vw, 22px);
+                  }
+
+                  .resource-section-line {
+                    height: 2px;
+                  }
+                }
+
+                @media screen and (max-width: 575px) {
+                  .resource-section-header {
+                    gap: 8px;
+                  }
+
+                  .resource-section-label {
+                    font-size: clamp(15px, 4.2vw, 19px);
+                    white-space: normal;
+                    max-width: 52%;
+                    line-height: 1.15;
                   }
                 }
               `}</style>
-              <div className="row ul-bs-row">
-                {items.map((it, index) => (
-                  <div
-                    key={it.pdfUrl || index}
-                    className="col-lg-3 col-md-4 col-sm-6 col-12"
-                  >
-                    <div className="journal-cover-wrapper">
-                      <div
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          openPdf(it.pdfUrl);
-                        }}
-                        className="journal-cover"
-                      >
-                        <div className="journal-cover-img">
-                          <Image
-                            src={it.coverSrc}
-                            alt={it.title}
-                            fill
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-                            style={{
-                              objectFit: "cover",
-                            }}
-                            unoptimized={
-                              it.coverSrc?.startsWith("http") || false
-                            }
-                          />
-                          <div className="journal-cover-overlay" />
-                        </div>
-                        <div className="journal-cover-content">
-                          <h3 className="journal-cover-title ">{it.title}</h3>
-                          {it.description && (
-                            <p className="journal-cover-descr">
-                              {it.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+
+              <ResourceSection
+                title="OUR NAMA INSIGHT"
+                items={namaInsights}
+                openPdf={openPdf}
+              />
+
+              <ResourceSection
+                title="OUR IMPACT REPORT"
+                items={impactReports}
+                openPdf={openPdf}
+              />
             </>
           )}
         </div>
@@ -469,9 +518,58 @@ export default function JournalShowcaseFlipbook() {
   );
 }
 
+function ResourceSection({ title, items, openPdf }) {
+  return (
+    <div className="resource-section">
+      <div className="resource-section-header">
+        <h3 className="resource-section-label">{title}</h3>
+        <div className="resource-section-line" />
+      </div>
+
+      {items.length > 0 ? (
+        <div className="row ul-bs-row resource-grid">
+          {items.map((it, index) => (
+            <div
+              key={it.id || it.pdfUrl || index}
+              className="col-lg-2 col-md-3 col-sm-4 col-6"
+            >
+              <div className="journal-cover-wrapper">
+                <div
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openPdf(it.pdfUrl);
+                  }}
+                  className="journal-cover"
+                >
+                  <div className="journal-cover-img">
+                    <Image
+                      src={it.coverSrc}
+                      alt={it.title}
+                      fill
+                      sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
+                      style={{ objectFit: "cover" }}
+                      unoptimized={it.coverSrc?.startsWith("http") || false}
+                    />
+                  </div>
+                </div>
+
+                <h4 className="journal-title-under">{it.title}</h4>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-section-note">
+          No items available in this section.
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ---------------- Two-page spread (swipe / click / arrows) ---------------- */
 
-// PDF.js options - defined outside component to ensure stable reference
 const PDF_OPTIONS = {
   httpHeaders: {},
   withCredentials: false,
@@ -487,7 +585,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFlipping, setIsFlipping] = useState(false);
-  const [flipDirection, setFlipDirection] = useState(null); // 'next' or 'prev'
+  const [flipDirection, setFlipDirection] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showThumbnails, setShowThumbnails] = useState(false);
@@ -496,9 +594,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
-  // Handle fullscreen changes
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -509,7 +605,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     };
   }, []);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (showMoreMenu && !event.target.closest(".more-options-menu")) {
@@ -522,11 +617,11 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     };
   }, [showMoreMenu]);
 
-  // Use stable PDF options constant (defined outside component)
   const pdfOptions = PDF_OPTIONS;
 
   const wrapRef = useRef(null);
   const [wrap, setWrap] = useState({ w: 0, h: 0 });
+
   useEffect(() => {
     const recalc = () => {
       if (!wrapRef.current) return;
@@ -542,6 +637,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     if (cover) return total <= 1 ? 1 : total % 2 === 0 ? total - 1 : total;
     return total % 2 === 0 ? total - 1 : total;
   };
+
   const next = () => {
     if (!numPages || isFlipping) return;
     setIsFlipping(true);
@@ -553,8 +649,9 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
         setIsFlipping(false);
         setFlipDirection(null);
       }, 50);
-    }, 300); // Halfway through animation, change pages
+    }, 300);
   };
+
   const prev = () => {
     if (!numPages || isFlipping) return;
     setIsFlipping(true);
@@ -566,7 +663,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
         setIsFlipping(false);
         setFlipDirection(null);
       }, 50);
-    }, 300); // Halfway through animation, change pages
+    }, 300);
   };
 
   useEffect(() => {
@@ -578,22 +675,17 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [numPages, leftPage]);
 
-  // Pan/drag functionality for zoomed pages
   const panStartPos = useRef({ x: 0, y: 0 });
   const panCurrentPos = useRef({ x: 0, y: 0 });
   const isPanning = useRef(false);
-
-  // Check if content is larger than container (zoomed in)
   const isZoomedIn = zoom > 1;
 
   const handlePanStart = (e) => {
     if (!isZoomedIn) {
-      // If not zoomed, use swipe for page navigation
       dragX.current = e.touches?.[0]?.clientX ?? e.clientX ?? null;
       return;
     }
 
-    // If zoomed, enable panning
     isPanning.current = true;
     setIsDragging(true);
     const clientX = e.touches?.[0]?.clientX ?? e.clientX ?? 0;
@@ -612,20 +704,15 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     const dx = clientX - panStartPos.current.x;
     const dy = clientY - panStartPos.current.y;
 
-    // Calculate new position with bounds
     const newX = panCurrentPos.current.x + dx;
     const newY = panCurrentPos.current.y + dy;
 
-    // Get container dimensions and calculate bounds dynamically
     if (wrapRef.current) {
       const container = wrapRef.current.getBoundingClientRect();
-      // Estimate page dimensions based on container and zoom
-      // The page will be sized to fit the container, then scaled by zoom
       const estimatedPageHeight =
         Math.max(container.height, container.width / spreadAspect) * zoom;
       const estimatedPageWidth = estimatedPageHeight * spreadAspect;
 
-      // Calculate bounds (prevent panning beyond page edges)
       const maxX = Math.max(0, (estimatedPageWidth - container.width) / 2);
       const maxY = Math.max(0, (estimatedPageHeight - container.height) / 2);
 
@@ -643,7 +730,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
       return;
     }
 
-    // If not panning, check for swipe navigation
     if (dragX.current == null) return;
     const x1 = e.changedTouches?.[0]?.clientX ?? e.clientX ?? null;
     const dx = (x1 ?? 0) - (dragX.current ?? 0);
@@ -651,36 +737,28 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     if (Math.abs(dx) > 40) dx < 0 ? next() : prev();
   };
 
-  // Reset pan position when zoom changes
   useEffect(() => {
     if (zoom <= 1) {
       setPanPosition({ x: 0, y: 0 });
     }
   }, [zoom]);
 
-  // swipe (for non-zoomed navigation)
   const dragX = useRef(null);
 
-  // Calculate rightPage first, before it's used in sizing calculations
   const rightPage = useMemo(() => {
     if (!numPages) return null;
-    // Single page mode: don't show right page
     if (singlePageMode) return null;
-    // Always show two pages side by side (except for cover)
     if (showCover && leftPage === 1) return null;
-    // Ensure we always have a right page for two-page spread
     const right = leftPage + 1;
     return right <= numPages ? right : null;
   }, [leftPage, numPages, showCover, singlePageMode]);
 
-  // sizing - use single or two-page spread based on mode
-  const singleAspect = 0.7071; // A4 portrait w/h
+  const singleAspect = 0.7071;
   const spreadAspect =
     singlePageMode || !rightPage ? singleAspect : singleAspect * 2;
-  const pad = 10; // Minimal padding to maximize space
-  const gap = 0; // No gap between pages for book effect
+  const pad = 10;
+  const gap = 0;
 
-  // Calculate available space - use actual container dimensions with fallbacks
   const containerH =
     wrap.h ||
     height ||
@@ -688,7 +766,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
   const containerW =
     wrap.w || (typeof window !== "undefined" ? window.innerWidth : 1200);
 
-  // Account for navigation buttons (60px each side) and toolbar height (~50px)
   const navButtonWidth = 60;
   const toolbarHeight = 50;
   const availH = Math.max(400, containerH - pad * 2 - toolbarHeight);
@@ -700,11 +777,8 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
       (spreadAspect > singleAspect ? gap : 0)
   );
 
-  // Calculate page size to fill available space while maintaining aspect ratio
   const heightBasedSize = availH;
   const widthBasedSize = availW / spreadAspect;
-
-  // Use the smaller dimension to ensure pages fit, but maximize the size
   const basePageHeight = Math.floor(Math.min(heightBasedSize, widthBasedSize));
   const pageHeight = Math.floor(basePageHeight * zoom);
   const dpr = Math.min(
@@ -717,12 +791,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
       className="flex h-full w-full flex-col"
       style={{ position: "relative", padding: "20px", minHeight: 0 }}
     >
-      {/* Main Content Row: Nav Buttons + Pages */}
       <div
         className="flex flex-1 items-center justify-center gap-4"
         style={{ minHeight: 0 }}
       >
-        {/* Left Navigation Button */}
         <button
           onClick={prev}
           disabled={
@@ -744,12 +816,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <FontAwesomeIcon icon={faChevronLeft} size="lg" />
         </button>
 
-        {/* Center Content Area - Pages */}
         <div
           className="flex-1 flex items-center justify-center w-full"
           style={{ minHeight: 0, overflow: "hidden" }}
         >
-          {/* PDF Pages Container */}
           <div
             ref={wrapRef}
             className="relative flex items-center justify-center w-full h-full"
@@ -785,7 +855,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
               <Document
                 file={file}
                 onLoadSuccess={({ numPages }) => {
-                  console.log("PDF loaded successfully, pages:", numPages);
                   setNumPages(numPages);
                   setLeftPage(showCover ? 1 : 2);
                   setLoading(false);
@@ -812,7 +881,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 crossOrigin="anonymous"
                 options={pdfOptions}
               >
-                {/* Book container with 3D effect */}
                 <div
                   className="flex items-center justify-center gap-0 relative"
                   style={{
@@ -829,7 +897,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                     transition: isDragging ? "none" : "transform 0.1s ease-out",
                   }}
                 >
-                  {/* Left page (or cover) */}
                   {numPages && leftPage <= numPages && (
                     <div
                       className="relative bg-white"
@@ -855,12 +922,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                           : 2,
                         backfaceVisibility: "hidden",
                       }}
-                      onPointerDown={handlePanStart}
-                      onPointerMove={handlePanMove}
-                      onPointerUp={handlePanEnd}
-                      onTouchStart={handlePanStart}
-                      onTouchMove={handlePanMove}
-                      onTouchEnd={handlePanEnd}
                     >
                       <Page
                         pageNumber={leftPage}
@@ -870,7 +931,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                         renderAnnotationLayer={false}
                         renderMode="canvas"
                       />
-                      {/* Page edge effect */}
                       <div
                         className="absolute right-0 top-0 bottom-0 w-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent opacity-50"
                         style={{ pointerEvents: "none" }}
@@ -878,7 +938,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                     </div>
                   )}
 
-                  {/* Book spine (center crease) */}
                   {rightPage && (
                     <div
                       className="absolute left-1/2 top-0 bottom-0 w-1 -translate-x-1/2 bg-gradient-to-r from-gray-400 via-gray-600 to-gray-400 opacity-30"
@@ -890,7 +949,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                     />
                   )}
 
-                  {/* Right page */}
                   {rightPage && (
                     <div
                       className="relative bg-white"
@@ -912,12 +970,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                         zIndex: isFlipping && flipDirection === "prev" ? 3 : 2,
                         backfaceVisibility: "hidden",
                       }}
-                      onPointerDown={handlePanStart}
-                      onPointerMove={handlePanMove}
-                      onPointerUp={handlePanEnd}
-                      onTouchStart={handlePanStart}
-                      onTouchMove={handlePanMove}
-                      onTouchEnd={handlePanEnd}
                     >
                       <Page
                         pageNumber={rightPage}
@@ -927,7 +979,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                         renderAnnotationLayer={false}
                         renderMode="canvas"
                       />
-                      {/* Page edge effect */}
                       <div
                         className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent opacity-50"
                         style={{ pointerEvents: "none" }}
@@ -940,7 +991,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           </div>
         </div>
 
-        {/* Right Navigation Button */}
         <button
           onClick={next}
           disabled={
@@ -963,7 +1013,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
         </button>
       </div>
 
-      {/* Bottom Toolbar - Always visible at bottom */}
       <div
         className="flex items-center justify-center gap-1 flex-shrink-0 w-full mt-2"
         style={{
@@ -974,7 +1023,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           boxShadow: "0 2px 10px rgba(0, 0, 0, 0.2)",
         }}
       >
-        {/* Page Counter */}
         <div
           className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium"
           style={{ minWidth: "50px", textAlign: "center" }}
@@ -986,7 +1034,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
             : "0/0"}
         </div>
 
-        {/* Divider */}
         <div
           style={{
             width: "1px",
@@ -996,7 +1043,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           }}
         />
 
-        {/* List View */}
         <button
           onClick={() => setShowThumbnails(false)}
           className="p-1.5 rounded hover:bg-gray-100 transition-colors"
@@ -1006,7 +1052,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <List size={16} />
         </button>
 
-        {/* Grid View */}
         <button
           onClick={() => setShowThumbnails(true)}
           className="p-1.5 rounded hover:bg-gray-100 transition-colors"
@@ -1016,7 +1061,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <Grid3x3 size={16} />
         </button>
 
-        {/* Divider */}
         <div
           style={{
             width: "1px",
@@ -1026,7 +1070,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           }}
         />
 
-        {/* Zoom Out */}
         <button
           onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))}
           className="p-1.5 rounded hover:bg-gray-100 transition-colors"
@@ -1036,7 +1079,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <ZoomOut size={16} />
         </button>
 
-        {/* Zoom In */}
         <button
           onClick={() => setZoom((z) => Math.min(2, z + 0.1))}
           className="p-1.5 rounded hover:bg-gray-100 transition-colors"
@@ -1046,7 +1088,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <ZoomIn size={16} />
         </button>
 
-        {/* Fullscreen */}
         <button
           onClick={() => {
             if (!document.fullscreenElement) {
@@ -1064,7 +1105,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <Maximize size={16} />
         </button>
 
-        {/* Share */}
         <button
           onClick={async () => {
             if (navigator.share) {
@@ -1078,7 +1118,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 console.log("Error sharing:", err);
               }
             } else {
-              // Fallback: copy to clipboard
               navigator.clipboard.writeText(window.location.href);
               alert("Link copied to clipboard!");
             }
@@ -1090,7 +1129,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
           <Share2 size={16} />
         </button>
 
-        {/* More Options Dropdown */}
         <div className="relative more-options-menu">
           <button
             onClick={() => setShowMoreMenu(!showMoreMenu)}
@@ -1101,7 +1139,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
             <MoreVertical size={16} />
           </button>
 
-          {/* Dropdown Menu */}
           {showMoreMenu && (
             <div
               className="absolute bottom-full right-0 mb-2 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[200px] z-50"
@@ -1109,7 +1146,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
               }}
             >
-              {/* Download PDF File */}
               <button
                 onClick={() => {
                   if (file) {
@@ -1129,7 +1165,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 <span>Download PDF File</span>
               </button>
 
-              {/* Single Page Mode */}
               <button
                 onClick={() => {
                   setSinglePageMode(!singlePageMode);
@@ -1143,7 +1178,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 </span>
               </button>
 
-              {/* Goto First Page */}
               <button
                 onClick={() => {
                   setLeftPage(showCover ? 1 : 2);
@@ -1160,7 +1194,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 <span>Goto First Page</span>
               </button>
 
-              {/* Goto Last Page */}
               <button
                 onClick={() => {
                   if (numPages) {
@@ -1180,7 +1213,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 <span>Goto Last Page</span>
               </button>
 
-              {/* Turn on/off Sound */}
               <button
                 onClick={() => {
                   setSoundEnabled(!soundEnabled);

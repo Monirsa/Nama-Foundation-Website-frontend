@@ -4,10 +4,10 @@ export function ThirdSector() {
   return (
     <main className="bg-[#f4f4f4]">
       {/* <!-- BREADCRUMBS SECTION START --> */}
-      <section class="ul-breadcrumb ul-section-spacing">
-        <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">Third Sector</h2>
-          <ul class="ul-breadcrumb-nav">
+      <section className="ul-breadcrumb ul-section-spacing ThirdSector-header">
+        <div className="ul-container">
+          <h2 className="ul-breadcrumb-title">Third Sector</h2>
+          <ul className="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
             </li>
@@ -32,7 +32,7 @@ export function ThirdSector() {
                 {/* <!-- single blog --> */}
                 <div class="ul-blog ul-blog-2 ul-blog-inner">
                   <div class="ul-blog-img">
-                    <img src="/img/blog-b-1.jpg" alt="Blog Image" />
+                    <img src="/img/organizational-sustainability.jpg" alt="Blog Image" />
                   </div>
                   <div class="ul-blog-txt">
                     <a class="ul-blog-title">organizational sustainability</a>
@@ -130,7 +130,7 @@ export function ThirdSector() {
                 {/* <!-- single blog --> */}
                 <div class="ul-blog ul-blog-2 ul-blog-inner">
                   <div class="ul-blog-img">
-                    <img src="/img/blog-b-2.jpg" alt="Blog Image" />
+                    <img src="/img/Financial-Sustainability.jpg" alt="Blog Image" />
                   </div>
                   <div class="ul-blog-txt">
                     <a href="blog-details.html" class="ul-blog-title">

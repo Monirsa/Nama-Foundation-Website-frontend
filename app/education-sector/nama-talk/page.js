@@ -8,7 +8,7 @@ import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 export default function NAMATALK() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing bg-white">
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
             Think ahead lifting up communities{" "}
