@@ -2,8 +2,6 @@
 
 import Image from "next/image";
 
-const navy = "#121235";
-
 export default function ScholarshipHome() {
   return (
     <>
@@ -40,7 +38,7 @@ export default function ScholarshipHome() {
           <p
             style={{
               fontSize: "clamp(14px, 1.2vw, 18px)",
-              color: navy,
+              color: "var(--ul-black)",
               fontFamily: "var(--font-quicksand)",
               fontWeight: 500,
               letterSpacing: "0.05em",
@@ -58,18 +56,15 @@ export default function ScholarshipHome() {
             marginBottom: "clamp(40px, 4vw, 80px)",
           }}
         >
-          <h1
-            style={{
-              fontSize: "clamp(36px, 4.5vw, 80px)",
-              fontWeight: 900,
-              color: navy,
-              fontFamily: "var(--font-quicksand)",
-              lineHeight: 1.2,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Your Career Path Begins Here
-          </h1>
+         <h1
+  className="ul-section-title text-center"
+  style={{
+    fontSize: "clamp(42px, 5vw, 80px)",
+    lineHeight: 1.1,
+  }}
+>
+  The First Step to Success
+</h1>
         </div>
 
         {/* Image Section - Centered */}
@@ -113,7 +108,7 @@ export default function ScholarshipHome() {
             style={{
               fontSize: "clamp(28px, 3vw, 56px)",
               fontWeight: 900,
-              color: navy,
+              color: "var(--ul-black)",
               fontFamily: "var(--font-quicksand)",
               marginBottom: "clamp(30px, 3vw, 50px)",
               lineHeight: 1.3,
@@ -121,7 +116,7 @@ export default function ScholarshipHome() {
               letterSpacing: "-0.01em",
             }}
           >
-            Exciting Developments: Collaborative Scholarship Initiative
+            Exciting Opportunities: Collaborative Scholarship Initiative
           </h2>
 
           <div
@@ -141,9 +136,8 @@ export default function ScholarshipHome() {
                 fontWeight: 400,
               }}
             >
-              NAMA Foundation is delighted to announce a strategic collaboration
-              with key agencies, forging partnerships to create impactful
-              scholarship opportunities for students.
+              NAMA Foundation is delighted to drive strategic collaborations with key agencies and 
+              changemakers – forging partnerships to create impactful scholarship opportunities for students.
             </p>
 
             <p
@@ -182,6 +176,68 @@ export default function ScholarshipHome() {
               scholarship initiative and how you can contribute to building a
               stronger, more educated community.
             </p>
+          </div>
+
+          {/* Apply Buttons */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: "clamp(14px, 1.5vw, 24px)",
+              marginTop: "clamp(45px, 4vw, 75px)",
+              marginBottom: "0",
+            }}
+          >
+            {[
+              {
+                label: "Apply for Indonesia",
+                href: "https://rumahkepemimpinan.edusuite.org/public/registration",
+              },
+              {
+                label: "Apply for Tanzania",
+                href: "https://nicetz.edusuite.org/public/registration",
+              },
+              {
+                label: "Apply for Kyrgyzstan",
+                href: "https://nicekyr.edusuite.org/public/registration",
+              },
+            ].map((button) => (
+              <a
+                key={button.href}
+                href={button.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: "220px",
+                  padding: "16px 28px",
+                  borderRadius: "999px",
+                  background: "linear-gradient(135deg, #ddba3a, #faa019)",
+                  color: "var(--ul-black)",
+                  fontFamily: "var(--font-quicksand)",
+                  fontSize: "clamp(15px, 1vw, 17px)",
+                  fontWeight: 800,
+                  textDecoration: "none",
+                  boxShadow: "0 12px 30px rgba(18, 18, 53, 0.18)",
+                  transition: "all 0.3s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-4px)";
+                  e.currentTarget.style.boxShadow =
+                    "0 18px 40px rgba(18, 18, 53, 0.25)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow =
+                    "0 12px 30px rgba(18, 18, 53, 0.18)";
+                }}
+              >
+                {button.label}
+              </a>
+            ))}
           </div>
         </div>
       </section>

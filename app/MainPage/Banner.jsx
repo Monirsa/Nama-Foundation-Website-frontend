@@ -53,7 +53,7 @@ export default function Banner() {
           <div className="col align-self-start">
             <div className="ul-banner-img">
               <div className="img-wrapper">
-                <img src="/img/banner.jpg" alt="Banner Image" />
+                <img src="/img/banner1.jpg" alt="Banner Image" />
 
                 <div className="ul-banner-img-vectors">
                   <img

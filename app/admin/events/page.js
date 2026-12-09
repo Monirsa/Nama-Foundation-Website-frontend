@@ -15,9 +15,17 @@ import {
   Calendar,
   Eye,
   EyeOff,
+  MapPin,
+  Clock,
+  CheckCircle2,
+  FileText,
+  Archive,
+  ListChecks,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import {
   Select,
   SelectContent,
@@ -25,16 +33,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-// import { store } from "@/store"; // optional: not used for API actions now
 
 export default function EventsIndexPage() {
   const { toast } = useToast();
@@ -47,6 +56,7 @@ export default function EventsIndexPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [rowSelection, setRowSelection] = useState({});
+
   const [confirmDialog, setConfirmDialog] = useState({
     open: false,
     title: "",
@@ -56,39 +66,33 @@ export default function EventsIndexPage() {
   });
 
   const reload = async () => {
-  setLoading(true);
-  try {
-    const response = await apiClient.get(`/admin/events`);
+    setLoading(true);
 
-    console.log("ADMIN EVENTS RESPONSE:", response);
+    try {
+      const response = await apiClient.get(`/admin/events`);
 
-    const payload = response?.data?.data;
-    const list = Array.isArray(payload?.data)
-      ? payload.data
-      : Array.isArray(payload)
-      ? payload
-      : [];
+      const payload = response?.data?.data;
 
-    const pagination =
-      payload && !Array.isArray(payload)
+      const list = Array.isArray(payload?.data)
+        ? payload.data
+        : Array.isArray(payload)
         ? payload
-        : {};
+        : [];
 
-    setEvents(list);
-    setCount(pagination.total ?? list.length);
-  } catch (e) {
-    console.error("Failed to load events - Full error:", e);
-    console.error("Error message:", e.message);
-    console.error("Error status:", e.status);
-    console.error("Error response:", e.response);
+      const pagination = payload && !Array.isArray(payload) ? payload : {};
 
-    sonnerToast.error("Failed to load events", {
-      description: String(e?.message || e),
-    });
-  } finally {
-    setLoading(false);
-  }
-};
+      setEvents(list);
+      setCount(pagination.total ?? list.length);
+    } catch (e) {
+      console.error("Failed to load events - Full error:", e);
+
+      sonnerToast.error("Failed to load events", {
+        description: String(e?.message || e),
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     reload();
@@ -98,67 +102,79 @@ export default function EventsIndexPage() {
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       const q = searchQuery.toLowerCase();
+
       const matchesSearch =
         (event.title || "").toLowerCase().includes(q) ||
         (event.description || "").toLowerCase().includes(q) ||
+        (event.short_description || "").toLowerCase().includes(q) ||
         (event.location || "").toLowerCase().includes(q);
 
-      // Normalize status comparison (API returns lowercase)
       const eventStatus = (event.status || "").toLowerCase();
       const filterStatus = statusFilter.toLowerCase();
+
       const matchesStatus =
         statusFilter === "all" || eventStatus === filterStatus;
+
       return matchesSearch && matchesStatus;
     });
   }, [events, searchQuery, statusFilter]);
 
-  // ---- API actions ----
-  const handleStatusChange = async (eventId, newStatus) => {
+  const stats = useMemo(() => {
+    const published = events.filter(
+      (event) => (event.status || "").toLowerCase() === "published"
+    ).length;
+
+    const draft = events.filter(
+      (event) => (event.status || "").toLowerCase() === "draft"
+    ).length;
+
+    const archived = events.filter(
+      (event) => (event.status || "").toLowerCase() === "archived"
+    ).length;
+
+    return {
+      total: count || events.length,
+      published,
+      draft,
+      archived,
+    };
+  }, [events, count]);
+
+  const handleStatusChange = async (eventId) => {
     try {
       setActionLoading(true);
 
-      // Find the current event to get its current status
-      const currentEvent = events.find((e) => e.id === eventId);
+      const currentEvent = events.find((event) => event.id === eventId);
       const currentStatus = (currentEvent?.status || "draft").toLowerCase();
 
-      // Toggle status: if draft -> published, if published -> draft
       const toggledStatus = currentStatus === "draft" ? "published" : "draft";
 
-      // Use PATCH method to /admin/events/{id}/status with JSON body
-      // Format: PATCH /admin/events/{id}/status
-      // Body: { "status": "published" } if current is draft, or { "status": "draft" } if current is published
-      const response = await apiClient.patch(
-        `/admin/events/${eventId}/status`,
-        {
-          status: toggledStatus,
-        }
-      );
+      const response = await apiClient.patch(`/admin/events/${eventId}/status`, {
+        status: toggledStatus,
+      });
 
-      // Get the updated status from the response
       const responseStatus = response?.data?.status || toggledStatus;
 
       const actionText =
         toggledStatus === "published" ? "published" : "moved to draft";
+
       sonnerToast.success(`Event ${actionText}`, {
         description: `Event has been ${actionText} successfully.`,
       });
 
-      // Update the event in the local state immediately with the response status
       setEvents((prevEvents) =>
         prevEvents.map((event) =>
           event.id === eventId ? { ...event, status: responseStatus } : event
         )
       );
 
-      // Reload events list after status update to get fresh data from server
-      // Add cache-busting parameter and small delay to ensure backend has processed the update
       await new Promise((resolve) => setTimeout(resolve, 500));
 
-      // Force a fresh reload by fetching events again with cache-busting
       const timestamp = Date.now();
       const reloadResponse = await apiClient.get(`/admin/events?t=${timestamp}`);
 
       const reloadPayload = reloadResponse?.data?.data;
+
       const reloadList = Array.isArray(reloadPayload?.data)
         ? reloadPayload.data
         : Array.isArray(reloadPayload)
@@ -166,14 +182,13 @@ export default function EventsIndexPage() {
         : [];
 
       const reloadPagination =
-        reloadPayload && !Array.isArray(reloadPayload)
-          ? reloadPayload
-          : {};
+        reloadPayload && !Array.isArray(reloadPayload) ? reloadPayload : {};
 
       setEvents(reloadList);
       setCount(reloadPagination.total ?? reloadList.length);
     } catch (e) {
       console.error("Status update failed:", e);
+
       sonnerToast.error("Update failed", {
         description: String(e?.message || e),
       });
@@ -183,42 +198,46 @@ export default function EventsIndexPage() {
   };
 
   const handleDelete = (eventId) => {
-  setConfirmDialog({
-    open: true,
-    title: "Delete Event",
-    description:
-      "Are you sure you want to delete this event? This action cannot be undone.",
-    variant: "destructive",
-    onConfirm: async () => {
-      try {
-        setActionLoading(true);
-        await apiClient.delete(`/admin/events/${eventId}`);
-        await reload();
-        sonnerToast.success("Event deleted", {
-          description: "The event has been successfully deleted.",
-        });
-      } catch (e) {
-        console.error("Delete failed:", e);
-        sonnerToast.error("Delete failed", {
-          description: String(e?.message || e),
-        });
-      } finally {
-        setActionLoading(false);
-        setConfirmDialog((prev) => ({ ...prev, open: false }));
-      }
-    },
-  });
-};
+    setConfirmDialog({
+      open: true,
+      title: "Delete Event",
+      description:
+        "Are you sure you want to delete this event? This action cannot be undone.",
+      variant: "destructive",
+      onConfirm: async () => {
+        try {
+          setActionLoading(true);
+
+          await apiClient.delete(`/admin/events/${eventId}`);
+          await reload();
+
+          sonnerToast.success("Event deleted", {
+            description: "The event has been successfully deleted.",
+          });
+        } catch (e) {
+          console.error("Delete failed:", e);
+
+          sonnerToast.error("Delete failed", {
+            description: String(e?.message || e),
+          });
+        } finally {
+          setActionLoading(false);
+          setConfirmDialog((prev) => ({ ...prev, open: false }));
+        }
+      },
+    });
+  };
 
   const handleBulkPublish = async () => {
     const selectedIds = Object.keys(rowSelection)
       .filter((id) => rowSelection[id])
       .map((x) => Number(x));
+
     if (selectedIds.length === 0) return;
 
     try {
       setActionLoading(true);
-      // Use PATCH /admin/events/{id}/status with JSON body { "status": "published" }
+
       await Promise.all(
         selectedIds.map((id) =>
           apiClient.patch(`/admin/events/${id}/status`, {
@@ -226,8 +245,10 @@ export default function EventsIndexPage() {
           })
         )
       );
+
       setRowSelection({});
       await reload();
+
       sonnerToast.success("Events published", {
         description: `${selectedIds.length} event(s) have been published.`,
       });
@@ -240,6 +261,36 @@ export default function EventsIndexPage() {
     }
   };
 
+  const formatDate = (value) => {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    return isNaN(date)
+      ? "—"
+      : date.toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+  };
+
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    return isNaN(date)
+      ? "—"
+      : date.toLocaleString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+  };
+
   const columns = [
     createSelectionColumn(),
     {
@@ -249,12 +300,13 @@ export default function EventsIndexPage() {
         <div>
           <Link
             href={`/admin/events/${row.original.id}`}
-            className="font-medium text-primary hover:text-primary/80"
+            className="admin-event-title-link"
           >
             {row.getValue("title")}
           </Link>
+
           {row.original.short_description && (
-            <p className="text-sm text-muted-foreground">
+            <p className="admin-event-description">
               {row.original.short_description}
             </p>
           )}
@@ -264,15 +316,22 @@ export default function EventsIndexPage() {
     {
       accessorKey: "start_date",
       header: "Start Date",
-      cell: ({ row }) => {
-        const date = new Date(row.getValue("start_date"));
-        return isNaN(date) ? "—" : date.toLocaleString();
-      },
+      cell: ({ row }) => (
+        <div className="admin-date-cell">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <span>{formatDateTime(row.getValue("start_date"))}</span>
+        </div>
+      ),
     },
     {
       accessorKey: "location",
       header: "Location",
-      cell: ({ row }) => row.getValue("location") || "—",
+      cell: ({ row }) => (
+        <div className="admin-location-cell">
+          <MapPin className="h-4 w-4 text-muted-foreground" />
+          <span>{row.getValue("location") || "—"}</span>
+        </div>
+      ),
     },
     {
       accessorKey: "status",
@@ -282,29 +341,30 @@ export default function EventsIndexPage() {
     {
       accessorKey: "updated_at",
       header: "Updated",
-      cell: ({ row }) => {
-        const d = row.getValue("updated_at");
-        if (!d) return "—";
-        const date = new Date(d);
-        return isNaN(date) ? "—" : date.toLocaleString();
-      },
+      cell: ({ row }) => (
+        <div className="admin-updated-cell">
+          <Clock className="h-4 w-4 text-muted-foreground" />
+          <span>{formatDateTime(row.getValue("updated_at"))}</span>
+        </div>
+      ),
     },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => {
         const ev = row.original;
+        const isPublished = (ev.status || "").toLowerCase() === "published";
 
         return (
           <TooltipProvider>
-            <div className="flex items-center gap-2">
+            <div className="admin-action-group">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     asChild
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 hover:bg-blue-50"
+                    className="admin-action-btn edit"
                     disabled={actionLoading}
                   >
                     <Link href={`/admin/events/${ev.id}`}>
@@ -312,24 +372,26 @@ export default function EventsIndexPage() {
                     </Link>
                   </Button>
                 </TooltipTrigger>
+
                 <TooltipContent>
                   <p>Edit Event</p>
                 </TooltipContent>
               </Tooltip>
 
-              {(ev.status || "").toLowerCase() === "published" ? (
+              {isPublished ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-2 hover:bg-orange-50"
-                      onClick={() => handleStatusChange(ev.id, "DRAFT")}
+                      className="admin-action-btn draft"
+                      onClick={() => handleStatusChange(ev.id)}
                       disabled={actionLoading}
                     >
                       <EyeOff className="h-4 w-4 text-orange-600" />
                     </Button>
                   </TooltipTrigger>
+
                   <TooltipContent>
                     <p>Move to Draft</p>
                   </TooltipContent>
@@ -340,13 +402,14 @@ export default function EventsIndexPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-2 hover:bg-green-50"
-                      onClick={() => handleStatusChange(ev.id, "PUBLISHED")}
+                      className="admin-action-btn publish"
+                      onClick={() => handleStatusChange(ev.id)}
                       disabled={actionLoading}
                     >
                       <Eye className="h-4 w-4 text-green-600" />
                     </Button>
                   </TooltipTrigger>
+
                   <TooltipContent>
                     <p>Publish Event</p>
                   </TooltipContent>
@@ -358,13 +421,14 @@ export default function EventsIndexPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 hover:bg-red-50"
+                    className="admin-action-btn delete"
                     onClick={() => handleDelete(ev.id)}
                     disabled={actionLoading}
                   >
                     <Trash2 className="h-4 w-4 text-red-600" />
                   </Button>
                 </TooltipTrigger>
+
                 <TooltipContent>
                   <p>Delete Event</p>
                 </TooltipContent>
@@ -381,51 +445,110 @@ export default function EventsIndexPage() {
   ).length;
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Events</h1>
-          <p className="text-muted-foreground">
-            Manage your events and their content
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/admin/events/new">
-            <Plus className="mr-2 h-4 w-4" />
-            Add New Event
-          </Link>
-        </Button>
-      </div>
+    <div className="admin-events-page">
+      <section className="admin-page-hero">
+        <div className="admin-page-hero-content">
+          <div>
+            <div className="admin-eyebrow">
+              <Calendar className="h-4 w-4" />
+              Events Management
+            </div>
 
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search events..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+            <h1 className="admin-page-title">Manage Events</h1>
+
+            <p className="admin-page-subtitle">
+              Create, publish, update, and organize NAMA Foundation events from
+              one clean dashboard.
+            </p>
+          </div>
+
+          <Button asChild className="admin-hero-button">
+            <Link href="/admin/events/new">
+              <Plus className="mr-2 h-4 w-4" />
+              Add New Event
+            </Link>
+          </Button>
         </div>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <Filter className="mr-2 h-4 w-4" />
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="draft">Draft</SelectItem>
-            <SelectItem value="published">Published</SelectItem>
-            <SelectItem value="archived">Archived</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      </section>
+
+      <section className="admin-stats-grid">
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon">
+              <ListChecks className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.total}</div>
+          <div className="admin-stat-label">Total Events</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon green">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.published}</div>
+          <div className="admin-stat-label">Published</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon gold">
+              <FileText className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.draft}</div>
+          <div className="admin-stat-label">Drafts</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon orange">
+              <Archive className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.archived}</div>
+          <div className="admin-stat-label">Archived</div>
+        </div>
+      </section>
+
+      <section className="admin-toolbar-card">
+        <div className="admin-toolbar">
+          <div className="admin-search">
+            <Search className="h-4 w-4" />
+
+            <Input
+              placeholder="Search by event name, description, or location..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="admin-filter-trigger w-full sm:w-52">
+              <Filter className="mr-2 h-4 w-4" />
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="draft">Draft</SelectItem>
+              <SelectItem value="published">Published</SelectItem>
+              <SelectItem value="archived">Archived</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </section>
 
       {selectedCount > 0 && (
-        <div className="flex items-center gap-2 p-4 bg-primary/5 rounded-lg">
-          <span className="text-sm font-medium">
-            {selectedCount} event(s) selected
-          </span>
+        <div className="admin-selected-bar">
+          <span>{selectedCount} event(s) selected</span>
+
           <Button
             size="sm"
             onClick={handleBulkPublish}
@@ -433,44 +556,48 @@ export default function EventsIndexPage() {
           >
             Publish Selected
           </Button>
-          {/* Add bulk unpublish similarly if you want */}
         </div>
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-muted-foreground">
-          Loading events…
-        </div>
+        <div className="admin-loading-state">Loading events...</div>
       ) : filteredEvents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <div className="p-6 bg-muted rounded-full mb-4">
-            <Calendar className="h-8 w-8 text-muted-foreground" />
+        <div className="admin-empty-state">
+          <div className="admin-empty-icon">
+            <Calendar className="h-8 w-8" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">No events found</h3>
-          <p className="text-muted-foreground mb-4">
+
+          <h3>No events found</h3>
+
+          <p>
             {searchQuery || statusFilter !== "all"
-              ? "Try adjusting your search or filters"
-              : "Get started by creating your first event"}
+              ? "Try adjusting your search or filter."
+              : "Start by creating your first event."}
           </p>
-          <Button asChild>
+
+          <Button asChild className="mt-5">
             <Link href="/admin/events/new">
-              <Plus className="mr-2 h-4" />
+              <Plus className="mr-2 h-4 w-4" />
               Add New Event
             </Link>
           </Button>
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filteredEvents}
-          rowSelection={rowSelection}
-          onRowSelectionChange={setRowSelection}
-        />
+        <div className="admin-table-card">
+          <DataTable
+            columns={columns}
+            data={filteredEvents}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+          />
+        </div>
       )}
 
       <ConfirmDialog
         open={confirmDialog.open}
-        onOpenChange={(open) => setConfirmDialog((prev) => ({ ...prev, open }))}
+        onOpenChange={(open) =>
+          setConfirmDialog((prev) => ({ ...prev, open }))
+        }
         title={confirmDialog.title}
         description={confirmDialog.description}
         onConfirm={confirmDialog.onConfirm}

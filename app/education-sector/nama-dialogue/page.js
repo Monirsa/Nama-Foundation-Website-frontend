@@ -8,10 +8,23 @@ import { faHandshake } from "@fortawesome/free-solid-svg-icons";
 export default function NAMADIALOGUE() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
-        <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">
-            Think ahead lifting up communities{" "}
+      <section
+        className="ul-breadcrumb ul-section-spacing"
+        style={{
+          background: "#1d4e89",
+          paddingTop: "170px",
+          paddingBottom: "120px",
+        }}
+      >
+        <div className="ul-container">
+          <h2
+            className="ul-breadcrumb-title"
+            style={{
+              marginTop: "45px",
+              lineHeight: "1.15",
+            }}
+          >
+            Connecting Youth with Experts and Ideas{" "}
           </h2>
           <ul class="ul-breadcrumb-nav">
             <li>
@@ -38,12 +51,11 @@ export default function NAMADIALOGUE() {
         <div className="ul-container">
           <div className="row row-cols-md-2 row-cols-1 align-items-center gy-4 ul-about-row">
             <div className="col">
-              <div className="ul-about-imgs">
-                <div className="img-wrapper">
+             <div className="ul-about-imgs program-logo-imgs">
+               <div className="img-wrapper program-logo-wrapper">
                   <img
                     src="/img/service-52.jpg"
                     alt="Image"
-                    className="img-about"
                   />
                 </div>
                 <div className="ul-about-imgs-vectors">
@@ -102,7 +114,7 @@ export default function NAMADIALOGUE() {
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
-                <h2 className="ul-section-title text-white">Beneficiaries</h2>
+                <h2 className="ul-section-title">Beneficiaries</h2>
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}

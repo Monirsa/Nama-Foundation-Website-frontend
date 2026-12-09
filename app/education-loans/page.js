@@ -5,52 +5,92 @@ import Link from "next/link";
 const programs = [
   {
     id: "01",
-    short: "AEDT",
-    title: "Africa Education Development Trust (AEDT)",
-    description:
-      "The increasing trend in university enrollment translates to increased demand for educational financing. The role of private sector organizations in financing education, particularly higher education, is quite critical. Africa Education Development Trust (AEDT) is one such entity bridging the gap in educational financing in Africa.",
-  href: "/education-sector/AEDT",
-    image: "/img/Kenya Education.jpg",
-    reverse: false,
-  },
-  {
-    id: "02",
-    short: "TEDT",
-    title: "Tanzania Education Loan Program (TEDT)",
-    description:
-      "The increasing trend in university enrollment translates to increased demand for educational financing. The role of private sector organizations in financing education, particularly higher education, is quite critical. Tanzania Education Development Trust (TEDT) is one such entity bridging the gap in educational financing in Tanzania.",
-    href: "/education-sector/TEDT",
-    image: "/img/Tanzania Education.jpg",
-    reverse: true,
-  },
-  {
-    id: "03",
-    short: "Scholarships",
-    title: "Education Scholarships",
-    description:
-      "This educational scholarship has been given through NAMA Foundation partners and this educational scholarship is expected to continue until all the 1,157 existing recipients have completed their studies.",
-    href: "/education-sector",
-    image: "/img/Education Scholarships.jpg",
-    reverse: false,
-  },
-  {
-    id: "04",
     short: "Nama Fund",
     title: "NAMA FUND",
     description:
-      "NAMA Fund is proposed to be established in order for NAMA Foundation to cater scholarships for bachelor and graduate studies in the countries of focus. There will be three categories of scholarship: Wathon scholarship, Premier scholarship and Elite scholarship. Wathon scholarship will be for bachelor degree studies at the top ten best local universities, Premier scholarship will also be for bachelor degree studies but at the top ten best universities in Malaysia, and Elite scholarship will be provided for postgraduate studies at the top ten international universities according to the field of study. Throughout the study period, scholarship recipients will undergo soft skill and technical skill training to further build their capacity in order for them to serve their communities later.",
-    href: "/education-sector/fund",
+      "NAMA Fund is proposed to be established by NAMA Foundation to provide scholarships for undergraduate and postgraduate studies in its countries of focus. The fund aims to support talented students in pursuing higher education while developing their academic, professional, and leadership potential. Throughout their studies, scholarship recipients will participate in soft skills and technical skills development programs to strengthen their capabilities and prepare them to contribute positively to their communities and future careers.",    href: "/education-sector/fund",
     image: "/img/service-21.jpg",
+    logo: "/img/namafund.jpg",
+    reverse: false,
+    external: false,
+  },
+  {
+    id: "02",
+    short: "EAI",
+    title: "Education Aid International (EAI)",
+    description:
+      "Education Aid International (EAI) Foundation is a legally established foundation in Indonesia that supports equal access to higher education through education financing solutions without interest or margins. Through its EduQard program, EAI works with local partners to provide interest-free education loans for undergraduate and graduate students, helping remove financial barriers and create sustainable access to quality education.",
+    href: "https://eaifoundation.org",
+    image: "/img/eai.jpg",
+    logo: "/img/eai.jpg",
     reverse: true,
+    external: true,
+  },
+  {
+    id: "03",
+    short: "Globerse",
+    title: "Globerse",
+    description:
+      "Globerse is an education and scholarship management consulting company that partners with corporations and foundations to design, manage, and scale impactful scholarship programs. It supports scholarship initiatives by designing impactful programs, managing operations, and preparing students for global opportunities through structured governance, transparent processes, and long-term talent development.",
+    href: "https://globerse.com/",
+    image: "/img/service-24.jpg",
+    logo: "/img/globerse.jpg",
+    reverse: false,
+    external: true,
+  },
+  {
+    id: "04",
+    short: "TEDT",
+    title: "Tanzania Education Loan Program (TEDT)",
+    description:
+      "Tanzania Education and Development Trust (TEDT) is a non-profit organization in Tanzania established to empower communities through education financing. TEDT provides interest-free study loans through a revolving fund model for students pursuing undergraduate, postgraduate studies, helping deserving students access higher education in a sustainable way.",
+    href: "https://tedt.or.tz",
+    image: "/img/Tanzania Education.jpg",
+    logo: "/img/tedt1.jpg",
+    reverse: true,
+    external: true,
+  },
+  {
+    id: "05",
+    short: "AEDT",
+    title: "Africa Education Development Trust (AEDT)",
+    description:
+      "Africa Education and Development Trust (AEDT), also known as Elimisha Trust, is a registered non-profit organization in Kenya focused on empowering communities through education financing. AEDT provides interest-free study loans for undergraduate, postgraduate studies through a revolving fund model designed to make education support more sustainable and accessible for future beneficiaries.",
+    href: "https://www.elimishatrust.or.ke",
+    image: "/img/Kenya Education.jpg",
+    logo: "/img/aedt.jpeg",
+    reverse: false,
+    external: true,
   },
 ];
+
+function ProgramLink({ item, className, children }) {
+  if (item.external) {
+    return (
+      <a
+        href={item.href}
+        className={className}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={item.href} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 export default function EducationFundsScholarshipsPage() {
   return (
     <main className="efs-page">
-        <section className="ul-breadcrumb ul-section-spacing EducationSector-header">
+      <section className="ul-breadcrumb ul-section-spacing EducationSector-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">Education Funds</h2>
+          <h2 className="ul-breadcrumb-title">Education Loans</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
               <Link href="/">Home</Link>
@@ -60,7 +100,7 @@ export default function EducationFundsScholarshipsPage() {
                 <i className="flaticon-right"></i>
               </span>
             </li>
-            <li>Education Funds</li>
+            <li>Education Loans</li>
           </ul>
         </div>
       </section>
@@ -70,10 +110,10 @@ export default function EducationFundsScholarshipsPage() {
           <div className="efs-tabs">
             {programs.map((item, index) => (
               <div key={item.id} className="efs-tab-item">
-                <Link href={item.href} className="efs-tab">
+                <ProgramLink item={item} className="efs-tab">
                   <div className="efs-tab-circle">{item.id}</div>
                   <span className="efs-tab-title">{item.short}</span>
-                </Link>
+                </ProgramLink>
 
                 {index !== programs.length - 1 && (
                   <span className="efs-tab-line" aria-hidden="true"></span>
@@ -83,7 +123,7 @@ export default function EducationFundsScholarshipsPage() {
           </div>
 
           <div className="efs-hero-content">
-            <h1 className="efs-title">Education Funds & Scholarships</h1>
+            <h1 className="efs-title">Education Loans & Scholarships</h1>
             <p className="efs-intro">
               Supporting access to education through loan programs,
               scholarships, and sustainable funding initiatives that empower
@@ -103,15 +143,22 @@ export default function EducationFundsScholarshipsPage() {
               <div className="efs-text-col">
                 <div className="efs-label">
                   <span>{item.id}</span>
-                  {item.short}
+
+                  <img
+                    src={item.logo}
+                    alt={`${item.short} logo`}
+                    className="efs-label-logo"
+                  />
+
+                  <strong>{item.short}</strong>
                 </div>
 
                 <h2 className="efs-section-title">{item.title}</h2>
                 <p className="efs-description">{item.description}</p>
 
-                <Link href={item.href} className="ul-btn">
+                <ProgramLink item={item} className="ul-btn">
                   Learn More
-                </Link>
+                </ProgramLink>
               </div>
 
               <div className="efs-image-col">
@@ -144,7 +191,6 @@ export default function EducationFundsScholarshipsPage() {
           gap: 0;
           flex-wrap: wrap;
           margin-bottom: 70px;
-          
         }
 
         .efs-tab-item {
@@ -186,8 +232,8 @@ export default function EducationFundsScholarshipsPage() {
           transition: color 0.3s ease;
           text-align: center;
           line-height: 1.2;
-          display:block;
-          width:100%;  
+          display: block;
+          width: 100%;
         }
 
         .efs-tab-line {
@@ -269,7 +315,9 @@ export default function EducationFundsScholarshipsPage() {
           border-radius: 30px;
           padding: 40px;
           box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04);
-          transition: transform 0.3s ease, box-shadow 0.3s ease;
+          transition:
+            transform 0.3s ease,
+            box-shadow 0.3s ease;
         }
 
         .efs-row:hover {
@@ -288,8 +336,8 @@ export default function EducationFundsScholarshipsPage() {
         .efs-label {
           display: inline-flex;
           align-items: center;
-          gap: 10px;
-          padding: 10px 18px;
+          gap: 12px;
+          padding: 9px 22px 9px 10px;
           border-radius: 999px;
           font-size: 15px;
           font-weight: 700;
@@ -299,15 +347,26 @@ export default function EducationFundsScholarshipsPage() {
         }
 
         .efs-label span {
-          width: 34px;
-          height: 34px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
           background: #ffffff;
           display: flex;
           align-items: center;
           justify-content: center;
           font-weight: 800;
+          font-size: 16px;
           color: #dbb237;
+          flex-shrink: 0;
+        }
+
+        .efs-label-logo {
+          width: 48px;
+          height: 48px;
+          object-fit: contain;
+          border-radius: 50%;
+          background: #ffffff;
+          padding: 3px;
           flex-shrink: 0;
         }
 
@@ -361,6 +420,7 @@ export default function EducationFundsScholarshipsPage() {
           0% {
             left: -40%;
           }
+
           100% {
             left: 120%;
           }
@@ -428,6 +488,21 @@ export default function EducationFundsScholarshipsPage() {
             padding: 24px;
             border-radius: 22px;
             margin-bottom: 50px;
+          }
+
+          .efs-label {
+            gap: 10px;
+            padding: 8px 18px 8px 9px;
+          }
+
+          .efs-label span,
+          .efs-label-logo {
+            width: 42px;
+            height: 42px;
+          }
+
+          .efs-label-logo {
+            padding: 3px;
           }
 
           .efs-image-box,

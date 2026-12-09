@@ -3,7 +3,20 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Save,
+  X,
+  Calendar,
+  MapPin,
+  ImageIcon,
+  Upload,
+  GalleryHorizontal,
+  FileText,
+  Send,
+  PlusCircle,
+} from "lucide-react";
+
 import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
 
@@ -11,14 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import {
   Select,
   SelectContent,
@@ -26,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import { StatusBadge } from "@/components/ui/status-badge";
 import { useToast } from "@/hooks/use-toast";
 import dynamic from "next/dynamic";
@@ -38,7 +45,6 @@ const EventDescriptionEditor = dynamic(
 export default function NewEventPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const currentStatus = "DRAFT";
 
   const [formData, setFormData] = useState({
     title: "",
@@ -53,15 +59,14 @@ export default function NewEventPage() {
   const [errors, setErrors] = useState({});
   const [uploading, setUploading] = useState(false);
 
-  // File handling
   const [featuredImage, setFeaturedImage] = useState(null);
   const [featuredImagePreview, setFeaturedImagePreview] = useState("");
   const [galleryImages, setGalleryImages] = useState([]);
   const [galleryPreviews, setGalleryPreviews] = useState([]);
 
-  // Initialize token when component mounts
   useEffect(() => {
     const token = authService.getStoredToken();
+
     if (token) {
       apiClient.setToken(token);
     } else {
@@ -70,134 +75,160 @@ export default function NewEventPage() {
   }, [router]);
 
   const handleInputChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+
     if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: "" }));
+      setErrors((prev) => ({
+        ...prev,
+        [field]: "",
+      }));
     }
   };
 
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.title.trim()) newErrors.title = "Title is required";
-    if (!formData.description.trim())
-      newErrors.description = "Description is required";
-    if (!formData.start_date) newErrors.start_date = "Start date is required";
-    if (!formData.end_date) newErrors.end_date = "End date is required";
-    if (!formData.location.trim()) newErrors.location = "Location is required";
 
-    // Validate that end date is after start date
+    if (!formData.title.trim()) {
+      newErrors.title = "Title is required";
+    }
+
+    if (!formData.description.trim()) {
+      newErrors.description = "Description is required";
+    }
+
+    if (!formData.start_date) {
+      newErrors.start_date = "Start date is required";
+    }
+
+    if (!formData.end_date) {
+      newErrors.end_date = "End date is required";
+    }
+
+    if (!formData.location.trim()) {
+      newErrors.location = "Location is required";
+    }
+
     if (formData.start_date && formData.end_date) {
       const startDate = new Date(formData.start_date);
       const endDate = new Date(formData.end_date);
+
       if (endDate <= startDate) {
         newErrors.end_date = "End date must be after start date";
       }
     }
 
     setErrors(newErrors);
+
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleFeaturedImageChange = (e) => {
-    const file = e.target.files?.[0];
+  const handleFeaturedImageChange = (event) => {
+    const file = event.target.files?.[0];
+
     if (file) {
       setFeaturedImage(file);
       setFeaturedImagePreview(URL.createObjectURL(file));
     }
   };
 
-  const handleGalleryImagesChange = (e) => {
-    const files = Array.from(e.target.files || []);
+  const handleGalleryImagesChange = (event) => {
+    const files = Array.from(event.target.files || []);
+
     if (files.length > 0) {
       setGalleryImages(files);
       setGalleryPreviews(files.map((file) => URL.createObjectURL(file)));
     }
   };
 
-  const removeGalleryAt = (idx) => {
-    setGalleryImages((prev) => prev.filter((_, i) => i !== idx));
-    setGalleryPreviews((prev) => prev.filter((_, i) => i !== idx));
+  const removeGalleryAt = (index) => {
+    setGalleryImages((prev) => prev.filter((_, i) => i !== index));
+    setGalleryPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Gallery images will be uploaded during event creation
+  const buildEventFormData = (statusValue) => {
+    const formDataToSend = new FormData();
 
-  const handleSave = async () => {
+    formDataToSend.append("title", formData.title);
+    formDataToSend.append("description", formData.description);
+    formDataToSend.append("short_description", formData.short_description);
+
+    const startDate = formData.start_date
+      ? new Date(formData.start_date)
+          .toISOString()
+          .slice(0, 19)
+          .replace("T", " ")
+      : "";
+
+    const endDate = formData.end_date
+      ? new Date(formData.end_date)
+          .toISOString()
+          .slice(0, 19)
+          .replace("T", " ")
+      : "";
+
+    if (startDate) {
+      formDataToSend.append("start_date", startDate);
+    }
+
+    if (endDate) {
+      formDataToSend.append("end_date", endDate);
+    }
+
+    if (formData.location) {
+      formDataToSend.append("location", formData.location);
+    }
+
+    formDataToSend.append("status", statusValue);
+
+    if (featuredImage) {
+      formDataToSend.append("featured_image", featuredImage);
+    }
+
+    if (galleryImages.length > 0) {
+      galleryImages.forEach((file, index) => {
+        formDataToSend.append(`galleries[${index}][image]`, file);
+      });
+    }
+
+    return formDataToSend;
+  };
+
+  const submitEvent = async (statusValue) => {
     if (!validateForm()) {
       toast({
         title: "Validation Error",
-        description: "Please fix the errors in the form",
+        description: "Please fix the errors in the form.",
         variant: "destructive",
       });
+
       return;
     }
 
     setUploading(true);
+
     try {
-      // Create FormData for the request
-      const formDataToSend = new FormData();
+      const formDataToSend = buildEventFormData(statusValue);
 
-      // Add text fields
-      formDataToSend.append("title", formData.title);
-      formDataToSend.append("description", formData.description);
-      formDataToSend.append("short_description", formData.short_description);
-
-      // Format dates properly for backend (YYYY-MM-DD HH:MM:SS format)
-      const startDate = formData.start_date
-        ? new Date(formData.start_date)
-            .toISOString()
-            .slice(0, 19)
-            .replace("T", " ")
-        : "";
-      const endDate = formData.end_date
-        ? new Date(formData.end_date)
-            .toISOString()
-            .slice(0, 19)
-            .replace("T", " ")
-        : "";
-
-      // Add date fields to FormData
-      if (startDate) formDataToSend.append("start_date", startDate);
-      if (endDate) formDataToSend.append("end_date", endDate);
-      if (formData.location)
-        formDataToSend.append("location", formData.location);
-
-      // Use form status or default to "draft", ensure lowercase
-      // Valid values: "draft", "published", "cancelled"
-      const statusValue = (formData.status || "draft").toLowerCase();
-      formDataToSend.append("status", statusValue);
-
-      // Add featured image if available
-      if (featuredImage) {
-        formDataToSend.append("featured_image", featuredImage);
-      }
-
-      // Add gallery images in the correct format: galleries[0][image], galleries[1][image], etc.
-      if (galleryImages.length > 0) {
-        galleryImages.forEach((file, index) => {
-          formDataToSend.append(`galleries[${index}][image]`, file);
-        });
-      }
-
-      // Create the event via API
-      const response = await apiClient.postFormData(
-        "/admin/events",
-        formDataToSend
-      );
-      const created = response?.data || response;
+      await apiClient.postFormData("/admin/events", formDataToSend);
 
       const galleryCount = galleryImages.length;
-      const saveDescription =
-        galleryCount > 0
-          ? `Event created successfully with ${galleryCount} gallery image${
-              galleryCount === 1 ? "" : "s"
-            }.`
-          : "Event created successfully.";
 
-      // Clear gallery images after successful upload
       setGalleryImages([]);
       setGalleryPreviews([]);
 
-      toast({ title: "Event created", description: saveDescription });
+      toast({
+        title: statusValue === "published" ? "Event published" : "Event saved",
+        description:
+          galleryCount > 0
+            ? `Event created successfully with ${galleryCount} gallery image${
+                galleryCount === 1 ? "" : "s"
+              }.`
+            : "Event created successfully.",
+      });
+
       router.push("/admin/events");
     } catch (err) {
       toast({
@@ -212,324 +243,316 @@ export default function NewEventPage() {
     }
   };
 
-  const handlePublish = async () => {
-    if (!validateForm()) {
-      toast({
-        title: "Validation Error",
-        description: "Please fix the errors before publishing",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-    try {
-      // Format dates properly for backend (YYYY-MM-DD HH:MM:SS format)
-      const startDate = formData.start_date
-        ? new Date(formData.start_date)
-            .toISOString()
-            .slice(0, 19)
-            .replace("T", " ")
-        : "";
-      const endDate = formData.end_date
-        ? new Date(formData.end_date)
-            .toISOString()
-            .slice(0, 19)
-            .replace("T", " ")
-        : "";
-
-      // Create FormData for the request
-      const formDataToSend = new FormData();
-      formDataToSend.append("title", formData.title);
-      formDataToSend.append("description", formData.description);
-      if (formData.short_description)
-        formDataToSend.append("short_description", formData.short_description);
-      if (startDate) formDataToSend.append("start_date", startDate);
-      if (endDate) formDataToSend.append("end_date", endDate);
-      if (formData.location)
-        formDataToSend.append("location", formData.location);
-
-      // Set status to published
-      formDataToSend.append("status", "published");
-
-      // Add featured image if available
-      if (featuredImage) {
-        formDataToSend.append("featured_image", featuredImage);
-      }
-
-      // Add gallery images in the correct format: galleries[0][image], galleries[1][image], etc.
-      if (galleryImages.length > 0) {
-        galleryImages.forEach((file, index) => {
-          formDataToSend.append(`galleries[${index}][image]`, file);
-        });
-      }
-
-      // Create the event via API
-      const response = await apiClient.postFormData(
-        "/admin/events",
-        formDataToSend
-      );
-      const created = response?.data || response;
-
-      const galleryCount = galleryImages.length;
-      const publishDescription =
-        galleryCount > 0
-          ? `The event has been published successfully with ${galleryCount} gallery image${
-              galleryCount === 1 ? "" : "s"
-            }.`
-          : "The event has been published successfully.";
-
-      // Clear gallery images after successful upload
-      setGalleryImages([]);
-      setGalleryPreviews([]);
-
-      toast({ title: "Event published", description: publishDescription });
-      router.push("/admin/events");
-    } catch (err) {
-      toast({
-        title: "Error",
-        description:
-          "Failed to create event. " + (err?.message || "Please try again."),
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
-
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-4">
+    <div className="admin-form-page">
+      <section className="admin-detail-hero">
+        <div className="admin-detail-hero-top">
           <Button
-            variant="ghost"
-            onClick={() => router.push("/admin/events")}
-            className="p-2"
+            variant="secondary"
+            asChild
+            className="admin-detail-back-btn"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <Link href="/admin/events">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Events
+            </Link>
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Create Event</h1>
-            <p className="text-muted-foreground">
-              Add a new event and upload gallery images.
-            </p>
+
+          <StatusBadge status={formData.status || "draft"} />
+        </div>
+
+        <div className="admin-detail-hero-content">
+          <div className="admin-detail-profile">
+            <div className="admin-detail-avatar">
+              <PlusCircle className="h-9 w-9" />
+            </div>
+
+            <div>
+              <div className="admin-eyebrow">
+                <Calendar className="h-4 w-4" />
+                Event Creator
+              </div>
+
+              <h1 className="admin-page-title">Create Event</h1>
+
+              <p className="admin-page-subtitle">
+                Add a new NAMA Foundation event, set its schedule, upload a
+                featured image, and attach gallery images.
+              </p>
+            </div>
+          </div>
+
+          <div className="admin-detail-actions">
+            <Button
+              variant="secondary"
+              onClick={() => submitEvent("draft")}
+              disabled={uploading}
+              className="admin-hero-secondary-button"
+            >
+              <Save className="mr-2 h-4 w-4" />
+              {uploading ? "Saving..." : "Save Draft"}
+            </Button>
+
+            <Button
+              onClick={() => submitEvent("published")}
+              disabled={uploading}
+              className="admin-hero-button"
+            >
+              <Send className="mr-2 h-4 w-4" />
+              {uploading ? "Publishing..." : "Publish"}
+            </Button>
           </div>
         </div>
+      </section>
 
-        <div className="flex items-center space-x-3">
-          <StatusBadge status={currentStatus} />
-          <Button onClick={handleSave} disabled={uploading}>
-            <Save className="mr-2 h-4 w-4" />
-            {uploading ? "Saving..." : "Save"}
-          </Button>
-        </div>
-      </div>
+      <div className="admin-form-grid">
+        <section className="admin-form-card admin-form-card-main">
+          <div className="admin-form-card-header">
+            <div className="admin-detail-card-icon">
+              <FileText className="h-5 w-5" />
+            </div>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Basic Information</CardTitle>
-            <CardDescription>Core details about your event</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
+            <div>
+              <h2>Basic Information</h2>
+              <p>Core details about your event.</p>
+            </div>
+          </div>
+
+          <div className="admin-form-fields">
+            <div className="admin-form-field full">
               <Label htmlFor="title">Title *</Label>
+
               <Input
                 id="title"
                 value={formData.title}
-                onChange={(e) => handleInputChange("title", e.target.value)}
+                onChange={(event) =>
+                  handleInputChange("title", event.target.value)
+                }
                 placeholder="Enter event title"
               />
+
               {errors.title && (
-                <p className="text-sm text-destructive">{errors.title}</p>
+                <p className="admin-form-error">{errors.title}</p>
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="admin-form-field full">
               <Label htmlFor="short_description">Short Description</Label>
+
               <Textarea
                 id="short_description"
                 value={formData.short_description}
-                onChange={(e) =>
-                  handleInputChange("short_description", e.target.value)
+                onChange={(event) =>
+                  handleInputChange("short_description", event.target.value)
                 }
                 placeholder="Brief description for listings"
-                rows={2}
+                rows={3}
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="admin-form-field full">
               <Label htmlFor="description">Description *</Label>
+
               <EventDescriptionEditor
                 value={formData.description}
                 onChange={(html) => handleInputChange("description", html)}
               />
+
               {errors.description && (
-                <p className="text-sm text-destructive">{errors.description}</p>
+                <p className="admin-form-error">{errors.description}</p>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Schedule & Location</CardTitle>
-            <CardDescription>
-              When and where the event takes place
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+        <aside className="admin-form-side">
+          <section className="admin-form-card">
+            <div className="admin-form-card-header">
+              <div className="admin-detail-card-icon">
+                <Calendar className="h-5 w-5" />
+              </div>
+
+              <div>
+                <h2>Schedule</h2>
+                <p>When and where the event takes place.</p>
+              </div>
+            </div>
+
+            <div className="admin-form-fields single">
+              <div className="admin-form-field full">
                 <Label htmlFor="start_date">Start Date *</Label>
-                <Input
-                  id="start_date"
-                  type="datetime-local"
-                  value={formData.start_date}
-                  onChange={(e) =>
-                    handleInputChange("start_date", e.target.value)
-                  }
-                />
-                {errors.start_date && (
-                  <p className="text-sm text-destructive">
-                    {errors.start_date}
-                  </p>
-                )}
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="end_date">End Date *</Label>
-                <Input
-                  id="end_date"
-                  type="datetime-local"
-                  value={formData.end_date}
-                  onChange={(e) =>
-                    handleInputChange("end_date", e.target.value)
-                  }
-                />
-                {errors.end_date && (
-                  <p className="text-sm text-destructive">{errors.end_date}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="location">Location *</Label>
-              <Input
-                id="location"
-                value={formData.location}
-                onChange={(e) => handleInputChange("location", e.target.value)}
-                placeholder="Event location or 'Online'"
-              />
-              {errors.location && (
-                <p className="text-sm text-destructive">{errors.location}</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Images</CardTitle>
-            <CardDescription>
-              Upload a cover image and gallery images
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Featured Image */}
-            <div className="space-y-2">
-              <Label>Featured Image</Label>
-              <div className="flex items-start gap-4">
-                <div className="w-48 h-28 rounded-lg overflow-hidden bg-muted border border-border">
-                  {featuredImagePreview ? (
-                    <img
-                      src={featuredImagePreview}
-                      alt="Featured image preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-sm text-muted-foreground">
-                      No image
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
+                <div className="admin-form-input-icon">
+                  <Calendar className="h-4 w-4" />
                   <Input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFeaturedImageChange}
+                    id="start_date"
+                    type="datetime-local"
+                    value={formData.start_date}
+                    onChange={(event) =>
+                      handleInputChange("start_date", event.target.value)
+                    }
                   />
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Recommended 1200×630 (JPG/PNG). Max ~5–10MB depending on
-                    your server limits.
-                  </p>
                 </div>
+
+                {errors.start_date && (
+                  <p className="admin-form-error">{errors.start_date}</p>
+                )}
+              </div>
+
+              <div className="admin-form-field full">
+                <Label htmlFor="end_date">End Date *</Label>
+
+                <div className="admin-form-input-icon">
+                  <Calendar className="h-4 w-4" />
+                  <Input
+                    id="end_date"
+                    type="datetime-local"
+                    value={formData.end_date}
+                    onChange={(event) =>
+                      handleInputChange("end_date", event.target.value)
+                    }
+                  />
+                </div>
+
+                {errors.end_date && (
+                  <p className="admin-form-error">{errors.end_date}</p>
+                )}
+              </div>
+
+              <div className="admin-form-field full">
+                <Label htmlFor="location">Location *</Label>
+
+                <div className="admin-form-input-icon">
+                  <MapPin className="h-4 w-4" />
+                  <Input
+                    id="location"
+                    value={formData.location}
+                    onChange={(event) =>
+                      handleInputChange("location", event.target.value)
+                    }
+                    placeholder="Event location or Online"
+                  />
+                </div>
+
+                {errors.location && (
+                  <p className="admin-form-error">{errors.location}</p>
+                )}
+              </div>
+
+              <div className="admin-form-field full">
+                <Label htmlFor="status">Event Status</Label>
+
+                <Select
+                  value={formData.status}
+                  onValueChange={(value) =>
+                    handleInputChange("status", value)
+                  }
+                >
+                  <SelectTrigger className="admin-form-select">
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
+          </section>
+        </aside>
+      </div>
 
-            {/* Gallery Images */}
-            <div className="space-y-2">
-              <Label>Gallery Images (optional)</Label>
-              <Input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleGalleryImagesChange}
-              />
-              {galleryPreviews.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mt-3">
-                  {galleryPreviews.map((src, i) => (
-                    <div key={i} className="relative group">
-                      <img
-                        src={src}
-                        alt={`Gallery ${i + 1}`}
-                        className="w-full h-28 object-cover rounded-lg border border-border"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeGalleryAt(i)}
-                        className="absolute top-1 right-1 hidden group-hover:flex items-center justify-center w-6 h-6 rounded-full bg-background/80 border border-border"
-                        aria-label="Remove image"
-                        title="Remove image"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
+      <div className="admin-form-grid">
+        <section className="admin-form-card">
+          <div className="admin-form-card-header">
+            <div className="admin-detail-card-icon">
+              <ImageIcon className="h-5 w-5" />
+            </div>
+
+            <div>
+              <h2>Featured Image</h2>
+              <p>Upload the main event cover image.</p>
+            </div>
+          </div>
+
+          <div className="admin-event-image-preview">
+            {featuredImagePreview ? (
+              <img src={featuredImagePreview} alt="Featured image preview" />
+            ) : (
+              <div>
+                <ImageIcon className="h-8 w-8" />
+                <span>No image selected</span>
+              </div>
+            )}
+          </div>
+
+          <label className="admin-upload-box mt-4" htmlFor="featured_image">
+            <Upload className="h-6 w-6" />
+            <strong>Choose featured image</strong>
+            <span>Recommended 1200×630, JPG or PNG</span>
+          </label>
+
+          <Input
+            id="featured_image"
+            type="file"
+            accept="image/*"
+            onChange={handleFeaturedImageChange}
+            className="admin-hidden-file"
+          />
+        </section>
+
+        <section className="admin-form-card">
+          <div className="admin-form-card-header">
+            <div className="admin-detail-card-icon">
+              <GalleryHorizontal className="h-5 w-5" />
+            </div>
+
+            <div>
+              <h2>Gallery Images</h2>
+              <p>Add optional gallery images for this event.</p>
+            </div>
+          </div>
+
+          <label className="admin-upload-box" htmlFor="gallery_images">
+            <Upload className="h-6 w-6" />
+            <strong>Choose gallery images</strong>
+            <span>You can upload multiple images</span>
+          </label>
+
+          <Input
+            id="gallery_images"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleGalleryImagesChange}
+            className="admin-hidden-file"
+          />
+
+          {galleryPreviews.length > 0 ? (
+            <div className="admin-gallery-grid">
+              {galleryPreviews.map((src, index) => (
+                <div key={index} className="admin-gallery-item">
+                  <img src={src} alt={`Gallery ${index + 1}`} />
+
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryAt(index)}
+                    aria-label="Remove image"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
-              )}
-              <p className="text-xs text-muted-foreground">
-                You can add multiple images. Thumbnails will be generated on the
-                fly by the browser here; originals are uploaded on Save/Publish.
-              </p>
+              ))}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Status</CardTitle>
-            <CardDescription>Set the event status</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="status">Event Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(value) => handleInputChange("status", value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="draft">Draft</SelectItem>
-                  <SelectItem value="published">Published</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+          ) : (
+            <div className="admin-gallery-empty">
+              <GalleryHorizontal className="h-8 w-8" />
+              <span>No gallery images selected</span>
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </section>
       </div>
     </div>
   );

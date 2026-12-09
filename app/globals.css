@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-
-/* Hover animation for Key Features boxes */
 .ul-card {
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
@@ -103,7 +101,6 @@
   background-position: center;
 }
 
-/* Equal height testimonial cards */
 .ul-testimonial-slider .swiper-slide {
   display: flex;
 }
@@ -115,7 +112,6 @@
   min-height: 420px;
 }
 
-/* Limit testimonial text */
 .ul-review-descr {
   display: -webkit-box;
   -webkit-line-clamp: 8;
@@ -138,10 +134,768 @@
   cursor: pointer;
 }
 
-/* Avatar */
 .reviewer-image img {
   width: 100px;
   height: 50px;
   object-fit: cover;
   border-radius: 50%;
+}
+
+.nama-facebook-feed {
+  margin-top: 80px;
+  padding: 70px 20px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f8fb 100%);
+  border-radius: 28px;
+  text-align: center;
+}
+
+.nama-facebook-header {
+  max-width: 720px;
+  margin: 0 auto 35px;
+}
+
+.nama-facebook-subtitle {
+  display: inline-block;
+  color: #d9b72f;
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.nama-facebook-title {
+  font-size: 38px;
+  font-weight: 800;
+  color: #07113d;
+  margin-bottom: 12px;
+}
+
+.nama-facebook-desc {
+  font-size: 17px;
+  color: #666;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.nama-facebook-card {
+  width: 100%;
+  max-width: 560px;
+  min-height: 720px;
+  margin: 0 auto;
+  padding: 18px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 20px 55px rgba(7, 17, 61, 0.12);
+  border: 1px solid rgba(7, 17, 61, 0.08);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.nama-facebook-card iframe {
+  border-radius: 14px;
+}
+
+@media (max-width: 768px) {
+  .nama-facebook-feed {
+    margin-top: 50px;
+    padding: 45px 12px;
+    border-radius: 20px;
+  }
+
+  .nama-facebook-title {
+    font-size: 28px;
+  }
+
+  .nama-facebook-desc {
+    font-size: 15px;
+  }
+
+  .nama-facebook-card {
+    max-width: 100%;
+    padding: 10px;
+    min-height: 620px;
+  }
+}
+
+.nama-chatbot-button {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ddba3a, #faa019);
+  color: #121235;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  box-shadow: 0 14px 35px rgba(18, 18, 53, 0.28);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.nama-chatbot-button:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 18px 45px rgba(18, 18, 53, 0.35);
+}
+
+.nama-chatbot-window {
+  position: fixed;
+  right: 24px;
+  bottom: 104px;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  height: 560px;
+  max-height: calc(100vh - 140px);
+  background: #ffffff;
+  border-radius: 24px;
+  overflow: hidden;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(18, 18, 53, 0.32);
+  border: 1px solid rgba(221, 186, 58, 0.35);
+}
+
+.nama-chatbot-header {
+  background: linear-gradient(135deg, #ddba3a, #faa019);
+  color: #ffffff;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nama-chatbot-header h4 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.nama-chatbot-header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.nama-chatbot-close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nama-chatbot-messages {
+  flex: 1;
+  padding: 18px;
+  overflow-y: auto;
+  background: #f8f8fb;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nama-chatbot-message {
+  max-width: 85%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.nama-chatbot-message-assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  color: #333333;
+  border: 1px solid rgba(18, 18, 53, 0.08);
+  border-bottom-left-radius: 6px;
+}
+
+.nama-chatbot-message-user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #ddba3a, #faa019);
+  color: #ffffff;
+  border-bottom-right-radius: 6px;
+}
+
+.nama-chatbot-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nama-chatbot-spinner {
+  animation: namaChatbotSpin 1s linear infinite;
+}
+
+@keyframes namaChatbotSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nama-chatbot-input-area {
+  padding: 14px;
+  background: #ffffff;
+  border-top: 1px solid rgba(18, 18, 53, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nama-chatbot-input-area textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid rgba(18, 18, 53, 0.15);
+  border-radius: 14px;
+  padding: 12px 14px;
+  outline: none;
+  font-size: 14px;
+  line-height: 1.4;
+  min-height: 46px;
+  max-height: 90px;
+  color: #121235;
+  background: #ffffff;
+}
+
+.nama-chatbot-input-area textarea:focus {
+  border-color: #ddba3a;
+  box-shadow: 0 0 0 3px rgba(221, 186, 58, 0.18);
+}
+
+.nama-chatbot-input-area button {
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ddba3a, #faa019);
+  color: #121235;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nama-chatbot-input-area button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 575px) {
+  .nama-chatbot-button {
+    right: 18px;
+    bottom: 18px;
+    width: 58px;
+    height: 58px;
+  }
+
+  .nama-chatbot-window {
+    right: 12px;
+    bottom: 88px;
+    width: calc(100vw - 24px);
+    height: 520px;
+    max-height: calc(100vh - 110px);
+    border-radius: 20px;
+  }
+}
+
+.education-service-card {
+  height: 100%;
+  overflow: hidden;
+  background: #ffffff;
+
+}
+
+.education-service-card .education-logo-box {
+  height: 260px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px 28px;
+  overflow: hidden;
+}
+
+.education-service-card .education-logo-box img {
+  width: 92% !important;
+height: 92% !important;
+  object-fit: contain !important;
+  object-position: center;
+  display: block;
+}
+
+.education-service-card .ul-service-txt {
+  padding: 28px 30px 32px;
+}
+
+.education-service-card .ul-service-title {
+  min-height: 62px;
+}
+
+.education-service-card .ul-service-descr {
+  min-height: 150px;
+}
+
+@media (max-width: 767px) {
+  .education-service-card .education-logo-box {
+    height: 220px;
+    padding: 22px;
+  }
+
+  .education-service-card .education-logo-box img {
+    width: 88% !important;
+    height: 88% !important;
+  }
+
+  .education-service-card .ul-service-title,
+  .education-service-card .ul-service-descr {
+    min-height: auto;
+  }
+}
+
+.education-section-img {
+  width: 100%;
+  height: 540px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.education-section-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+@media (max-width: 991px) {
+  .education-section-img {
+    max-height: 340px;
+  }
+
+  .education-section-img img {
+    height: 340px;
+  }
+}
+
+@media (max-width: 767px) {
+  .education-section-img {
+    max-height: 250px;
+    border-radius: 18px;
+  }
+
+  .education-section-img img {
+    height: 250px;
+  }
+}
+
+.ul-events-wrapper .row {
+  align-items: stretch;
+  row-gap: 34px;
+}
+
+.ul-events-wrapper .col {
+  display: flex;
+}
+
+.ul-events-wrapper .past-event-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 24px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.07);
+  overflow: hidden;
+  transition: all 0.35s ease;
+}
+
+.ul-events-wrapper .past-event-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.11);
+}
+
+.ul-events-wrapper .past-event-card-img {
+  flex: 0 0 36%;
+  height: 300px;
+  min-height: unset;
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  background: #f7f7f7;
+}
+
+.ul-events-wrapper .past-event-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.ul-events-wrapper .past-event-card:hover .past-event-card-img img {
+  transform: scale(1.05);
+}
+
+.ul-events-wrapper .past-event-date {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #e2b51f;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+  z-index: 2;
+}
+
+.ul-events-wrapper .past-event-date span {
+  font-size: 19px;
+  margin-top: 5px;
+}
+
+.ul-events-wrapper .past-event-card-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+}
+
+.ul-events-wrapper .past-event-title {
+  margin-bottom: 16px;
+  font-size: 25px;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.ul-events-wrapper .past-event-title a {
+  color: #0b1628;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.ul-events-wrapper .past-event-title a:hover {
+  color: #e2b51f;
+}
+
+.ul-events-wrapper .past-event-description {
+  margin-bottom: 18px;
+  color: #283449;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.ul-events-wrapper .past-event-info {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.ul-events-wrapper .past-event-info .ul-event-info-title {
+  color: #e2b51f;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 5px;
+  display: inline-block;
+}
+
+.ul-events-wrapper .past-event-info .ul-event-info-descr {
+  margin-bottom: 14px;
+  color: #152033;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.ul-events-wrapper .past-event-btn {
+  align-self: flex-start;
+  min-height: 50px;
+  padding: 0 28px 0 9px;
+  border-radius: 999px;
+  background: #e2b51f;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.ul-events-wrapper .past-event-btn i {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #e2b51f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ul-events-wrapper .past-event-btn:hover {
+  background: #0b1628;
+  color: #ffffff;
+  transform: translateX(4px);
+}
+
+.ul-events-wrapper .past-event-btn:hover i {
+  color: #0b1628;
+}
+
+@media (max-width: 1199px) {
+  .ul-events-wrapper .past-event-card {
+    gap: 22px;
+    padding: 20px;
+  }
+
+  .ul-events-wrapper .past-event-card-img {
+    flex: 0 0 35%;
+    height: 280px;
+  }
+
+  .ul-events-wrapper .past-event-title {
+    font-size: 22px;
+  }
+
+  .ul-events-wrapper .past-event-description {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+}
+
+@media (max-width: 991px) {
+  .ul-events-wrapper .past-event-card-img {
+    height: 300px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ul-events-wrapper .past-event-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .ul-events-wrapper .past-event-card-img {
+    flex: unset;
+    width: 100%;
+    height: 260px;
+  }
+
+  .ul-events-wrapper .past-event-title {
+    font-size: 22px;
+  }
+
+  .ul-events-wrapper .past-event-description {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .ul-events-wrapper .past-event-date {
+    width: 68px;
+    height: 68px;
+    font-size: 18px;
+    top: 18px;
+    left: 18px;
+  }
+
+  .ul-events-wrapper .past-event-date span {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ul-events-wrapper .past-event-card {
+    padding: 15px;
+  }
+
+  .ul-events-wrapper .past-event-card-img {
+    height: 230px;
+  }
+
+  .ul-events-wrapper .past-event-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.nama-chatbot-message {
+  white-space: normal;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown {
+  width: 100%;
+  font-size: inherit;
+  line-height: 1.6;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown p {
+  margin: 0 0 8px !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown strong,
+.nama-chatbot-message-assistant .nama-chatbot-markdown b {
+  font-weight: 800 !important;
+  color: #121235 !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown ol {
+  list-style-type: decimal !important;
+  list-style-position: outside !important;
+  margin: 8px 0 8px 22px !important;
+  padding-left: 18px !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown ul {
+  list-style-type: disc !important;
+  list-style-position: outside !important;
+  margin: 8px 0 8px 22px !important;
+  padding-left: 18px !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown li {
+  display: list-item !important;
+  list-style: inherit !important;
+  margin-bottom: 6px !important;
+  padding-left: 2px !important;
+}
+
+.nama-chatbot-message-assistant .nama-chatbot-markdown li::marker {
+  color: #121235 !important;
+  font-weight: 700 !important;
+}
+
+
+
+@media (max-width: 575px) {
+  .nama-facebook-feed {
+    margin-top: 40px;
+    padding: 36px 10px;
+  }
+
+  .nama-facebook-card iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .nama-chatbot-window {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 86px;
+  }
+
+  .nama-chatbot-header {
+    padding: 15px 16px;
+  }
+
+  .nama-chatbot-messages {
+    padding: 14px;
+  }
+
+  .nama-chatbot-message {
+    max-width: 92%;
+    font-size: 13.5px;
+  }
+
+  .nama-chatbot-input-area {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .nama-chatbot-input-area textarea {
+    min-height: 44px;
+    font-size: 13.5px;
+  }
+
+  .nama-chatbot-input-area button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .education-service-card .education-logo-box {
+    height: 200px;
+  }
+
+  .education-section-img,
+  .education-section-img img {
+    height: 220px;
+    max-height: 220px;
+  }
+
+  .ul-events-wrapper .past-event-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .ul-events-wrapper .past-event-card-img {
+    height: 220px;
+    border-radius: 15px;
+  }
+
+  .ul-events-wrapper .past-event-title {
+    font-size: 20px;
+  }
+
+  .ul-events-wrapper .past-event-description,
+  .ul-events-wrapper .past-event-info .ul-event-info-descr {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nama-chatbot-window {
+    left: 8px;
+    right: 8px;
+    bottom: 82px;
+    max-height: calc(100vh - 98px);
+  }
+
+  .nama-chatbot-button {
+    right: 14px;
+    bottom: 14px;
+    width: 54px;
+    height: 54px;
+  }
+
+  .ul-events-wrapper .past-event-card-img {
+    height: 200px;
+  }
 }

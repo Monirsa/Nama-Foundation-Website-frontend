@@ -5,18 +5,26 @@ import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
+
 import {
   Search,
   Filter,
-  MoreHorizontal,
   Trash2,
   CheckCircle,
   XCircle,
   Eye,
   RefreshCw,
+  Users,
+  Clock,
+  UserCheck,
+  UserX,
+  MapPin,
+  Calendar,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import {
   Select,
   SelectContent,
@@ -24,14 +32,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Statuses" },
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
 
 export default function VolunteersIndexPage() {
   const { toast } = useToast();
@@ -39,15 +49,18 @@ export default function VolunteersIndexPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [rowSelection, setRowSelection] = useState({});
 
   const reload = async () => {
     setLoading(true);
+
     try {
       const payload = await apiClient.get("/admin/applications");
       const list = Array.isArray(payload?.data?.data) ? payload.data.data : [];
+
       setItems(list);
       setRowSelection({});
     } catch (e) {
@@ -72,16 +85,19 @@ export default function VolunteersIndexPage() {
       if (typeof window !== "undefined") {
         window.location.href = "/login";
       }
+
       return;
     }
 
     apiClient.setToken(token);
     reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filtered = useMemo(() => {
     return items.filter((v) => {
       const q = searchQuery.toLowerCase();
+
       const inText = [
         v.first_name,
         v.last_name,
@@ -95,6 +111,7 @@ export default function VolunteersIndexPage() {
         .toLowerCase();
 
       const matchesSearch = inText.includes(q);
+
       const matchesStatus =
         statusFilter === "all" ||
         (v.status || "").toLowerCase() === statusFilter.toLowerCase();
@@ -102,6 +119,27 @@ export default function VolunteersIndexPage() {
       return matchesSearch && matchesStatus;
     });
   }, [items, searchQuery, statusFilter]);
+
+  const stats = useMemo(() => {
+    const pending = items.filter(
+      (item) => (item.status || "pending").toLowerCase() === "pending"
+    ).length;
+
+    const approved = items.filter(
+      (item) => (item.status || "").toLowerCase() === "approved"
+    ).length;
+
+    const rejected = items.filter(
+      (item) => (item.status || "").toLowerCase() === "rejected"
+    ).length;
+
+    return {
+      total: items.length,
+      pending,
+      approved,
+      rejected,
+    };
+  }, [items]);
 
   const selectedIds = useMemo(() => {
     return Object.keys(rowSelection)
@@ -113,7 +151,7 @@ export default function VolunteersIndexPage() {
     try {
       setActionLoading(true);
 
-      // Replace this with your real endpoint if needed
+      // Connect this when your backend endpoint is ready:
       // await apiClient.put(`/admin/applications/${id}/status`, { status });
 
       toast({
@@ -137,10 +175,12 @@ export default function VolunteersIndexPage() {
     const confirmed = window.confirm(
       "Are you sure you want to delete this application?"
     );
+
     if (!confirmed) return;
 
     try {
       setActionLoading(true);
+
       await apiClient.delete(`/admin/applications/${id}`);
 
       toast({
@@ -166,6 +206,7 @@ export default function VolunteersIndexPage() {
     const confirmed = window.confirm(
       `Are you sure you want to delete ${selectedIds.length} selected application(s)?`
     );
+
     if (!confirmed) return;
 
     try {
@@ -192,6 +233,26 @@ export default function VolunteersIndexPage() {
     }
   };
 
+  const formatDateTime = (value) => {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    return !isNaN(date.getTime())
+      ? date.toLocaleString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : "—";
+  };
+
+  const getApplicantName = (v) => {
+    return `${v.first_name || ""} ${v.last_name || ""}`.trim() || "—";
+  };
+
   const columns = [
     createSelectionColumn(),
     {
@@ -199,17 +260,24 @@ export default function VolunteersIndexPage() {
       header: "Applicant",
       cell: ({ row }) => {
         const v = row.original;
-        const name = `${v.first_name || ""} ${v.last_name || ""}`.trim() || "—";
+        const name = getApplicantName(v);
 
         return (
-          <div>
-            <Link
-              href={`/admin/application/${v.id}`}
-              className="font-medium text-primary hover:text-primary/80"
-            >
-              {name}
-            </Link>
-            <p className="text-sm text-muted-foreground">{v.email || "—"}</p>
+          <div className="admin-applicant-cell">
+            <div className="admin-applicant-avatar">
+              {name !== "—" ? name.charAt(0).toUpperCase() : "A"}
+            </div>
+
+            <div>
+              <Link
+                href={`/admin/application/${v.id}`}
+                className="admin-event-title-link"
+              >
+                {name}
+              </Link>
+
+              <p className="admin-event-description">{v.email || "—"}</p>
+            </div>
           </div>
         );
       },
@@ -219,27 +287,32 @@ export default function VolunteersIndexPage() {
       header: "Location",
       cell: ({ row }) => {
         const v = row.original;
-        return [v.city, v.country].filter(Boolean).join(", ") || "—";
+        const location = [v.city, v.country].filter(Boolean).join(", ") || "—";
+
+        return (
+          <div className="admin-location-cell">
+            <MapPin className="h-4 w-4 text-muted-foreground" />
+            <span>{location}</span>
+          </div>
+        );
       },
     },
     {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <StatusBadge
-          status={(row.original.status || "pending").toUpperCase()}
-        />
+        <StatusBadge status={(row.original.status || "pending").toUpperCase()} />
       ),
     },
     {
       accessorKey: "created_at",
       header: "Applied",
-      cell: ({ row }) => {
-        const d = row.original.created_at
-          ? new Date(row.original.created_at)
-          : null;
-        return d && !isNaN(d.getTime()) ? d.toLocaleString() : "—";
-      },
+      cell: ({ row }) => (
+        <div className="admin-date-cell">
+          <Calendar className="h-4 w-4 text-muted-foreground" />
+          <span>{formatDateTime(row.original.created_at)}</span>
+        </div>
+      ),
     },
     {
       id: "actions",
@@ -248,102 +321,165 @@ export default function VolunteersIndexPage() {
         const v = row.original;
 
         return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="h-8 w-8 p-0"
-                disabled={actionLoading}
-              >
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
+          <div className="admin-action-group">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="admin-action-btn view"
+              disabled={actionLoading}
+            >
+              <Link href={`/admin/application/${v.id}`}>
+                <Eye className="h-4 w-4 text-primary" />
+              </Link>
+            </Button>
 
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/admin/application/${v.id}`}>
-                  <Eye className="mr-2 h-4 w-4" />
-                  View
-                </Link>
-              </DropdownMenuItem>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="admin-action-btn publish"
+              disabled={actionLoading}
+              onClick={() => changeStatus(v.id, "APPROVED")}
+            >
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            </Button>
 
-              <DropdownMenuItem onClick={() => changeStatus(v.id, "APPROVED")}>
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Approve
-              </DropdownMenuItem>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="admin-action-btn draft"
+              disabled={actionLoading}
+              onClick={() => changeStatus(v.id, "REJECTED")}
+            >
+              <XCircle className="h-4 w-4 text-orange-600" />
+            </Button>
 
-              <DropdownMenuItem onClick={() => changeStatus(v.id, "REJECTED")}>
-                <XCircle className="mr-2 h-4 w-4" />
-                Reject
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
-                onClick={() => deleteOne(v.id)}
-                className="text-red-600 focus:text-red-600"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="admin-action-btn delete"
+              disabled={actionLoading}
+              onClick={() => deleteOne(v.id)}
+            >
+              <Trash2 className="h-4 w-4 text-red-600" />
+            </Button>
+          </div>
         );
       },
     },
   ];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Applications</h1>
-          <p className="text-muted-foreground">
-            Review and manage applications
-          </p>
+    <div className="admin-events-page">
+      <section className="admin-page-hero">
+        <div className="admin-page-hero-content">
+          <div>
+            <div className="admin-eyebrow">
+              <Users className="h-4 w-4" />
+              Applications Management
+            </div>
+
+            <h1 className="admin-page-title">Manage Applications</h1>
+
+            <p className="admin-page-subtitle">
+              Review, approve, reject, and manage submitted applications from
+              one clean dashboard.
+            </p>
+          </div>
+
+          <Button
+            variant="secondary"
+            onClick={reload}
+            disabled={loading || actionLoading}
+            className="admin-hero-secondary-button"
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </Button>
+        </div>
+      </section>
+
+      <section className="admin-stats-grid">
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon">
+              <Users className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.total}</div>
+          <div className="admin-stat-label">Total Applications</div>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={reload}
-          disabled={loading || actionLoading}
-        >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
-          />
-          Refresh
-        </Button>
-      </div>
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon gold">
+              <Clock className="h-5 w-5" />
+            </div>
+          </div>
 
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search applicants..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
-          />
+          <div className="admin-stat-value">{stats.pending}</div>
+          <div className="admin-stat-label">Pending</div>
         </div>
 
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-48">
-            <Filter className="mr-2 h-4 w-4" />
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="approved">Approved</SelectItem>
-            <SelectItem value="rejected">Rejected</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon green">
+              <UserCheck className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.approved}</div>
+          <div className="admin-stat-label">Approved</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon orange">
+              <UserX className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.rejected}</div>
+          <div className="admin-stat-label">Rejected</div>
+        </div>
+      </section>
+
+      <section className="admin-toolbar-card">
+        <div className="admin-toolbar">
+          <div className="admin-search">
+            <Search className="h-4 w-4" />
+
+            <Input
+              placeholder="Search applicants by name, email, phone, or location..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="admin-filter-trigger w-full sm:w-52">
+              <Filter className="mr-2 h-4 w-4" />
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+
+            <SelectContent>
+              {STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </section>
 
       {selectedIds.length > 0 && (
-        <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-4 py-3">
-          <p className="text-sm text-muted-foreground">
-            {selectedIds.length} application(s) selected
-          </p>
+        <div className="admin-selected-bar">
+          <span>{selectedIds.length} application(s) selected</span>
+
           <Button
             variant="destructive"
             onClick={deleteSelected}
@@ -356,17 +492,31 @@ export default function VolunteersIndexPage() {
       )}
 
       {loading ? (
-        <div className="py-12 text-center text-muted-foreground">
-          Loading applications…
+        <div className="admin-loading-state">Loading applications...</div>
+      ) : filtered.length === 0 ? (
+        <div className="admin-empty-state">
+          <div className="admin-empty-icon">
+            <Users className="h-8 w-8" />
+          </div>
+
+          <h3>No applications found</h3>
+
+          <p>
+            {searchQuery || statusFilter !== "all"
+              ? "Try adjusting your search or filter."
+              : "No applications have been submitted yet."}
+          </p>
         </div>
       ) : (
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowSelection={rowSelection}
-          onRowSelectionChange={setRowSelection}
-          getRowId={(row) => String(row.id)}
-        />
+        <div className="admin-table-card">
+          <DataTable
+            columns={columns}
+            data={filtered}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            getRowId={(row) => String(row.id)}
+          />
+        </div>
       )}
     </div>
   );

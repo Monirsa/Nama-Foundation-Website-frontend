@@ -7,7 +7,7 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function PARTENTSCHOOL() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "var(--ul-bg-light)" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
             Education Children Through Empowered Parents{" "}
@@ -37,12 +37,11 @@ export default function PARTENTSCHOOL() {
         <div className="ul-container">
           <div className="row row-cols-md-2 row-cols-1 align-items-center gy-4 ul-about-row">
             <div className="col">
-              <div className="ul-about-imgs">
-                <div className="img-wrapper">
+             <div className="ul-about-imgs program-logo-imgs">
+               <div className="img-wrapper program-logo-wrapper">
                   <img
                     src="/img/service-31.jpg"
                     alt="Image"
-                    className="img-about"
                   />
                 </div>
                 <div className="ul-about-imgs-vectors">
@@ -104,7 +103,7 @@ export default function PARTENTSCHOOL() {
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
-                <h2 className="ul-section-title text-white">Beneficiaries</h2>
+                <h2 className="ul-section-title">Beneficiaries</h2>
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}

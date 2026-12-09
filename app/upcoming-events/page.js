@@ -9,12 +9,62 @@ const WowInitializer = dynamic(() => import("../components/WowInitializer"), {
   ssr: false,
 });
 
-// Helper function to format date
+const API_BASE_URL = "https://api.namafoundation.org";
+const FALLBACK_IMAGE = "/img/event-img.jpg";
+
+const getImageUrl = (path) => {
+  if (!path || typeof path !== "string") return FALLBACK_IMAGE;
+
+  const trimmedPath = path.trim();
+
+  if (!trimmedPath) return FALLBACK_IMAGE;
+
+  if (
+    trimmedPath.startsWith("http://") ||
+    trimmedPath.startsWith("https://") ||
+    trimmedPath.startsWith("blob:") ||
+    trimmedPath.startsWith("data:")
+  ) {
+    return trimmedPath;
+  }
+
+  const cleanPath = trimmedPath.replace(/^\/+/, "");
+
+  if (cleanPath.startsWith("storage/")) {
+    return `${API_BASE_URL}/${cleanPath}`;
+  }
+
+  return `${API_BASE_URL}/storage/${cleanPath}`;
+};
+
+const stripHtml = (html = "") => {
+  if (!html || typeof html !== "string") return "";
+
+  return html
+    .replace(/<style[^>]*>.*?<\/style>/gis, "")
+    .replace(/<script[^>]*>.*?<\/script>/gis, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
 const formatEventDate = (dateString) => {
   if (!dateString) return { day: "", month: "" };
 
   const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return { day: "", month: "" };
+  }
+
   const day = date.getDate();
+
   const monthNames = [
     "Jan",
     "Feb",
@@ -29,6 +79,7 @@ const formatEventDate = (dateString) => {
     "Nov",
     "Dec",
   ];
+
   const month = monthNames[date.getMonth()];
 
   return { day, month };
@@ -48,6 +99,7 @@ export default function EventsPage() {
   const [allEvents, setAllEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const [currentPage, setCurrentPage] = useState(1);
   const eventsPerPage = 6;
 
@@ -57,15 +109,12 @@ export default function EventsPage() {
       setError(null);
 
       const response = await apiClient.get("/events");
-      console.log("Upcoming events API response:", response);
 
       let allUpcomingEvents = [];
 
-      // Handle common response shapes safely
       const payload = response?.data?.data ?? response?.data ?? response;
 
       if (Array.isArray(payload?.data)) {
-        // Paginated shape: { data: [...] , last_page: ... }
         allUpcomingEvents = payload.data.filter(isUpcomingPublishedEvent);
 
         const totalPages = payload.last_page || 1;
@@ -83,6 +132,7 @@ export default function EventsPage() {
                 const pageEvents = pagePayload.data.filter(
                   isUpcomingPublishedEvent
                 );
+
                 additionalPages.push(...pageEvents);
               }
             } catch (err) {
@@ -93,14 +143,12 @@ export default function EventsPage() {
           allUpcomingEvents = [...allUpcomingEvents, ...additionalPages];
         }
       } else if (Array.isArray(payload)) {
-        // Direct array shape
         allUpcomingEvents = payload.filter(isUpcomingPublishedEvent);
       } else {
         console.warn("Invalid response structure:", response);
         allUpcomingEvents = [];
       }
 
-      // Sort nearest upcoming first
       allUpcomingEvents.sort(
         (a, b) => new Date(a.start_date) - new Date(b.start_date)
       );
@@ -163,15 +211,18 @@ export default function EventsPage() {
       <section className="ul-breadcrumb ul-section-spacing Events-header">
         <div className="ul-container">
           <h2 className="ul-breadcrumb-title">Upcoming Events</h2>
+
           <ul className="ul-breadcrumb-nav">
             <li>
               <Link href="/">Home</Link>
             </li>
+
             <li>
               <span className="separator">
                 <i className="flaticon-right"></i>
               </span>
             </li>
+
             <li>Events</li>
           </ul>
         </div>
@@ -194,6 +245,7 @@ export default function EventsPage() {
                   <h3 style={{ marginBottom: "15px", color: "#333" }}>
                     No Events Currently Available
                   </h3>
+
                   <p style={{ color: "#666", fontSize: "16px" }}>
                     There are no upcoming events at this time. Please check back
                     later for new events.
@@ -208,8 +260,19 @@ export default function EventsPage() {
               <div className="row ul-bs-row row-cols-lg-2 row-cols-1">
                 {currentEvents.map((event) => {
                   const { day, month } = formatEventDate(event.start_date);
-                  const imageUrl =
-                    event.featured_image_url || "/img/event-img.jpg";
+
+                  const imageUrl = getImageUrl(
+                    event.featured_image_url ||
+                      event.featured_image ||
+                      event.imageUrl ||
+                      event.coverImageUrl ||
+                      ""
+                  );
+
+                  const cleanDescription =
+                    stripHtml(event.short_description) ||
+                    stripHtml(event.description).slice(0, 170) ||
+                    "No description available.";
 
                   return (
                     <div key={event.id} className="col wow animate__fadeInUp">
@@ -236,7 +299,11 @@ export default function EventsPage() {
                               objectFit: "cover",
                               display: "block",
                             }}
+                            onError={(e) => {
+                              e.currentTarget.src = FALLBACK_IMAGE;
+                            }}
                           />
+
                           {day && month && (
                             <span className="date">
                               {day} <span>{month}</span>
@@ -251,15 +318,12 @@ export default function EventsPage() {
                             </Link>
                           </h3>
 
-                          <p className="ul-event-descr">
-                            {event.short_description ||
-                              event.description ||
-                              "No description available."}
-                          </p>
+                          <p className="ul-event-descr">{cleanDescription}</p>
 
                           {event.location && (
                             <div className="ul-event-info">
                               <span className="ul-event-info-title">Venue</span>
+
                               <p className="ul-event-info-descr">
                                 {event.location}
                               </p>

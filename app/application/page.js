@@ -9,17 +9,17 @@ export default function VolunteerPage() {
     {
       title: 'Recognition and Fulfillment',
       content:
-        'Aonsectetur adipiscing elit Aenean scelerisque augue vitae consequat Juisque eget congue velit in cursus leo sodales the turpis euismod quis sapien euismod quis sapien the. E-learning is suitable for students, professionals, and anyone interested.',
+        'Contributing your time and expertise to NAMA Foundation offers a rewarding experience that combines personal growth with meaningful social impact. Volunteers and interns play a vital role in advancing our mission while gaining valuable practical experience and professional development opportunities.',
     },
     {
       title: 'Why Join Us as a Volunteer?',
       content:
-        'Aonsectetur adipiscing elit Aenean scelerisque augue vitae consequat Juisque eget congue velit in cursus leo sodales the turpis euismod quis sapien euismod quis sapien the. E-learning is suitable for students, professionals, and anyone interested.',
+        'Volunteering with NAMA Foundation allows you to support transformative educational and community initiatives, develop leadership and teamwork skills, and contribute to sustainable development efforts that create lasting benefits for communities.',
     },
     {
       title: 'Be Part of a Community',
       content:
-        'Aonsectetur adipiscing elit Aenean scelerisque augue vitae consequat Juisque eget congue velit in cursus leo sodales the turpis euismod quis sapien euismod quis sapien the. E-learning is suitable for students, professionals, and anyone interested.',
+        'Join a diverse network of volunteers, interns, partners, and professionals who are united by a shared commitment to positive change. Together, we foster collaboration, innovation, and collective impact in the communities we serve.',
     },
   ];
 
@@ -27,11 +27,11 @@ export default function VolunteerPage() {
     <main>
       <section className="ul-breadcrumb ul-section-spacing Volunteer-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">Volunteer</h2>
+          <h2 className="ul-breadcrumb-title">Volunteer and Internship Application</h2>
           <ul className="ul-breadcrumb-nav">
             <li><a href="index.html">Home</a></li>
             <li><span className="separator"><i className="flaticon-right"></i></span></li>
-            <li>Volunteer</li>
+            <li>Volunteer and Internship Application</li>
           </ul>
         </div>
       </section>

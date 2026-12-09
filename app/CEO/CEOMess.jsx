@@ -17,7 +17,7 @@ export default function CeoMessage() {
               </div>
               <div className="ul-team-member-info">
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Dr. Saleh Mubarak Bazead</a>
+                  <a>Dr. Saleh Mubarak Bazead</a>
                 </h3>
                 <p className="ul-team-member-designation">Chief Executive Officer, NAMA Foundation</p>
               </div>
@@ -28,64 +28,68 @@ export default function CeoMessage() {
           <div className="col-lg-7 pt-5">
             <div className="wow animate__fadeInUp">
               <span className="ul-section-sub-title">CEO Message</span>
-              <h2 className="ul-section-title">Greetings from NAMA Foundation!</h2>
+              <h2 className="ul-section-title">Welcome to the digital home of NAMA Foundation!</h2>
 
               <div className="ul-ceo-quote pt-2">
                 <p  ><strong>بِسْــــــــــــــــــمِ اللهِ الرَّحْمَنِ الرَّحِيْمِ</strong></p>
                 <p  ><strong>السَّلاَمُ عَلَيْكُمْ وَرَحْمَةُ اللهِ وَبَرَكَاتُهُ</strong></p>
 
                 <p>
-                  The year 2018 has been a pivotal one in the short history of the NAMA
-                  Foundation since started past 16 years ago with the contribution on
-                  philanthropic work around the globe and the vision on leading in grantors
-                  for sustainable development. We are honored to have striven tremendously
-                  to consistently being in line with the mission of the Foundation to
-                  contribute to empowering the targeted communities through sustainable
-                  quality, institutional grants in a stimulating environment to the best
-                  international practices. This year is a great starting point for the
-                  Foundation to move forward at different levels and strategies as the
-                  implementation of the next strategic plan now is approaching the
-                  accomplishment. NAMA is energetically equipping itself to embark on an
-                  inspirational donor journey, furthering the targeted stakeholders, along
-                  with the vision and mission of the Foundation.
+                  As we navigate an era defined by rapid transformation, the landscape of development and 
+                  philanthropy is shifting beneath our feet. At NAMA, we recognize that staying still is 
+                  not an option. To remain impactful, we must not only keep pace with the breakneck speed 
+                  of technology but actively harness it to amplify our reach.
                 </p>
 
                 <p>
-                  Empowerment for Sustainable Development is the philosophy that already
-                  been uphold and rooted in all initiatives by NAMA. The funding
-                  contribution is a bless and hope for the beneficiaries to grow in the
-                  future. NAMA Foundation hopes that the future can be nurtured and
-                  benefiting the surroundings with the elements of Roots, Learn, Bridge and
-                  Idea in our foundation that we believe to be fundamental in leading our
-                  aspiration to achieve the ultimate goals.
+                  Establishing a robust and innovative cyber presence is no longer a luxury, it is a strategic necessity for the modern age.
                 </p>
 
                 <p>
-                  Being collaborative with others in the world of philanthropic will
-                  upsurge more impacts to the needy. NAMA is gladly appreciating the
-                  cooperation and help from numerous partners, and heartfelt gratitude to
-                  the Government of Malaysia and other non-governmental organisations in
-                  Malaysia and abroad with the countless support and knowledge to NAMA in
-                  making these work a reality.
+                  For the NAMA Foundation, technology is more than just a set of tools; it is
+                  the ultimate enabler. It allows us to:
+                
+
+                <ul className="nama-tech-list">
+                  <li>
+                    Scale our impact by reaching beneficiaries in the furthest corners of the
+                    globe.
+                  </li>
+                  <li>
+                    Enhance transparency through data-driven reporting and real-time updates.
+                  </li>
+                  <li>
+                    Streamline our services to ensure our resources are deployed with maximum
+                    efficiency and minimal delay.
+                  </li>
+                </ul>
                 </p>
 
                 <p>
-                  I would like to take this opportunity to thank all of our partners,
-                  members, volunteers, supporters and colleagues who have made our work
-                  more possible in delivering aid to our beneficiaries. I would also like
-                  to take this opportunity to thank the members of NAMA’s Board of Trustees
-                  for their endless support and guidance for this foundation to stand
-                  strong. We look forward to your constant and generous support in our
-                  philanthropic provisions here in Malaysia and abroad.
+                  You may notice a new feel and seamless navigation to our website. We have redesigned 
+                  this platform with you, our partners, stakeholders, and beneficiaries in mind. This 
+                  upgrade is not just aesthetic; we have integrated advanced features to serve you better: 
+                  <ul className="nama-tech-list">
+                  <li>
+                    AI Chatbot Assistant to provide instant support, we have launched an intelligent AI chatbot 
+                  capable of answering your queries, guiding you through grant applications, and providing 
+                  information about our global initiatives 24/7. 
+                  </li>
+                  <li>
+                    Enhanced Connectivity to a more intuitive interface that makes engaging with our mission 
+                  easier than ever before.
+                  </li>
+                  </ul>
                 </p>
 
                 <p>
-                  This outstanding year has marked countless successful and memorable
-                  triumphs also the memories to this Foundation. But not to forget the
-                  positive improvement for to-do list in NAMA, so we can achieve our vision
-                  to be the “Pioneer in Grant for Sustainable Development”.
+                  This launch is just the beginning. We are committed to a journey of continuous improvement, 
+                  and we will be constantly upgrading our online services to meet the evolving needs of the communities we serve.
                 </p>
 
+                  <p>
+                  We invite you to explore our new digital space and join us as we leverage the power of innovation to build a better, more sustainable future.
+                </p>
                 
               </div>
             </div>

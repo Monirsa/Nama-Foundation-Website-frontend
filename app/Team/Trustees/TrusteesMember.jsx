@@ -12,7 +12,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Saleh Salem A BinMahfouz</a>
+                  <a>Saleh Salem A BinMahfouz</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Chairman, Board of Trustees
@@ -30,7 +30,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Abdelelah Salim A BinMahfouz</a>
+                  <a>Abdelelah Salim A BinMahfouz</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Chairman, Executive Committee Member, Board of Trustees
@@ -52,7 +52,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Ahmed Salim A BinMahfouz</a>
+                  <a>Ahmed Salim A BinMahfouz</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Member, Board of Trustees
@@ -70,7 +70,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Waleed Mohammed S BinMahfuz</a>
+                  <a>Waleed Mohammed S BinMahfuz</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Member, Board of Trustees
@@ -88,7 +88,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Mohammed Hamad H Alkhamis</a>
+                  <a>Mohammed Hamad H Alkhamis</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Member, Board of Trustees
@@ -97,25 +97,6 @@ export function TrusteesMember() {
             </div>
           </div>
 
-
-          <div className="col d-flex">
-            <div className="ul-team-member w-100 d-flex flex-column" style={{minHeight:"440px"}}>
-              <div className="ul-team-member-img">
-                <img src="/img/trustees/Tan-Sri-Dr.jpg" alt="Team Member Image" />
-              </div>
-
-              <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
-                <h3 className="ul-team-member-name">
-                  <a href="team-details.html">
-                    Tan Sri Dr. Mohd Daud Bin Bakar
-                  </a>
-                </h3>
-                <p className="ul-team-member-designation">
-                  Member, Board of Trustees
-                </p>
-              </div>
-            </div>
-          </div>
 
 
           <div className="col d-flex">
@@ -126,7 +107,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">
+                  <a>
                     Dato’ Sr. Syed Mohamad Nasir bin Syed Tahir
                   </a>
                 </h3>
@@ -146,7 +127,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Ghazal Abdulellah S BinMahfouz</a>
+                  <a>Ghazal Abdulellah S BinMahfouz</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Member, Board of Trustees
@@ -164,7 +145,7 @@ export function TrusteesMember() {
 
               <div className="ul-team-member-info" style={{padding:"18px 20px"}}>
                 <h3 className="ul-team-member-name">
-                  <a href="team-details.html">Sara Said M Baarma</a>
+                  <a>Sara Said M Baarma</a>
                 </h3>
                 <p className="ul-team-member-designation">
                   Member, Board of Trustees

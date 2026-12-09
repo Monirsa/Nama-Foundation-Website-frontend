@@ -123,8 +123,8 @@ export default function ChariticsApp() {
     const sidebarLogo = document.querySelector(".ul-sidebar-header-logo .logo");
 
     // Define your logo paths
-    const normalLogo = "/img/logo.png"; // Normal logo
-    const stickyLogo = "/img/sticky-logo.png"; // Logo for sticky state
+    const normalLogo = "/img/logo-2.png"; // Normal logo
+    const stickyLogo = "/img/logo-2.png"; // Logo for sticky state
 
     // Update header logos
     headerLogos.forEach((logo) => {

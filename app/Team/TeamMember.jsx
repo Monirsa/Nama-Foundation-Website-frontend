@@ -51,7 +51,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Dr. Saleh Mubarak Bazead</a>
+                  <a>Dr. Saleh Mubarak Bazead</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -79,7 +79,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Md Ghani Ibrahim</a>
+                  <a>Md Ghani Ibrahim</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -102,7 +102,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Mohammed Abdulhakim</a>
+                  <a>Dr. Mohammed Abdulhakim</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -118,14 +118,14 @@ export function TeamMember() {
             <div className="ul-team-member" style={memberCardStyle}>
               <div className="ul-team-member-img">
                 <img
-                  src="/img/team/Izatul-Noorhafizah-Hazali.jpg"
+                  src="/img/team/Izatul-Noorhafizah-Hazali.jpg.jpeg"
                   alt="Team Member Image"
                   style={memberImageStyle}
                 />
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Izatul Noorhafizah Hazali</a>
+                  <a>Izatul Noorhafizah Hazali</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -148,7 +148,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Zulhilmi Mohamed Kassim</a>
+                  <a>Zulhilmi Mohamed Kassim</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -164,6 +164,36 @@ export function TeamMember() {
             <div className="ul-team-member" style={memberCardStyle}>
               <div className="ul-team-member-img">
                 <img
+                  src="/img/team/Ahmad-Shah.jpg"
+                  alt="Team Member Image"
+                  style={memberImageStyle}
+                />
+              </div>
+              <div className="ul-team-member-info" style={memberInfoStyle}>
+                <h3 className="ul-team-member-name" style={memberNameStyle}>
+                  <a>Ahmad Shah Baharudin</a>
+                </h3>
+                <p
+                  className="ul-team-member-designation"
+                  style={memberDesignationStyle}
+                >
+                  Head of Finance and Account
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <div
+          className="row row-cols-md-5 row-cols-sm-3 row-cols-2 row-cols-xxs-1 ul-team-row justify-content-center mt-5"
+          style={{ rowGap: "24px" }}
+        >
+
+                    <div className="col">
+            <div className="ul-team-member" style={memberCardStyle}>
+              <div className="ul-team-member-img">
+                <img
                   src="/img/team/Wan-Syafiqah-Wan-Badaruddin.jpg"
                   alt="Team Member Image"
                   style={memberImageStyle}
@@ -171,7 +201,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Wan Syafiqah Wan Badaruddin</a>
+                  <a>Wan Syafiqah Wan Badaruddin</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -182,12 +212,7 @@ export function TeamMember() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div
-          className="row row-cols-md-5 row-cols-sm-3 row-cols-2 row-cols-xxs-1 ul-team-row justify-content-center mt-5"
-          style={{ rowGap: "24px" }}
-        >
+          
           <div className="col">
             <div className="ul-team-member" style={memberCardStyle}>
               <div className="ul-team-member-img">
@@ -199,7 +224,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Norsaidah Hamid Ali</a>
+                  <a>Norsaidah Hamid Ali</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -222,36 +247,13 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Firkah Jenal</a>
+                  <a>Firkah Jenal</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
                   style={memberDesignationStyle}
                 >
                   Program Executive
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="col">
-            <div className="ul-team-member" style={memberCardStyle}>
-              <div className="ul-team-member-img">
-                <img
-                  src="/img/team/Suraya-Izzati.jpg"
-                  alt="Team Member Image"
-                  style={memberImageStyle}
-                />
-              </div>
-              <div className="ul-team-member-info" style={memberInfoStyle}>
-                <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Suraya Izzati</a>
-                </h3>
-                <p
-                  className="ul-team-member-designation"
-                  style={memberDesignationStyle}
-                >
-                  Monitoring and Evaluation Executive
                 </p>
               </div>
             </div>
@@ -268,7 +270,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">
+                  <a>
                     Ahmad Nursyahir Ahmad Tajudin
                   </a>
                 </h3>
@@ -281,7 +283,7 @@ export function TeamMember() {
               </div>
             </div>
           </div>
-
+          
           <div className="col">
             <div className="ul-team-member" style={memberCardStyle}>
               <div className="ul-team-member-img">
@@ -293,13 +295,13 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Meor Muhd Zulhilmi</a>
+                  <a>Meor Muhd Zulhilmi</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
                   style={memberDesignationStyle}
                 >
-                  Admin & Procurement Executive
+                  Quality Control & Organizational Excellence Executive
                 </p>
               </div>
             </div>
@@ -310,6 +312,7 @@ export function TeamMember() {
           className="row row-cols-md-5 row-cols-sm-3 row-cols-2 row-cols-xxs-1 ul-team-row justify-content-center mt-5"
           style={{ rowGap: "24px" }}
         >
+
           <div className="col">
             <div className="ul-team-member" style={memberCardStyle}>
               <div className="ul-team-member-img">
@@ -321,7 +324,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Mohd Shahrul Amizi</a>
+                  <a>Mohd Shahrul Amizi</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -344,7 +347,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Syahrul Ezman</a>
+                  <a>Syahrul Ezman</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -367,7 +370,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Adi Syazni</a>
+                  <a>Adi Syazni</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"
@@ -390,7 +393,7 @@ export function TeamMember() {
               </div>
               <div className="ul-team-member-info" style={memberInfoStyle}>
                 <h3 className="ul-team-member-name" style={memberNameStyle}>
-                  <a href="team-details.html">Sayyed Zayd Almahdaly</a>
+                  <a>Sayyed Zayd Almahdaly</a>
                 </h3>
                 <p
                   className="ul-team-member-designation"

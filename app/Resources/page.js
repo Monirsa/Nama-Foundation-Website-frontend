@@ -1,4 +1,3 @@
-// app/components/JournalShowcaseFlipbook.jsx
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,14 +5,12 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { apiClient } from "@/lib/api-client";
 
-// Font Awesome chevrons
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronLeft,
   faChevronRight,
 } from "@fortawesome/free-solid-svg-icons";
 
-// Lucide React icons for toolbar
 import {
   Grid3x3,
   List,
@@ -30,20 +27,45 @@ import {
   VolumeX,
 } from "lucide-react";
 
-// client-only react-pdf components
 const Document = dynamic(() => import("react-pdf").then((m) => m.Document), {
   ssr: false,
 });
+
 const Page = dynamic(() => import("react-pdf").then((m) => m.Page), {
   ssr: false,
 });
+
+const API_URL = "https://api.namafoundation.org";
+
+const formatFileUrl = (path) => {
+  if (!path) return null;
+
+  if (path.startsWith("http")) return path;
+  if (path.startsWith("/storage")) return `${API_URL}${path}`;
+
+  return `${API_URL}/storage/${path}`;
+};
+
+const makePdfProxyUrl = (url) => {
+  if (!url || typeof window === "undefined") return null;
+
+  const originalUrl = url.startsWith("http")
+    ? url
+    : `${window.location.origin}${url}`;
+
+  return `/api/pdf-proxy?url=${encodeURIComponent(originalUrl)}`;
+};
 
 export default function JournalShowcaseFlipbook() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Fetch journals from API
+  const [open, setOpen] = useState(false);
+  const [activePdf, setActivePdf] = useState(null);
+  const [originalPdf, setOriginalPdf] = useState(null);
+  const [pdfReady, setPdfReady] = useState(false);
+
   useEffect(() => {
     const fetchJournals = async () => {
       try {
@@ -74,7 +96,8 @@ export default function JournalShowcaseFlipbook() {
 
         const mappedItems = allJournals
           .filter((journal) => {
-            const status = (journal.status || "").toLowerCase().trim();
+            const status = String(journal.status || "").toLowerCase().trim();
+
             const hasPdf =
               journal.journal_pdf_url ||
               journal.pdf_url ||
@@ -86,40 +109,50 @@ export default function JournalShowcaseFlipbook() {
           .map((journal) => ({
             id: journal.id,
             title: journal.title || "Untitled",
+
             coverSrc:
-              journal.cover_image_url ||
-              journal.cover_image ||
+              formatFileUrl(journal.cover_image_url || journal.cover_image) ||
               "/img/default-cover.jpg",
-            pdfUrl:
+
+            pdfUrl: formatFileUrl(
               journal.journal_pdf_url ||
-              journal.pdf_url ||
-              journal.pdf ||
-              journal.journal_pdf,
+                journal.pdf_url ||
+                journal.pdf ||
+                journal.journal_pdf
+            ),
+
             description: journal.description || journal.excerpt || "",
             publicationDate: journal.publication_date || journal.published_at,
             category: journal.category || "",
             sortOrder: Number(journal.sort_order || 0),
+
             resourceType: (
               journal.resource_type ||
+              journal.resourceType ||
               journal.type ||
               journal.category_type ||
               journal.report_type ||
-              "nama_insight"
+              journal.category ||
+              journal.title ||
+              "digital_resource"
             )
               .toString()
               .toLowerCase()
               .trim()
+              .replace(/-/g, "_")
               .replace(/\s+/g, "_"),
           }))
           .sort((a, b) => {
-            if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+            if (a.sortOrder !== b.sortOrder) {
+              return a.sortOrder - b.sortOrder;
+            }
+
             return (
               new Date(b.publicationDate || 0) -
               new Date(a.publicationDate || 0)
             );
           });
 
-        console.log("Mapped resources:", mappedItems);
         setItems(mappedItems);
       } catch (err) {
         console.error("Error fetching journals:", err);
@@ -133,45 +166,15 @@ export default function JournalShowcaseFlipbook() {
     fetchJournals();
   }, []);
 
-  const namaInsights = useMemo(
-    () =>
-      items.filter((item) => {
-        const type = (item.resourceType || "").toLowerCase().trim();
-        return (
-          type === "nama_insight" ||
-          type === "our_nama_insight" ||
-          type === "insight" ||
-          type === "nama insight"
-        );
-      }),
-    [items]
-  );
-
-  const impactReports = useMemo(
-    () =>
-      items.filter((item) => {
-        const type = (item.resourceType || "").toLowerCase().trim();
-        return (
-          type === "impact_report" ||
-          type === "our_impact_report" ||
-          type === "report" ||
-          type === "impact report"
-        );
-      }),
-    [items]
-  );
-
-  const [open, setOpen] = useState(false);
-  const [activePdf, setActivePdf] = useState(null);
-  const [pdfReady, setPdfReady] = useState(false);
-
   useEffect(() => {
     let mounted = true;
-    (async () => {
+
+    const setupPdfWorker = async () => {
       try {
         const { pdfjs } = await import("react-pdf");
 
         let workerUrl = null;
+
         try {
           workerUrl = (
             await import(
@@ -184,12 +187,7 @@ export default function JournalShowcaseFlipbook() {
               await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
             ).default;
           } catch (_) {
-            if (typeof window !== "undefined") {
-              workerUrl = "/pdf.worker.min.mjs";
-            } else {
-              workerUrl =
-                "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.mjs";
-            }
+            workerUrl = "/pdf.worker.min.mjs";
           }
         }
 
@@ -197,70 +195,63 @@ export default function JournalShowcaseFlipbook() {
           pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
           setPdfReady(true);
         } else if (mounted) {
-          const fallbackWorker =
+          pdfjs.GlobalWorkerOptions.workerSrc =
             "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.mjs";
-          pdfjs.GlobalWorkerOptions.workerSrc = fallbackWorker;
           setPdfReady(true);
         }
       } catch (error) {
         console.error("Error loading PDF.js worker:", error);
+
         if (mounted) {
           setPdfReady(true);
         }
       }
-    })();
+    };
+
+    setupPdfWorker();
+
     return () => {
       mounted = false;
     };
   }, []);
 
-  const resolvedPdfUrl = useMemo(() => {
-    if (!activePdf || typeof window === "undefined") return null;
-    const url = activePdf.startsWith("http")
-      ? activePdf
-      : `${window.location.origin}${activePdf}`;
-    return url;
-  }, [activePdf]);
-
-  useEffect(() => {
-    const calc = () => {
-      const vw = Math.min(window.innerWidth, 1600);
-      const vh = window.innerHeight;
-      const w = Math.max(720, Math.min(vw * 0.92, 1400));
-      const h = Math.max(460, Math.min(vh * 0.84, (w / 16) * 10));
-      return { w: Math.floor(w), h: Math.floor(h) };
-    };
-    calc();
-    window.addEventListener("resize", calc);
-    return () => window.removeEventListener("resize", calc);
-  }, []);
-
   const openPdf = (url) => {
     if (!url) return;
-    setActivePdf(url);
+
+    const proxiedUrl = makePdfProxyUrl(url);
+
+    setOriginalPdf(url);
+    setActivePdf(proxiedUrl);
     setOpen(true);
   };
 
   const close = () => {
     setOpen(false);
-    setTimeout(() => setActivePdf(null), 150);
+
+    setTimeout(() => {
+      setActivePdf(null);
+      setOriginalPdf(null);
+    }, 150);
   };
 
   return (
     <>
       <section className="ul-breadcrumb ul-section-spacing Resources-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">Resources</h2>
+          <h2 className="ul-breadcrumb-title">Digital Library</h2>
+
           <ul className="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
             </li>
+
             <li>
               <span className="separator">
                 <i className="flaticon-right"></i>
               </span>
             </li>
-            <li>Resources</li>
+
+            <li>Digital Library</li>
           </ul>
         </div>
       </section>
@@ -290,198 +281,216 @@ export default function JournalShowcaseFlipbook() {
           {!loading && !error && items.length > 0 && (
             <>
               <style jsx global>{`
-                .resource-section {
-                  margin-bottom: clamp(55px, 6vw, 110px);
-                }
-
-                .resource-section:last-child {
-                  margin-bottom: 0;
-                }
-
-                .resource-section-header {
-                  display: flex;
-                  align-items: center;
-                  gap: clamp(14px, 1.4vw, 26px);
-                  margin-bottom: clamp(26px, 2.8vw, 44px);
-                }
-
-                .resource-section-label {
-                  white-space: nowrap;
-                  margin: 0;
-                  line-height: 1;
-                  text-transform: uppercase;
-                  letter-spacing: 0.02em;
-                  font-size: clamp(18px, 1.55vw, 28px);
-                  font-weight: 700;
-                  font-family: var(--font-quicksand), var(--font-primary),
-                    sans-serif;
-                  color: #1f2b6c;
-                }
-
-                .resource-section-line {
-                  position: relative;
-                  flex: 1;
-                  height: 2px;
-                  border-radius: 999px;
-                  overflow: hidden;
-                  background: linear-gradient(
-                    90deg,
-                    rgba(219, 178, 55, 0.15) 0%,
-                    rgba(219, 178, 55, 0.95) 18%,
-                    rgba(243, 210, 97, 1) 50%,
-                    rgba(219, 178, 55, 0.95) 82%,
-                    rgba(219, 178, 55, 0.15) 100%
-                  );
-                  box-shadow: 0 0 8px rgba(219, 178, 55, 0.18),
-                    0 0 16px rgba(219, 178, 55, 0.08);
-                }
-
-                .resource-section-line::before {
-                  content: "";
-                  position: absolute;
-                  top: -1px;
-                  left: -22%;
-                  width: 22%;
-                  height: 4px;
-                  border-radius: 999px;
-                  background: linear-gradient(
-                    90deg,
-                    rgba(255, 255, 255, 0) 0%,
-                    rgba(255, 248, 220, 0.55) 40%,
-                    rgba(255, 255, 255, 0.95) 52%,
-                    rgba(255, 248, 220, 0.55) 64%,
-                    rgba(255, 255, 255, 0) 100%
-                  );
-                  filter: blur(0.4px);
-                  animation: goldShine 3.2s ease-in-out infinite;
-                }
-
-                .resource-grid {
-                  justify-content: center;
-                }
-
-                .journal-cover-wrapper {
-                  position: relative;
-                  margin-bottom: clamp(24px, 2vw, 36px);
-                }
-
-                .journal-cover {
-                  position: relative;
-                  background: var(--white);
-                  overflow: hidden;
-                  box-shadow: 0px 8px 30px rgba(0, 0, 0, 0.12);
-                  transition: all 0.4s ease;
-                  cursor: pointer;
-                  aspect-ratio: 3/4;
+                .resources-library {
                   display: flex;
                   flex-direction: column;
-                  border-radius: 0;
+                  gap: clamp(24px, 2.5vw, 38px);
                 }
 
-                .journal-cover:hover {
-                  transform: translateY(-8px);
-                  box-shadow: 0px 16px 50px rgba(0, 0, 0, 0.2);
+                .resource-card {
+                  position: relative;
+                  display: grid;
+                  grid-template-columns: 230px 1fr;
+                  gap: clamp(22px, 3vw, 46px);
+                  align-items: center;
+                  background: #ffffff;
+                  border: 1px solid rgba(18, 18, 53, 0.08);
+                  border-radius: 30px;
+                  padding: clamp(18px, 2.4vw, 36px);
+                  box-shadow: 0 15px 45px rgba(18, 18, 53, 0.08);
+                  overflow: hidden;
+                  transition: all 0.35s ease;
                 }
 
-                .journal-cover-img {
+                .resource-card::before {
+                  content: "";
+                  position: absolute;
+                  inset: 0;
+                  background: radial-gradient(
+                      circle at top left,
+                      rgba(221, 186, 58, 0.18),
+                      transparent 34%
+                    ),
+                    linear-gradient(
+                      135deg,
+                      rgba(18, 18, 53, 0.035),
+                      transparent 55%
+                    );
+                  pointer-events: none;
+                }
+
+                .resource-card::after {
+                  content: "";
+                  position: absolute;
+                  right: -70px;
+                  bottom: -70px;
+                  width: 180px;
+                  height: 180px;
+                  border-radius: 50%;
+                  border: 30px solid rgba(221, 186, 58, 0.1);
+                  pointer-events: none;
+                }
+
+                .resource-card:hover {
+                  transform: translateY(-6px);
+                  box-shadow: 0 24px 65px rgba(18, 18, 53, 0.14);
+                  border-color: rgba(221, 186, 58, 0.35);
+                }
+
+                .resource-cover {
                   position: relative;
                   width: 100%;
-                  height: 100%;
+                  aspect-ratio: 3 / 4;
+                  border-radius: 22px;
                   overflow: hidden;
-                  background: var(--ul-gray3);
+                  background: #f5f5f5;
+                  box-shadow: 0 15px 35px rgba(18, 18, 53, 0.18);
+                  cursor: pointer;
+                  z-index: 1;
                 }
 
-                .journal-cover-img img {
-                  width: 100%;
-                  height: 100%;
-                  object-fit: cover;
-                  transition: transform 0.4s ease;
+                .resource-cover img {
+                  transition: transform 0.45s ease;
                 }
 
-                .journal-cover:hover .journal-cover-img img {
-                  transform: scale(1.03);
+                .resource-card:hover .resource-cover img {
+                  transform: scale(1.04);
                 }
 
-                .journal-title-under {
-                  margin-top: 12px;
-                  text-align: center;
-                  font-size: clamp(14px, 1vw, 16px);
-                  font-weight: 600;
-                  line-height: 1.4;
-                  color: var(--ul-black);
+                .resource-content {
+                  position: relative;
+                  z-index: 1;
                 }
 
-                .empty-section-note {
-                  text-align: center;
-                  color: #777;
-                  padding: 10px 0 0;
+                .resource-badge {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 8px;
+                  margin-bottom: 16px;
+                  padding: 8px 17px;
+                  border-radius: 999px;
+                  background: rgba(221, 186, 58, 0.18);
+                  color: #121235;
+                  font-size: 13px;
+                  font-weight: 800;
+                  text-transform: uppercase;
+                  letter-spacing: 0.04em;
                 }
 
-                @keyframes goldShine {
-                  0% {
-                    left: -22%;
-                    opacity: 0;
-                  }
-                  20% {
-                    opacity: 1;
-                  }
-                  50% {
-                    opacity: 0.95;
-                  }
-                  80% {
-                    opacity: 1;
-                  }
-                  100% {
-                    left: 100%;
-                    opacity: 0;
-                  }
+                .resource-title {
+                  font-family: var(--font-quicksand), var(--font-primary),
+                    sans-serif;
+                  color: #121235;
+                  font-size: clamp(25px, 2.6vw, 42px);
+                  font-weight: 900;
+                  line-height: 1.18;
+                  margin-bottom: 14px;
+                }
+
+                .resource-desc {
+                  color: #555;
+                  font-size: clamp(15px, 1vw, 17px);
+                  line-height: 1.8;
+                  max-width: 800px;
+                  margin-bottom: 24px;
+                }
+
+                .resource-meta {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                  margin-bottom: 24px;
+                }
+
+                .resource-meta-item {
+                  padding: 7px 14px;
+                  border-radius: 999px;
+                  background: rgba(18, 18, 53, 0.06);
+                  color: #121235;
+                  font-size: 13px;
+                  font-weight: 700;
+                }
+
+                .resource-actions {
+                  display: flex;
+                  flex-wrap: wrap;
+                  gap: 12px;
+                  align-items: center;
+                }
+
+                .resource-btn {
+                  border: none;
+                  border-radius: 999px;
+                  background: #121235;
+                  color: #fff;
+                  padding: 13px 28px;
+                  font-weight: 800;
+                  transition: all 0.3s ease;
+                  box-shadow: 0 10px 24px rgba(18, 18, 53, 0.18);
+                }
+
+                .resource-btn:hover {
+                  background: #ddba3a;
+                  color: #121235;
+                  transform: translateY(-2px);
+                }
+
+                .resource-download {
+                  color: #121235;
+                  font-weight: 800;
+                  text-decoration: none;
+                  transition: all 0.3s ease;
+                }
+
+                .resource-download:hover {
+                  color: #ddba3a;
                 }
 
                 @media screen and (max-width: 991px) {
-                  .resource-section-header {
-                    gap: 10px;
-                    margin-bottom: 24px;
-                  }
-
-                  .resource-section-label {
-                    font-size: clamp(16px, 3.8vw, 22px);
-                  }
-
-                  .resource-section-line {
-                    height: 2px;
+                  .resource-card {
+                    grid-template-columns: 190px 1fr;
                   }
                 }
 
-                @media screen and (max-width: 575px) {
-                  .resource-section-header {
-                    gap: 8px;
+                @media screen and (max-width: 767px) {
+                  .resource-card {
+                    grid-template-columns: 1fr;
+                    text-align: center;
                   }
 
-                  .resource-section-label {
-                    font-size: clamp(15px, 4.2vw, 19px);
-                    white-space: normal;
-                    max-width: 52%;
-                    line-height: 1.15;
+                  .resource-cover {
+                    max-width: 235px;
+                    margin: 0 auto;
+                  }
+
+                  .resource-meta,
+                  .resource-actions {
+                    justify-content: center;
+                  }
+                }
+
+                @media screen and (max-width: 480px) {
+                  .resource-card {
+                    border-radius: 24px;
+                    padding: 18px;
+                  }
+
+                  .resource-cover {
+                    max-width: 210px;
+                  }
+
+                  .resource-title {
+                    font-size: 24px;
                   }
                 }
               `}</style>
 
-              <ResourceSection
-                title="OUR NAMA INSIGHT"
-                items={namaInsights}
-                openPdf={openPdf}
-              />
-
-              <ResourceSection
-                title="OUR IMPACT REPORT"
-                items={impactReports}
-                openPdf={openPdf}
-              />
+              <ResourceLibrary items={items} openPdf={openPdf} />
             </>
           )}
         </div>
 
-        {open && resolvedPdfUrl && (
+        {open && activePdf && (
           <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-800"
             onClick={close}
@@ -490,7 +499,10 @@ export default function JournalShowcaseFlipbook() {
             <div
               className="relative overflow-hidden bg-gray-800 w-full h-full"
               onClick={(e) => e.stopPropagation()}
-              style={{ display: "flex", flexDirection: "column" }}
+              style={{
+                display: "flex",
+                flexDirection: "column",
+              }}
             >
               <button
                 onClick={close}
@@ -502,7 +514,8 @@ export default function JournalShowcaseFlipbook() {
               </button>
 
               <TwoPageSpread
-                file={resolvedPdfUrl}
+                file={activePdf}
+                originalFile={originalPdf}
                 width={typeof window !== "undefined" ? window.innerWidth : 1920}
                 height={
                   typeof window !== "undefined" ? window.innerHeight : 1080
@@ -518,57 +531,113 @@ export default function JournalShowcaseFlipbook() {
   );
 }
 
-function ResourceSection({ title, items, openPdf }) {
-  return (
-    <div className="resource-section">
-      <div className="resource-section-header">
-        <h3 className="resource-section-label">{title}</h3>
-        <div className="resource-section-line" />
-      </div>
+function ResourceLibrary({ items, openPdf }) {
+  const cleanText = (text) =>
+    String(text || "")
+      .replace(/<[^>]*>/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
 
-      {items.length > 0 ? (
-        <div className="row ul-bs-row resource-grid">
-          {items.map((it, index) => (
+  const getLabel = (item) => {
+    const text = `${item.resourceType} ${item.category} ${item.title}`
+      .toLowerCase()
+      .trim();
+
+    if (text.includes("impact") || text.includes("report")) {
+      return "Impact Report";
+    }
+
+    if (text.includes("insight")) {
+      return "NAMA Insight";
+    }
+
+    return "Digital Resource";
+  };
+
+  const getYear = (date) => {
+    if (!date) return null;
+
+    const year = new Date(date).getFullYear();
+
+    return Number.isNaN(year) ? null : year;
+  };
+
+  return (
+    <div className="resources-library">
+      {items.map((it, index) => {
+        const description =
+          cleanText(it.description) ||
+          "Explore this publication from NAMA Foundation’s digital library.";
+
+        const year = getYear(it.publicationDate);
+        const label = getLabel(it);
+
+        return (
+          <div key={it.id || it.pdfUrl || index} className="resource-card">
             <div
-              key={it.id || it.pdfUrl || index}
-              className="col-lg-2 col-md-3 col-sm-4 col-6"
+              className="resource-cover"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openPdf(it.pdfUrl);
+              }}
             >
-              <div className="journal-cover-wrapper">
-                <div
+              <Image
+                src={it.coverSrc}
+                alt={it.title}
+                fill
+                sizes="(max-width: 768px) 235px, 230px"
+                style={{ objectFit: "cover" }}
+                unoptimized={it.coverSrc?.startsWith("http") || false}
+              />
+            </div>
+
+            <div className="resource-content">
+              <span className="resource-badge">{label}</span>
+
+              <h3 className="resource-title">{it.title}</h3>
+
+              <p className="resource-desc">{description}</p>
+
+              <div className="resource-meta">
+                {year && <span className="resource-meta-item">{year}</span>}
+
+                {it.category && (
+                  <span className="resource-meta-item">{it.category}</span>
+                )}
+              </div>
+
+              <div className="resource-actions">
+                <button
+                  className="resource-btn"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     openPdf(it.pdfUrl);
                   }}
-                  className="journal-cover"
                 >
-                  <div className="journal-cover-img">
-                    <Image
-                      src={it.coverSrc}
-                      alt={it.title}
-                      fill
-                      sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 16vw"
-                      style={{ objectFit: "cover" }}
-                      unoptimized={it.coverSrc?.startsWith("http") || false}
-                    />
-                  </div>
-                </div>
+                  Read Publication
+                </button>
 
-                <h4 className="journal-title-under">{it.title}</h4>
+                {it.pdfUrl && (
+                  <a
+                    href={it.pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="resource-download"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Open PDF
+                  </a>
+                )}
               </div>
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="empty-section-note">
-          No items available in this section.
-        </div>
-      )}
+          </div>
+        );
+      })}
     </div>
   );
 }
-
-/* ---------------- Two-page spread (swipe / click / arrows) ---------------- */
 
 const PDF_OPTIONS = {
   httpHeaders: {},
@@ -579,11 +648,18 @@ const PDF_OPTIONS = {
     "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
 };
 
-function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
+function TwoPageSpread({
+  file,
+  originalFile,
+  height,
+  showCover = true,
+  pdfReady = true,
+}) {
   const [numPages, setNumPages] = useState(null);
   const [leftPage, setLeftPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
   const [isFlipping, setIsFlipping] = useState(false);
   const [flipDirection, setFlipDirection] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -595,11 +671,82 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
   const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
 
+  const wrapRef = useRef(null);
+  const dragX = useRef(null);
+  const panStartPos = useRef({ x: 0, y: 0 });
+  const panCurrentPos = useRef({ x: 0, y: 0 });
+  const isPanning = useRef(false);
+
+  const [wrap, setWrap] = useState({ w: 0, h: 0 });
+
+  const pdfOptions = PDF_OPTIONS;
+  const isZoomedIn = zoom > 1;
+
+  const rightPage = useMemo(() => {
+    if (!numPages) return null;
+    if (singlePageMode) return null;
+    if (showCover && leftPage === 1) return null;
+
+    const right = leftPage + 1;
+
+    return right <= numPages ? right : null;
+  }, [leftPage, numPages, showCover, singlePageMode]);
+
+  const singleAspect = 0.7071;
+  const spreadAspect =
+    singlePageMode || !rightPage ? singleAspect : singleAspect * 2;
+
+  const lastLeftPage = (total, cover) => {
+    if (cover) {
+      return total <= 1 ? 1 : total % 2 === 0 ? total - 1 : total;
+    }
+
+    return total % 2 === 0 ? total - 1 : total;
+  };
+
+  const next = () => {
+    if (!numPages || isFlipping) return;
+
+    setIsFlipping(true);
+    setFlipDirection("next");
+
+    const step = singlePageMode ? 1 : showCover && leftPage === 1 ? 1 : 2;
+
+    setTimeout(() => {
+      setLeftPage((p) => Math.min(p + step, lastLeftPage(numPages, showCover)));
+
+      setTimeout(() => {
+        setIsFlipping(false);
+        setFlipDirection(null);
+      }, 50);
+    }, 300);
+  };
+
+  const prev = () => {
+    if (!numPages || isFlipping) return;
+
+    setIsFlipping(true);
+    setFlipDirection("prev");
+
+    const step = singlePageMode ? 1 : showCover && leftPage <= 2 ? 1 : 2;
+
+    setTimeout(() => {
+      setLeftPage((p) => Math.max(showCover ? 1 : 2, p - step));
+
+      setTimeout(() => {
+        setIsFlipping(false);
+        setFlipDirection(null);
+      }, 50);
+    }, 300);
+  };
+
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
     };
+
     document.addEventListener("fullscreenchange", handleFullscreenChange);
+
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
@@ -611,74 +758,49 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
         setShowMoreMenu(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
+
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showMoreMenu]);
-
-  const pdfOptions = PDF_OPTIONS;
-
-  const wrapRef = useRef(null);
-  const [wrap, setWrap] = useState({ w: 0, h: 0 });
-
-  useEffect(() => {
-    const recalc = () => {
-      if (!wrapRef.current) return;
-      const r = wrapRef.current.getBoundingClientRect();
-      setWrap({ w: r.width, h: r.height });
-    };
-    recalc();
-    window.addEventListener("resize", recalc);
-    return () => window.removeEventListener("resize", recalc);
-  }, []);
-
-  const lastLeftPage = (total, cover) => {
-    if (cover) return total <= 1 ? 1 : total % 2 === 0 ? total - 1 : total;
-    return total % 2 === 0 ? total - 1 : total;
-  };
-
-  const next = () => {
-    if (!numPages || isFlipping) return;
-    setIsFlipping(true);
-    setFlipDirection("next");
-    const step = singlePageMode ? 1 : showCover && leftPage === 1 ? 1 : 2;
-    setTimeout(() => {
-      setLeftPage((p) => Math.min(p + step, lastLeftPage(numPages, showCover)));
-      setTimeout(() => {
-        setIsFlipping(false);
-        setFlipDirection(null);
-      }, 50);
-    }, 300);
-  };
-
-  const prev = () => {
-    if (!numPages || isFlipping) return;
-    setIsFlipping(true);
-    setFlipDirection("prev");
-    const step = singlePageMode ? 1 : showCover && leftPage <= 2 ? 1 : 2;
-    setTimeout(() => {
-      setLeftPage((p) => Math.max(showCover ? 1 : 2, p - step));
-      setTimeout(() => {
-        setIsFlipping(false);
-        setFlipDirection(null);
-      }, 50);
-    }, 300);
-  };
 
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [numPages, leftPage]);
 
-  const panStartPos = useRef({ x: 0, y: 0 });
-  const panCurrentPos = useRef({ x: 0, y: 0 });
-  const isPanning = useRef(false);
-  const isZoomedIn = zoom > 1;
+    window.addEventListener("keydown", onKey);
+
+    return () => window.removeEventListener("keydown", onKey);
+  }, [numPages, leftPage, isFlipping, singlePageMode]);
+
+  useEffect(() => {
+    const recalc = () => {
+      if (!wrapRef.current) return;
+
+      const r = wrapRef.current.getBoundingClientRect();
+
+      setWrap({
+        w: r.width,
+        h: r.height,
+      });
+    };
+
+    recalc();
+
+    window.addEventListener("resize", recalc);
+
+    return () => window.removeEventListener("resize", recalc);
+  }, []);
+
+  useEffect(() => {
+    if (zoom <= 1) {
+      setPanPosition({ x: 0, y: 0 });
+    }
+  }, [zoom]);
 
   const handlePanStart = (e) => {
     if (!isZoomedIn) {
@@ -688,16 +810,26 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
 
     isPanning.current = true;
     setIsDragging(true);
+
     const clientX = e.touches?.[0]?.clientX ?? e.clientX ?? 0;
     const clientY = e.touches?.[0]?.clientY ?? e.clientY ?? 0;
-    panStartPos.current = { x: clientX, y: clientY };
-    panCurrentPos.current = { x: panPosition.x, y: panPosition.y };
+
+    panStartPos.current = {
+      x: clientX,
+      y: clientY,
+    };
+
+    panCurrentPos.current = {
+      x: panPosition.x,
+      y: panPosition.y,
+    };
   };
 
   const handlePanMove = (e) => {
     if (!isPanning.current || !isZoomedIn) return;
 
     e.preventDefault();
+
     const clientX = e.touches?.[0]?.clientX ?? e.clientX ?? 0;
     const clientY = e.touches?.[0]?.clientY ?? e.clientY ?? 0;
 
@@ -709,8 +841,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
 
     if (wrapRef.current) {
       const container = wrapRef.current.getBoundingClientRect();
+
       const estimatedPageHeight =
         Math.max(container.height, container.width / spreadAspect) * zoom;
+
       const estimatedPageWidth = estimatedPageHeight * spreadAspect;
 
       const maxX = Math.max(0, (estimatedPageWidth - container.width) / 2);
@@ -731,31 +865,17 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     }
 
     if (dragX.current == null) return;
+
     const x1 = e.changedTouches?.[0]?.clientX ?? e.clientX ?? null;
     const dx = (x1 ?? 0) - (dragX.current ?? 0);
+
     dragX.current = null;
-    if (Math.abs(dx) > 40) dx < 0 ? next() : prev();
+
+    if (Math.abs(dx) > 40) {
+      dx < 0 ? next() : prev();
+    }
   };
 
-  useEffect(() => {
-    if (zoom <= 1) {
-      setPanPosition({ x: 0, y: 0 });
-    }
-  }, [zoom]);
-
-  const dragX = useRef(null);
-
-  const rightPage = useMemo(() => {
-    if (!numPages) return null;
-    if (singlePageMode) return null;
-    if (showCover && leftPage === 1) return null;
-    const right = leftPage + 1;
-    return right <= numPages ? right : null;
-  }, [leftPage, numPages, showCover, singlePageMode]);
-
-  const singleAspect = 0.7071;
-  const spreadAspect =
-    singlePageMode || !rightPage ? singleAspect : singleAspect * 2;
   const pad = 10;
   const gap = 0;
 
@@ -763,12 +883,15 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
     wrap.h ||
     height ||
     (typeof window !== "undefined" ? window.innerHeight : 800);
+
   const containerW =
     wrap.w || (typeof window !== "undefined" ? window.innerWidth : 1200);
 
   const navButtonWidth = 60;
   const toolbarHeight = 50;
+
   const availH = Math.max(400, containerH - pad * 2 - toolbarHeight);
+
   const availW = Math.max(
     500,
     containerW -
@@ -779,8 +902,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
 
   const heightBasedSize = availH;
   const widthBasedSize = availW / spreadAspect;
+
   const basePageHeight = Math.floor(Math.min(heightBasedSize, widthBasedSize));
   const pageHeight = Math.floor(basePageHeight * zoom);
+
   const dpr = Math.min(
     (typeof window !== "undefined" ? window.devicePixelRatio : 1) || 1,
     1.5
@@ -789,7 +914,11 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
   return (
     <div
       className="flex h-full w-full flex-col"
-      style={{ position: "relative", padding: "20px", minHeight: 0 }}
+      style={{
+        position: "relative",
+        padding: "20px",
+        minHeight: 0,
+      }}
     >
       <div
         className="flex flex-1 items-center justify-center gap-4"
@@ -818,7 +947,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
 
         <div
           className="flex-1 flex items-center justify-center w-full"
-          style={{ minHeight: 0, overflow: "hidden" }}
+          style={{
+            minHeight: 0,
+            overflow: "hidden",
+          }}
         >
           <div
             ref={wrapRef}
@@ -878,7 +1010,6 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                     )}
                   </div>
                 }
-                crossOrigin="anonymous"
                 options={pdfOptions}
               >
                 <div
@@ -931,6 +1062,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                         renderAnnotationLayer={false}
                         renderMode="canvas"
                       />
+
                       <div
                         className="absolute right-0 top-0 bottom-0 w-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent opacity-50"
                         style={{ pointerEvents: "none" }}
@@ -979,6 +1111,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                         renderAnnotationLayer={false}
                         renderMode="canvas"
                       />
+
                       <div
                         className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-r from-transparent via-gray-200 to-transparent opacity-50"
                         style={{ pointerEvents: "none" }}
@@ -1025,7 +1158,10 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
       >
         <div
           className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 text-xs font-medium"
-          style={{ minWidth: "50px", textAlign: "center" }}
+          style={{
+            minWidth: "50px",
+            textAlign: "center",
+          }}
         >
           {numPages
             ? `${
@@ -1112,13 +1248,13 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 await navigator.share({
                   title: "Journal",
                   text: "Check out this journal",
-                  url: window.location.href,
+                  url: originalFile || file,
                 });
               } catch (err) {
                 console.log("Error sharing:", err);
               }
             } else {
-              navigator.clipboard.writeText(window.location.href);
+              navigator.clipboard.writeText(originalFile || file);
               alert("Link copied to clipboard!");
             }
           }}
@@ -1148,15 +1284,21 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
             >
               <button
                 onClick={() => {
-                  if (file) {
+                  const downloadUrl = originalFile || file;
+
+                  if (downloadUrl) {
                     const link = document.createElement("a");
-                    link.href = file;
+
+                    link.href = downloadUrl;
                     link.download = "journal.pdf";
                     link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
                   }
+
                   setShowMoreMenu(false);
                 }}
                 className="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-100 transition-colors text-left text-sm text-gray-700"
@@ -1173,6 +1315,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 className="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-100 transition-colors text-left text-sm text-gray-700"
               >
                 <FileText size={18} />
+
                 <span>
                   {singlePageMode ? "Two Page Mode" : "Single Page Mode"}
                 </span>
@@ -1200,6 +1343,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                     const lastPage = lastLeftPage(numPages, showCover);
                     setLeftPage(lastPage);
                   }
+
                   setShowMoreMenu(false);
                 }}
                 disabled={
@@ -1221,6 +1365,7 @@ function TwoPageSpread({ file, height, showCover = true, pdfReady = true }) {
                 className="w-full flex items-center gap-3 px-4 py-2 hover:bg-gray-100 transition-colors text-left text-sm text-gray-700"
               >
                 {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+
                 <span>Turn {soundEnabled ? "off" : "on"} Sound</span>
               </button>
             </div>

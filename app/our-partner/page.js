@@ -2,11 +2,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect } from "react";
 
-const navy = "#121235";
+const navy = "#000000";
 
-// Partner logos data - you can replace these with actual logo paths
 const partners = [
   { name: "UNHCR", logo: "/img/partners/unhcr.png" },
   { name: "IsDB", logo: "/img/partners/isdb.png" },
@@ -29,7 +27,6 @@ const partners = [
   { name: "Muslim University Morogoro", logo: "/img/partners/mum.png" },
   { name: "Ankara University", logo: "/img/partners/ankara.png" },
   { name: "Selçuk University", logo: "/img/partners/selcuk.png" },
-  { name: "JSIT Indonesia", logo: "/img/partners/jsit.png" },
   { name: "Rumah Kepemimpinan", logo: "/img/partners/rumah-kepemimpinan.png" },
   { name: "Human Initiative", logo: "/img/partners/human-initiative.png" },
   { name: "Wafaa Indonesia", logo: "/img/partners/wafaa.png" },
@@ -40,13 +37,8 @@ const partners = [
   { name: "Mugalim Foundation", logo: "/img/partners/mugalim.png" },
   { name: "RITE International", logo: "/img/partners/rite.png" },
   { name: "partner_1", logo: "/img/partners/partner_1.png" },
-
   { name: "Aka Jooluk", logo: "/img/partners/aka-jooluk.png" },
   { name: "Ala-Too University", logo: "/img/partners/ala-too.png" },
-  {
-    name: "Onukkön Kelechek Zashtary",
-    logo: "/img/partners/onukkon-kelechek.png",
-  },
   { name: "OshTU", logo: "/img/partners/oshtu.png" },
   { name: "UDEF", logo: "/img/partners/udef.png" },
   { name: "KGYUA", logo: "/img/partners/kgyua.png" },
@@ -73,7 +65,7 @@ export default function PartnersPage() {
     <main>
       <section className="ul-breadcrumb ul-section-spacing Our-Partners-header">
         <div className="ul-container">
-          <h2 className="ul-breadcrumb-title">our partners</h2>
+          <h2 className="ul-breadcrumb-title">Our Partners</h2>
           <ul className="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
@@ -83,27 +75,40 @@ export default function PartnersPage() {
                 <i className="flaticon-right"></i>
               </span>
             </li>
-            <li>our partners</li>
+            <li>Our Partners</li>
           </ul>
         </div>
       </section>
+
       <section className="ul-section-spacing ul-inner-container">
         <style
           dangerouslySetInnerHTML={{
             __html: `
-            @media (min-width: 640px) {
-              .partner-logo {
-                width: clamp(100px, 10vw, 180px) !important;
-                max-width: none !important;
+              @media (min-width: 640px) {
+                .partner-logo {
+                  width: clamp(100px, 10vw, 180px) !important;
+                  max-width: none !important;
+                }
               }
-            }
-          `,
+
+              .partners-heading-title {
+                transition: color 0.3s ease;
+              }
+
+              .partners-heading-title:hover {
+                color: var(--ul-primary) !important;
+              }
+
+              .partner-logo:hover {
+                border-color: rgba(221, 186, 58, 0.45) !important;
+              }
+            `,
           }}
         />
-        {/* Heading */}
+
         <div className="mb-12" style={{ textAlign: "center" }}>
           <h2
-            className="ul-section-title"
+            className="ul-section-title partners-heading-title"
             style={{
               textAlign: "center",
               color: navy,
@@ -115,18 +120,18 @@ export default function PartnersPage() {
           >
             Our Partners
           </h2>
+
           <div
             style={{
               height: "clamp(4px, 0.42vw, 6px)",
               width: "clamp(120px, 10.53vw, 200px)",
-              backgroundColor: navy,
+              background: "linear-gradient(90deg, #ddba3a, #faa019)",
               margin: "0 auto",
               borderRadius: "999px",
             }}
           />
         </div>
 
-        {/* Partners Grid */}
         <div className="flex justify-center w-full">
           <div
             className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 w-full"
@@ -152,12 +157,13 @@ export default function PartnersPage() {
                   boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.06)",
                   transition: "all 0.3s ease",
                   position: "relative",
+                  border: "1px solid rgba(221, 186, 58, 0.16)",
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform =
                     "translateY(-5px) scale(1.05)";
                   e.currentTarget.style.boxShadow =
-                    "0px 8px 30px rgba(0, 0, 0, 0.12)";
+                    "0px 10px 35px rgba(18, 18, 53, 0.13)";
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = "translateY(0) scale(1)";
@@ -172,17 +178,9 @@ export default function PartnersPage() {
                     left: "clamp(12px, 1.5vw, 24px)",
                     right: "clamp(12px, 1.5vw, 24px)",
                     bottom: "clamp(12px, 1.5vw, 24px)",
-                    filter: "grayscale(100%) opacity(0.7)",
-                    transition: "filter 0.3s ease",
+                    filter: "none",
                     borderRadius: "50%",
                     overflow: "hidden",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.filter = "grayscale(0%) opacity(1)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.filter =
-                      "grayscale(100%) opacity(0.7)";
                   }}
                 >
                   <Image

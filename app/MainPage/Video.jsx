@@ -6,10 +6,10 @@ export function Video() {
         <div className="ul-section-heading ul-donations-heading justify-content-between text-center">
           <div className="left">
             <span className="ul-section-sub-title">
-              <span className="txt">Help & Donate us</span>
+              <span className="txt">Driving Impact</span>
             </span>
             <h2 className="ul-section-title">
-              Inspiring and Helping for Better Lifestyle
+              Creating opportunities, empowering communities, and building a better future through sustainable impact
             </h2>
           </div>
 

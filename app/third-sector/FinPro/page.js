@@ -9,7 +9,7 @@ export default function Roots() {
     <main>
       <section class="ul-breadcrumb ul-section-spacing">
         <div class="ul-container">
-          <h2 class="ul-breadcrumb-title">FINMANAGE</h2>
+          <h2 class="ul-breadcrumb-title">FinPro</h2>
           <ul class="ul-breadcrumb-nav">
             <li>
               <a href="/">Home</a>
@@ -27,7 +27,7 @@ export default function Roots() {
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>FINMANAGE</li>
+            <li>FinPro</li>
           </ul>
         </div>
       </section>
@@ -35,25 +35,12 @@ export default function Roots() {
         <div className="ul-container">
           <div className="row row-cols-md-2 row-cols-1 align-items-center gy-4 ul-about-row">
             <div className="col">
-              <div className="ul-about-imgs">
-                <div className="img-wrapper">
+<div className="ul-about-imgs program-logo-imgs">
+               <div className="img-wrapper program-logo-wrapper">
                   <img
                     src="/img/third-3.png"
                     alt="Image"
-                    className="img-about"
                   />
-                </div>
-                <div className="ul-about-imgs-vectors">
-                  {/* <img
-                    src="/img/about-img-vector-1.svg"
-                    alt="Image"
-                    className="vector-1"
-                  /> */}
-                  {/* <img
-                    src="/img/about-img-vector-2.svg"
-                    alt="Image"
-                    className="vector-2"
-                  /> */}
                 </div>
               </div>
             </div>
@@ -68,28 +55,15 @@ export default function Roots() {
                   Toward World-class Accountability
                 </h2>
                 <p className="ul-section-descr ">
-                  Financial Management (Fin-MANAGE) is an organizational
-                  capacity building project developed to help NAMA selected CSOs
-                  in managing their financial according to standard best
-                  practices. The approach for Fin-MANAGE will be to develop
-                  volunteers from NAMA partners/NICE who comes from financial
-                  background to become experts in CSO financial management
-                  through financial management capacity building. This capacity
-                  building will be developed and executed by qualified and
-                  experience service provider. Once the volunteers have
-                  completed their financial management capacity building
-                  journey, they will be associates to NICE. NICE will assign
-                  them tasks to consult and coordinate the financial management
-                  best practices in NAMA’s selected CSOs as part of having a
-                  good financial system/standard in place in these CSOs.
+                Financial Management (FinPro) is an organizational capacity building project developed to help NAMA selected 
+                CSOs manage their finances according to standard best practices. The approach of FinPro is to develop volunteers
+                from NAMA partners/NICE who come from financial backgrounds into experts in CSO financial management through 
+                specialized capacity-building programs. This capacity building will be developed and delivered by qualified and 
+                experienced service providers. Once the volunteers have completed their financial management capacity-building journey, 
+                they will become associates of NICE. NICE will assign them tasks to consult and coordinate financial management best practices 
+                within NAMA’s selected CSOs, helping to establish strong financial systems and standards in these organizations.
                 </p>
 
-                {/* <div className="ul-about-bottom">
-                  <a href="about.html" className="ul-btn">
-                    <i className="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
-                    Explore More
-                  </a>
-                </div> */}
               </div>
             </div>
           </div>
@@ -97,17 +71,13 @@ export default function Roots() {
 
         {/* <!-- vector --> */}
         <div className="ul-about-vectors mt-5">
-          {/* <img
-            src="/img/about-vector-1.png"
-            alt="vector"
-            className="vector-1"
-          /> */}
+
         </div>
         <div className="ul-stats ul-section-spacing py-5">
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
-                <h2 className="ul-section-title text-white">Beneficiaries</h2>
+                <h2 className="ul-section-title">Beneficiaries</h2>
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}

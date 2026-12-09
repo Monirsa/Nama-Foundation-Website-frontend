@@ -17,7 +17,6 @@ export default function WorldMapStyled() {
 
     // ✅ only once
     const ACTIVE_COUNTRIES = [
-      "Malaysia",
       "Indonesia",
       "Kyrgyzstan",
       "Tanzania",
@@ -97,7 +96,7 @@ export default function WorldMapStyled() {
         <div className="ul-section-heading text-center map">
           <div className="ul-tes">
             <span className="ul-section-sub-title">Our Global Presence</span>
-            <h2 className="ul-section-title">NAMA foundation operates in:</h2>
+            <h2 className="ul-section-title">NAMA Foundation operates in:</h2>
           </div>
         </div>
 

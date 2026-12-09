@@ -9,7 +9,7 @@ export function About() {
             <div className="ul-about-imgs">
               <div className="img-wrapper">
                 <img
-                  src="/img/about.jpg"
+                  src="/img/about11.jpg"
                   alt="Image"
                   className="img-about"
                 />
@@ -33,7 +33,7 @@ export function About() {
           <div className="col">
             <div className="ul-about-txt">
               <span className="ul-section-sub-title ul-section-sub-title--2">
-                About US
+                About Us
               </span>
               <h2 className="ul-section-title">
                 Empowering Education and Third Sectors
@@ -60,16 +60,6 @@ export function About() {
                   <i className="flaticon-fast-forward-double-right-arrows-symbol"></i>{" "}
                   Explore More
                 </a>
-
-                <div className="ul-about-call">
-                  <div className="icon">
-                    <i className="flaticon-telephone-call"></i>
-                  </div>
-                  <div className="txt">
-                    <span className="call-title">Call Any Time</span>
-                    <a href="tel:+612345678990">+61 2345 678 990</a>
-                  </div>
-                </div>
               </div>
             </div>
           </div>

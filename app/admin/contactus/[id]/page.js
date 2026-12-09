@@ -13,6 +13,17 @@ import {
 } from "@/components/ui/select";
 import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
+import {
+  ArrowLeft,
+  Mail,
+  User,
+  MessageSquare,
+  Calendar,
+  Clock,
+  Send,
+  ShieldCheck,
+  AlertCircle,
+} from "lucide-react";
 
 const REQUEST_STATUSES = ["new", "replied", "closed"];
 
@@ -30,6 +41,7 @@ export default function ContactRequestDetailPage() {
       setLoading(true);
 
       const token = authService.getStoredToken();
+
       if (token) {
         apiClient.setToken(token);
       }
@@ -50,7 +62,10 @@ export default function ContactRequestDetailPage() {
   }
 
   useEffect(() => {
-    if (id) load();
+    if (id) {
+      load();
+    }
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -59,6 +74,7 @@ export default function ContactRequestDetailPage() {
       setSaving(true);
 
       const token = authService.getStoredToken();
+
       if (token) {
         apiClient.setToken(token);
       }
@@ -77,101 +93,220 @@ export default function ContactRequestDetailPage() {
     }
   }
 
-  const submittedAt = item?.created_at
-    ? (() => {
-        const d = new Date(item.created_at);
-        return isNaN(d) ? "—" : d.toLocaleString();
-      })()
-    : "—";
+  const formatDateTime = (value) => {
+    if (!value) return "—";
 
-  const repliedAt = item?.replied_at
-    ? (() => {
-        const d = new Date(item.replied_at);
-        return isNaN(d) ? "—" : d.toLocaleString();
-      })()
-    : "—";
+    const date = new Date(value);
 
-  if (loading) return <div className="p-6">Loading…</div>;
-  if (!item) return <div className="p-6">Not found</div>;
+    return isNaN(date.getTime())
+      ? "—"
+      : date.toLocaleString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        });
+  };
 
-  const Field = ({ label, value, children }) => (
-    <div className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-3">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="sm:col-span-2 break-words">{children ?? value ?? "—"}</div>
+  const getDaysSince = (value) => {
+    if (!value) return "—";
+
+    const created = new Date(value);
+
+    if (isNaN(created.getTime())) return "—";
+
+    const now = new Date();
+    const diffTime = Math.abs(now - created);
+
+    return Math.floor(diffTime / (1000 * 60 * 60 * 24));
+  };
+
+  const submittedAt = formatDateTime(item?.created_at);
+  const repliedAt = formatDateTime(item?.replied_at);
+  const initials = (item?.name || "U").charAt(0).toUpperCase();
+
+  const Field = ({ label, value, children, full = false }) => (
+    <div className={full ? "admin-detail-field full" : "admin-detail-field"}>
+      <span>{label}</span>
+      <strong>{children ?? value ?? "—"}</strong>
     </div>
   );
 
-  return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {item.subject || "Contact Request"}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <StatusBadge status={item.status || "new"} />
-            <span className="text-sm text-muted-foreground">
-              Submitted: {submittedAt}
-            </span>
-          </div>
+  const Section = ({ title, icon: Icon, children }) => (
+    <section className="admin-detail-card">
+      <div className="admin-detail-card-header">
+        <div className="admin-detail-card-icon">
+          <Icon className="h-5 w-5" />
         </div>
 
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.back()}>
+        <h2>{title}</h2>
+      </div>
+
+      <div className="admin-detail-grid">{children}</div>
+    </section>
+  );
+
+  if (loading) {
+    return <div className="admin-loading-state">Loading contact request...</div>;
+  }
+
+  if (!item) {
+    return (
+      <div className="admin-empty-state">
+        <div className="admin-empty-icon">
+          <AlertCircle className="h-8 w-8" />
+        </div>
+
+        <h3>Contact request not found</h3>
+        <p>The message may have been deleted or is unavailable.</p>
+
+        <Button onClick={() => router.back()} className="mt-5">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-detail-page">
+      <section className="admin-detail-hero">
+        <div className="admin-detail-hero-top">
+          <Button
+            variant="secondary"
+            onClick={() => router.back()}
+            className="admin-detail-back-btn"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
             Back
           </Button>
+
+          <StatusBadge status={item.status || "new"} />
         </div>
-      </div>
 
-      <div className="rounded-lg border bg-card p-4 space-y-3">
-        <h2 className="font-semibold">Quick Actions</h2>
+        <div className="admin-detail-hero-content">
+          <div className="admin-detail-profile">
+            <div className="admin-detail-avatar">{initials}</div>
 
-        <div className="max-w-sm">
-          <div className="mb-1 text-xs opacity-70">Request Status</div>
-          <Select
-            value={item.status || "new"}
-            onValueChange={(v) => updateFields({ status: v })}
-            disabled={saving}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select status" />
-            </SelectTrigger>
-            <SelectContent>
-              {REQUEST_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s.charAt(0).toUpperCase() + s.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
+            <div>
+              <div className="admin-eyebrow">
+                <Mail className="h-4 w-4" />
+                Contact Request Details
+              </div>
 
-      <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 font-semibold">Requester</h2>
-        <Field label="Name" value={item.name} />
-        <Field label="Email">
-          {item.email ? (
-            <a
-              className="text-primary underline-offset-4 hover:underline"
-              href={`mailto:${item.email}`}
+              <h1 className="admin-page-title">
+                {item.subject || "Contact Request"}
+              </h1>
+
+              <p className="admin-page-subtitle">
+                Review the submitted message, requester information, and update
+                the request status.
+              </p>
+            </div>
+          </div>
+
+          <div className="admin-detail-actions">
+            <Button
+              asChild
+              className="admin-detail-approve-btn"
+              disabled={!item.email}
             >
-              {item.email}
-            </a>
-          ) : (
-            "—"
-          )}
-        </Field>
-      </div>
+              <a href={`mailto:${item.email}`}>
+                <Send className="mr-2 h-4 w-4" />
+                Reply by Email
+              </a>
+            </Button>
+          </div>
+        </div>
+      </section>
 
-      <div className="rounded-lg border bg-card p-4">
-        <h2 className="mb-2 font-semibold">Message</h2>
-        <Field label="Subject" value={item.subject} />
-        <Field label="Body">
-          <div className="whitespace-pre-wrap">{item.message || "—"}</div>
-        </Field>
-      </div>
+      <section className="admin-detail-summary-grid">
+        <div className="admin-detail-summary-card">
+          <User className="h-5 w-5" />
+          <span>Name</span>
+          <strong>{item.name || "—"}</strong>
+        </div>
 
+        <div className="admin-detail-summary-card">
+          <Mail className="h-5 w-5" />
+          <span>Email</span>
+          <strong>{item.email || "—"}</strong>
+        </div>
+
+        <div className="admin-detail-summary-card">
+          <Calendar className="h-5 w-5" />
+          <span>Submitted</span>
+          <strong>{submittedAt}</strong>
+        </div>
+
+        <div className="admin-detail-summary-card">
+          <Clock className="h-5 w-5" />
+          <span>Days Since</span>
+          <strong>{getDaysSince(item.created_at)}</strong>
+        </div>
+      </section>
+
+      <div className="admin-detail-sections">
+        <Section title="Quick Actions" icon={ShieldCheck}>
+          <div className="admin-detail-field full">
+            <span>Request Status</span>
+
+            <Select
+              value={item.status || "new"}
+              onValueChange={(value) => updateFields({ status: value })}
+              disabled={saving}
+            >
+              <SelectTrigger className="admin-form-select">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {REQUEST_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Field label="Current Status" value={item.status || "new"} />
+          <Field label="Replied At" value={repliedAt} />
+        </Section>
+
+        <Section title="Requester" icon={User}>
+          <Field label="Name" value={item.name} />
+
+          <div className="admin-detail-field">
+            <span>Email</span>
+
+            {item.email ? (
+              <a
+                href={`mailto:${item.email}`}
+                className="admin-detail-download-link"
+              >
+                <Mail className="h-4 w-4" />
+                {item.email}
+              </a>
+            ) : (
+              <strong>—</strong>
+            )}
+          </div>
+        </Section>
+
+        <Section title="Message" icon={MessageSquare}>
+          <Field label="Subject" value={item.subject} full />
+
+          <div className="admin-detail-field full">
+            <span>Body</span>
+
+            <strong className="admin-contact-body">
+              {item.message || "—"}
+            </strong>
+          </div>
+        </Section>
+      </div>
     </div>
   );
 }

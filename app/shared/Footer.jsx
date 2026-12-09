@@ -20,10 +20,16 @@ export function Footer() {
                 <span className="ul-footer-top-contact-info-label">
                   Address
                 </span>
-                <h5 className="ul-footer-top-contact-info-address">
+                <h5
+                  className="ul-footer-top-contact-info-address"
+                  style={{ whiteSpace: "nowrap" }}
+                >
                   Level 13, Menara Tokio Marine Life, No, 189,
                 </h5>
-                <h5 className="ul-footer-top-contact-info-address">
+                <h5
+                  className="ul-footer-top-contact-info-address"
+                  style={{ whiteSpace: "nowrap" }}
+                >
                   Jalan Tun Razak, 50400 Kuala Lumpur
                 </h5>
               </div>
@@ -36,11 +42,14 @@ export function Footer() {
                 </div>
               </div>
               <div className="ul-footer-top-contact-info-txt">
-                <span className="ul-footer-top-contact-info-label">
-                  Our Email
-                </span>
+                <span className="ul-footer-top-contact-info-label">Our Email</span>
                 <h5 className="ul-footer-top-contact-info-address">
-                  info@namafoundation.org
+                  <a
+                    href="mailto:info@namafoundation.org"
+                    style={{ color: "inherit", textDecoration: "none" }}
+                  >
+                    info@namafoundation.org
+                  </a>
                 </h5>
               </div>
             </div>
@@ -54,7 +63,12 @@ export function Footer() {
               <div className="ul-footer-top-contact-info-txt">
                 <span className="ul-footer-top-contact-info-label">Phone</span>
                 <h5 className="ul-footer-top-contact-info-address">
-                  +60321816646 /48
+                  <a
+                    href="tel:+60321816646"
+                    style={{ color: "inherit", textDecoration: "none" }}
+                  >
+                    +60321816646 /48
+                  </a>
                 </h5>
               </div>
             </div>
@@ -114,7 +128,7 @@ export function Footer() {
             <div className="ul-footer-widget">
               <h3 className="ul-footer-widget-title">Quick Links</h3>
               <div className="ul-footer-widget-links">
-                <Link href="/About">Home</Link>
+                <Link href="/">Home</Link>
                 <Link href="/AboutUS">Overview</Link>
                 <Link href="/Team">Our Team</Link>
                 <Link href="/our-partner">Our Partners</Link>

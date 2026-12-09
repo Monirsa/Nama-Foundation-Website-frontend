@@ -7,11 +7,10 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function ACT() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "var(--ul-bg-light)" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">
-            Indonesia Education
-            <br /> Development Trust
+            Education Aid International
           </h2>
           <ul class="ul-breadcrumb-nav">
             <li>
@@ -30,7 +29,7 @@ export default function ACT() {
                 <i class="flaticon-right"></i>
               </span>
             </li>
-            <li>IEDT</li>
+            <li>EAI</li>
           </ul>
         </div>
       </section>
@@ -61,13 +60,13 @@ export default function ACT() {
             <div className="col">
               <div className="ul-about-txt">
                 <span className="ul-section-sub-title ul-section-sub-title--2">
-                  Indonesia Education Development Trust{" "}
+                  Education Aid International{" "}
                 </span>
                 <h2 className="ul-section-title">
-                  What is Indonesia Education Development Trust?
+                  What is Education Aid International?
                 </h2>
                 <p className="ul-section-descr ">
-                  Indonesia Education Development Trust project provides
+                  Education Aid International project provides
                   education financial assistance to Indonesia students to allow
                   students to enroll in tertiary education
                 </p>
@@ -96,7 +95,7 @@ export default function ACT() {
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
-                <h2 className="ul-section-title text-white">Beneficiaries</h2>
+                <h2 className="ul-section-title">Beneficiaries</h2>
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}

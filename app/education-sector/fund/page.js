@@ -7,7 +7,7 @@ import { faSeedling } from "@fortawesome/free-solid-svg-icons";
 export default function NAMAFUND() {
   return (
     <main>
-      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
+      <section class="ul-breadcrumb ul-section-spacing" style={{ background: "var(--ul-bg-light)" }}>
         <div class="ul-container">
           <h2 class="ul-breadcrumb-title">NAMA FUND </h2>
           <ul class="ul-breadcrumb-nav">
@@ -35,12 +35,11 @@ export default function NAMAFUND() {
         <div className="ul-container">
           <div className="row row-cols-md-2 row-cols-1 align-items-center gy-4 ul-about-row">
             <div className="col">
-              <div className="ul-about-imgs">
-                <div className="img-wrapper">
+              <div className="ul-about-imgs program-logo-imgs">
+               <div className="img-wrapper program-logo-wrapper">
                   <img
-                    src="/img/service-23.jpg"
+                    src="/img/namafund.jpg"
                     alt="Image"
-                    className="img-about"
                   />
                 </div>
                 <div className="ul-about-imgs-vectors">
@@ -100,7 +99,7 @@ export default function NAMAFUND() {
           <div className="ul-container">
             <div className="ul-stats-wrapper wow animate__fadeInUp text-center">
               <div className="ul-section-heading-center wow animate__fadeInUp">
-                <h2 className="ul-section-title text-white">Beneficiaries</h2>
+                <h2 className="ul-section-title">Beneficiaries</h2>
               </div>
 
               {/* Mobile: 1 per row | ≥md: 2 per row | centered */}
@@ -112,7 +111,7 @@ export default function NAMAFUND() {
                       size="3x"
                       style={{ marginBottom: 10 }}
                     />
-                    <span className="number">361</span>
+                    <span className="number">588</span>
                     <span className="txt">Students</span>
                   </div>
                 </div>

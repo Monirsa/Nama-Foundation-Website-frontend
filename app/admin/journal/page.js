@@ -9,6 +9,7 @@ import { apiClient } from "@/lib/api-client";
 import { authService } from "@/services/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import {
   Select,
   SelectContent,
@@ -16,9 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
 import { Badge } from "@/components/ui/badge";
 import { DataTable, createSelectionColumn } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
+
 import {
   Filter,
   Search,
@@ -27,6 +30,12 @@ import {
   Loader2,
   Trash2,
   Pencil,
+  BookOpen,
+  FileText,
+  CheckCircle2,
+  Archive,
+  RefreshCw,
+  Calendar,
 } from "lucide-react";
 
 const STATUS_FILTERS = [
@@ -45,17 +54,22 @@ const PLACEHOLDER_COVER = "/img/image.png";
 
 const resolveAssetPath = (assetPath, fallback = PLACEHOLDER_COVER) => {
   if (!assetPath) return fallback;
+
   if (assetPath.startsWith("@/")) {
     const normalized = assetPath.slice(2).replace(/^[\/]+/, "");
     return "/" + normalized;
   }
+
   return assetPath.replace(/\\/g, "/");
 };
 
 const formatDate = (value) => {
   if (!value) return "—";
+
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return value;
+
   return date.toLocaleDateString(undefined, {
     year: "numeric",
     month: "short",
@@ -76,6 +90,7 @@ export default function AdminJournalisPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -84,6 +99,7 @@ export default function AdminJournalisPage() {
 
   const reload = async () => {
     setLoading(true);
+
     try {
       const response = await apiClient.get(`/admin/journals?ts=${Date.now()}`);
 
@@ -92,7 +108,9 @@ export default function AdminJournalisPage() {
 
       if (response?.success && response?.data) {
         const responseData = response.data;
+
         list = Array.isArray(responseData.data) ? responseData.data : [];
+
         paginationData = {
           current_page: responseData.current_page ?? 1,
           last_page: responseData.last_page ?? 1,
@@ -101,6 +119,7 @@ export default function AdminJournalisPage() {
         };
       } else if (Array.isArray(response?.data?.data)) {
         list = response.data.data;
+
         paginationData = {
           current_page: response.data.current_page ?? 1,
           last_page: response.data.last_page ?? 1,
@@ -114,6 +133,7 @@ export default function AdminJournalisPage() {
       const normalized = list.map((item, index) => {
         const statusValueRaw =
           typeof item.status === "string" ? item.status.trim() : "";
+
         const statusValue = (statusValueRaw || "draft").toLowerCase();
 
         return {
@@ -145,11 +165,13 @@ export default function AdminJournalisPage() {
       setPagination(paginationData);
     } catch (error) {
       console.error("Failed to load journals", error);
+
       toast({
         title: "Failed to load resources",
         description: error?.message ?? "An unexpected error occurred.",
         variant: "destructive",
       });
+
       setJournals([]);
       setPagination(null);
     } finally {
@@ -159,12 +181,14 @@ export default function AdminJournalisPage() {
 
   useEffect(() => {
     const token = authService.getStoredToken();
+
     if (token) {
       apiClient.setToken(token);
       reload();
     } else {
       router.push("/login");
     }
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
@@ -189,6 +213,27 @@ export default function AdminJournalisPage() {
     });
   }, [journals, searchQuery, statusFilter, typeFilter]);
 
+  const stats = useMemo(() => {
+    const published = journals.filter(
+      (journal) => (journal.status || "").toLowerCase() === "published"
+    ).length;
+
+    const draft = journals.filter(
+      (journal) => (journal.status || "").toLowerCase() === "draft"
+    ).length;
+
+    const impactReports = journals.filter(
+      (journal) => journal.resource_type === "impact_report"
+    ).length;
+
+    return {
+      total: journals.length,
+      published,
+      draft,
+      impactReports,
+    };
+  }, [journals]);
+
   const changeStatus = useCallback(
     async (journal) => {
       if (!journal?.id) {
@@ -197,16 +242,19 @@ export default function AdminJournalisPage() {
           description: "Unable to update status for this entry.",
           variant: "destructive",
         });
+
         return;
       }
 
       const token = authService.getStoredToken();
+
       if (!token) {
         toast({
           title: "Authentication required",
           description: "Please log in again to update resource status.",
           variant: "destructive",
         });
+
         router.push("/login");
         return;
       }
@@ -214,6 +262,7 @@ export default function AdminJournalisPage() {
       apiClient.setToken(token);
 
       setUpdatingId(journal.id);
+
       try {
         await apiClient.patch(`/admin/journals/${journal.id}/status`, {});
         await reload();
@@ -224,6 +273,7 @@ export default function AdminJournalisPage() {
         });
       } catch (error) {
         console.error("Failed to update journal status", error);
+
         toast({
           title: "Failed to update status",
           description: error?.message ?? "An unexpected error occurred.",
@@ -244,6 +294,7 @@ export default function AdminJournalisPage() {
           description: "Unable to delete this entry.",
           variant: "destructive",
         });
+
         return;
       }
 
@@ -256,6 +307,7 @@ export default function AdminJournalisPage() {
       }
 
       setDeletingId(journal.id);
+
       try {
         await apiClient.delete(`/admin/journals/${journal.id}`);
 
@@ -267,6 +319,7 @@ export default function AdminJournalisPage() {
         });
       } catch (error) {
         console.error("Failed to delete journal", error);
+
         toast({
           title: "Failed to delete resource",
           description: error?.message ?? "An unexpected error occurred.",
@@ -287,9 +340,10 @@ export default function AdminJournalisPage() {
         header: "Resource",
         cell: ({ row }) => {
           const journal = row.original;
+
           return (
-            <div className="flex gap-4 py-2">
-              <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border-2 border-slate-200 shadow-sm">
+            <div className="admin-resource-cell">
+              <div className="admin-resource-cover">
                 <Image
                   src={journal.cover_image || PLACEHOLDER_COVER}
                   alt={journal.title || "Resource cover"}
@@ -298,18 +352,24 @@ export default function AdminJournalisPage() {
                   className="object-cover"
                 />
               </div>
-              <div className="flex-1 min-w-0 space-y-2">
-                <h3 className="font-semibold text-slate-900 text-base leading-tight line-clamp-1">
+
+              <div className="admin-resource-info">
+                <Link
+                  href={`/admin/journal/${journal.id}`}
+                  className="admin-event-title-link"
+                >
                   {journal.title}
-                </h3>
+                </Link>
+
                 {journal.description ? (
-                  <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                  <p className="admin-event-description">
                     {journal.description}
                   </p>
                 ) : null}
+
                 {journal.excerpt ? (
-                  <p className="text-xs text-slate-500 line-clamp-1 italic">
-                    "{journal.excerpt}"
+                  <p className="admin-resource-excerpt">
+                    “{journal.excerpt}”
                   </p>
                 ) : null}
               </div>
@@ -320,27 +380,17 @@ export default function AdminJournalisPage() {
       {
         accessorKey: "resource_type",
         header: "Type",
-        cell: ({ row }) => {
-          const type = row.original.resource_type;
-
-          return (
-            <Badge
-              variant="secondary"
-              className="bg-gradient-to-r from-amber-50 to-yellow-50 text-amber-700 border-amber-200 hover:from-amber-100 hover:to-yellow-100 px-3 py-1 font-medium"
-            >
-              {formatResourceType(type)}
-            </Badge>
-          );
-        },
+        cell: ({ row }) => (
+          <Badge className="admin-badge-gold">
+            {formatResourceType(row.original.resource_type)}
+          </Badge>
+        ),
       },
       {
         accessorKey: "category",
         header: "Category",
         cell: ({ row }) => (
-          <Badge
-            variant="secondary"
-            className="capitalize bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200 hover:from-blue-100 hover:to-indigo-100 px-3 py-1 font-medium"
-          >
+          <Badge className="admin-badge-blue">
             {row.original.category || "—"}
           </Badge>
         ),
@@ -348,15 +398,26 @@ export default function AdminJournalisPage() {
       {
         accessorKey: "publication_date",
         header: "Published",
-        cell: ({ row }) =>
-          formatDate(
-            row.original.published_at || row.original.publication_date
-          ),
+        cell: ({ row }) => (
+          <div className="admin-date-cell">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span>
+              {formatDate(
+                row.original.published_at || row.original.publication_date
+              )}
+            </span>
+          </div>
+        ),
       },
       {
         accessorKey: "created_at",
         header: "Created",
-        cell: ({ row }) => formatDate(row.original.created_at),
+        cell: ({ row }) => (
+          <div className="admin-date-cell">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <span>{formatDate(row.original.created_at)}</span>
+          </div>
+        ),
       },
       {
         accessorKey: "status",
@@ -376,67 +437,63 @@ export default function AdminJournalisPage() {
           const isDeleting = deletingId === journal.id;
 
           return (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="admin-action-group">
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 asChild
                 disabled={isUpdating || isDeleting}
-                className="h-9 px-4 border-amber-300 text-amber-700 hover:bg-amber-50 hover:border-amber-400 font-medium transition-all duration-200"
+                className="admin-action-btn edit"
               >
                 <Link href={`/admin/journal/${journal.id}`}>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Edit
+                  <Pencil className="h-4 w-4 text-blue-600" />
                 </Link>
               </Button>
 
               <Button
-                variant={isPublished ? "outline" : "default"}
+                variant="ghost"
                 size="sm"
                 onClick={() => changeStatus(journal)}
                 disabled={isUpdating || isDeleting}
-                className={`h-9 px-4 font-medium transition-all duration-200 ${
-                  isPublished
-                    ? "border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400"
-                    : "bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-md hover:shadow-lg"
-                }`}
+                className={isPublished ? "admin-action-btn draft" : "admin-action-btn publish"}
               >
                 {isUpdating ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : null}
-                {isPublished ? "Mark Draft" : "Publish"}
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                ) : isPublished ? (
+                  <Archive className="h-4 w-4 text-orange-600" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                )}
               </Button>
 
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 asChild
                 disabled={disabledDownload || isDeleting}
-                className="h-9 px-4 border-blue-300 text-blue-700 hover:bg-blue-50 hover:border-blue-400 font-medium transition-all duration-200"
+                className="admin-action-btn download"
               >
                 <Link
                   href={pdfPath || "#"}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Download className="mr-2 h-4 w-4" />
-                  Download PDF
+                  <Download className="h-4 w-4 text-primary" />
                 </Link>
               </Button>
 
               <Button
-                variant="destructive"
+                variant="ghost"
                 size="sm"
                 onClick={() => deleteJournal(journal)}
                 disabled={isUpdating || isDeleting}
-                className="h-9 px-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white shadow-md hover:shadow-lg font-medium transition-all duration-200"
+                className="admin-action-btn delete"
               >
                 {isDeleting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin text-red-600" />
                 ) : (
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trash2 className="h-4 w-4 text-red-600" />
                 )}
-                Delete
               </Button>
             </div>
           );
@@ -447,133 +504,166 @@ export default function AdminJournalisPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-6">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-                Resources
-              </h1>
-              <p className="text-slate-600 text-lg">
-                Manage NAMA Insight and Impact Report resources for the
-                foundation.
-              </p>
+    <div className="admin-events-page">
+      <section className="admin-page-hero">
+        <div className="admin-page-hero-content">
+          <div>
+            <div className="admin-eyebrow">
+              <BookOpen className="h-4 w-4" />
+              Resources Management
             </div>
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={reload}
-                disabled={loading}
-                className="h-10 px-4 border-slate-300 hover:bg-slate-50"
-              >
-                <Loader2
-                  className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
-                />
-                Refresh
-              </Button>
-              <Button
-                asChild
-                className="h-10 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-lg"
-              >
-                <Link href="/admin/journal/new">
-                  <Plus className="mr-2 h-4 w-4" /> New Resource
-                </Link>
-              </Button>
-            </div>
+
+            <h1 className="admin-page-title">Manage Resources</h1>
+
+            <p className="admin-page-subtitle">
+              Create, publish, update, and organize NAMA Insight and Impact
+              Report resources from one clean dashboard.
+            </p>
+          </div>
+
+          <div className="admin-hero-actions">
+            <Button
+              variant="secondary"
+              onClick={reload}
+              disabled={loading}
+              className="admin-hero-secondary-button"
+            >
+              <RefreshCw
+                className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              />
+              Refresh
+            </Button>
+
+            <Button asChild className="admin-hero-button">
+              <Link href="/admin/journal/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Resource
+              </Link>
+            </Button>
           </div>
         </div>
+      </section>
 
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-          <div className="flex flex-col gap-4 md:flex-row">
-            <div className="relative flex-1">
-              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-              <Input
-                placeholder="Search by title, description, content, or excerpt..."
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                className="pl-12 h-12 text-base border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg"
-              />
+      <section className="admin-stats-grid">
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon">
+              <BookOpen className="h-5 w-5" />
             </div>
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-56 h-12 border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg">
-                <Filter className="mr-3 h-5 w-5 text-slate-400" />
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_FILTERS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-full md:w-56 h-12 border-slate-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg">
-                <Filter className="mr-3 h-5 w-5 text-slate-400" />
-                <SelectValue placeholder="Filter by type" />
-              </SelectTrigger>
-              <SelectContent>
-                {TYPE_FILTERS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
+
+          <div className="admin-stat-value">{stats.total}</div>
+          <div className="admin-stat-label">Total Resources</div>
         </div>
 
-        {loading ? (
-          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12">
-            <div className="flex flex-col items-center justify-center space-y-4">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-              <p className="text-slate-600 text-lg font-medium">
-                Loading resources...
-              </p>
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon green">
+              <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
-        ) : (
-          <div className="space-y-6">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-              <DataTable
-                columns={columns}
-                data={filteredJournals}
-                rowSelection={rowSelection}
-                onRowSelectionChange={setRowSelection}
-                initialSorting={[{ id: "created_at", desc: true }]}
-              />
-            </div>
 
-            {pagination && (
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="flex items-center justify-between text-sm text-slate-600">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-medium">
-                      Showing{" "}
-                      {(pagination.current_page - 1) * pagination.per_page + 1}{" "}
-                      to{" "}
-                      {Math.min(
-                        pagination.current_page * pagination.per_page,
-                        pagination.total
-                      )}{" "}
-                      of {pagination.total} entries
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-medium">
-                      Page {pagination.current_page} of {pagination.last_page}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
+          <div className="admin-stat-value">{stats.published}</div>
+          <div className="admin-stat-label">Published</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon gold">
+              <FileText className="h-5 w-5" />
+            </div>
           </div>
-        )}
-      </div>
+
+          <div className="admin-stat-value">{stats.draft}</div>
+          <div className="admin-stat-label">Drafts</div>
+        </div>
+
+        <div className="admin-stat-card">
+          <div className="admin-stat-top">
+            <div className="admin-stat-icon orange">
+              <Archive className="h-5 w-5" />
+            </div>
+          </div>
+
+          <div className="admin-stat-value">{stats.impactReports}</div>
+          <div className="admin-stat-label">Impact Reports</div>
+        </div>
+      </section>
+
+      <section className="admin-toolbar-card">
+        <div className="admin-toolbar admin-toolbar-three">
+          <div className="admin-search">
+            <Search className="h-4 w-4" />
+
+            <Input
+              placeholder="Search by title, description, content, or excerpt..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
+
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="admin-filter-trigger w-full md:w-52">
+              <Filter className="mr-2 h-4 w-4" />
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+
+            <SelectContent>
+              {STATUS_FILTERS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="admin-filter-trigger w-full md:w-52">
+              <Filter className="mr-2 h-4 w-4" />
+              <SelectValue placeholder="Filter by type" />
+            </SelectTrigger>
+
+            <SelectContent>
+              {TYPE_FILTERS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </section>
+
+      {loading ? (
+        <div className="admin-loading-state">Loading resources...</div>
+      ) : (
+        <div className="admin-table-card">
+          <DataTable
+            columns={columns}
+            data={filteredJournals}
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
+            initialSorting={[{ id: "created_at", desc: true }]}
+          />
+        </div>
+      )}
+
+      {pagination && (
+        <div className="admin-pagination-card">
+          <span>
+            Showing {(pagination.current_page - 1) * pagination.per_page + 1} to{" "}
+            {Math.min(
+              pagination.current_page * pagination.per_page,
+              pagination.total
+            )}{" "}
+            of {pagination.total} entries
+          </span>
+
+          <span>
+            Page {pagination.current_page} of {pagination.last_page}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

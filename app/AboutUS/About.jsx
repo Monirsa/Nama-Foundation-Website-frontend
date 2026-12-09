@@ -36,7 +36,7 @@ export function About() {
           <div className="col">
             <div className="ul-about-txt">
               <span className="ul-section-sub-title ul-section-sub-title--2">
-                About US
+                About Us
               </span>
               <h2 className="ul-section-title">About the foundation</h2>
               <p
@@ -71,7 +71,7 @@ export function About() {
               <p
                 className="ul-section-descr"
                 style={{
-                  maxWidth: "87%",
+                  maxWidth: "100%",
                   height: "auto",
                   maxHeight: "none",
                   overflow: "visible",

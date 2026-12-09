@@ -7,8 +7,54 @@ import "swiper/css";
 import SwiperManager from "../../js/SwiperManager";
 import { apiClient } from "@/lib/api-client";
 
+const API_BASE_URL = "https://api.namafoundation.org";
+const FALLBACK_IMAGE = "/img/event-img.jpg";
+
+const getImageUrl = (path) => {
+  if (!path || typeof path !== "string") return "";
+
+  const trimmedPath = path.trim();
+
+  if (!trimmedPath) return "";
+
+  if (
+    trimmedPath.startsWith("http://") ||
+    trimmedPath.startsWith("https://") ||
+    trimmedPath.startsWith("blob:") ||
+    trimmedPath.startsWith("data:")
+  ) {
+    return trimmedPath;
+  }
+
+  const cleanPath = trimmedPath.replace(/^\/+/, "");
+
+  if (cleanPath.startsWith("storage/")) {
+    return `${API_BASE_URL}/${cleanPath}`;
+  }
+
+  return `${API_BASE_URL}/storage/${cleanPath}`;
+};
+
+const stripHtml = (html = "") => {
+  if (!html || typeof html !== "string") return "";
+
+  return html
+    .replace(/<style[^>]*>.*?<\/style>/gis, "")
+    .replace(/<script[^>]*>.*?<\/script>/gis, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
 export default function EventPage() {
   const params = useParams();
+
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -20,13 +66,24 @@ export default function EventPage() {
         setError(null);
 
         const response = await apiClient.get(`/events/${params.id}`);
-        console.log("Past event detail response:", response);
-
         const data = response?.data?.data || response?.data || response;
 
         if (!data || !data.id) {
           throw new Error("Event not found");
         }
+
+        const galleryImages = Array.isArray(data.galleries)
+          ? data.galleries.map((image) => ({
+              ...image,
+              image_url: getImageUrl(
+                image?.image_url ||
+                  image?.image_path ||
+                  image?.image ||
+                  image?.url ||
+                  ""
+              ),
+            }))
+          : [];
 
         const mappedEvent = {
           id: data.id,
@@ -48,11 +105,17 @@ export default function EventPage() {
               : "",
           location: data.location || "",
           eventDetails: data.eventDetails || "",
-          miniDescription: data.short_description || "",
           topics: data.topics || "",
-          eventDescriptionHTML: data.description || data.eventDescriptionHTML || "",
-          imageUrl: data.featured_image_url || "",
-          gallery: Array.isArray(data.galleries) ? data.galleries : [],
+          eventDescriptionHTML:
+            data.description || data.eventDescriptionHTML || "",
+          imageUrl: getImageUrl(
+            data.featured_image_url ||
+              data.featured_image ||
+              data.imageUrl ||
+              data.coverImageUrl ||
+              ""
+          ),
+          gallery: galleryImages,
           status: data.status || "",
           creatorUsername: data.creatorUsername || "",
         };
@@ -126,43 +189,57 @@ export default function EventPage() {
     },
   ];
 
+  const hasGallery = event.gallery && event.gallery.length > 0;
+  const cleanTitleText = stripHtml(event.eventTitle);
+
   return (
     <main className="overflow-hidden">
-      <section className="ul-breadcrumb ul-section-spacing" style={{ background: "blue" }}>
-        <div className="ul-container">
+<section
+  className="ul-breadcrumb ul-section-spacing"
+  style={{ background: "var(--ul-bg-light)" }}
+>
+          <div className="ul-container">
           <h2 className="ul-breadcrumb-title">{event.eventName}</h2>
+
           <ul className="ul-breadcrumb-nav">
             <li>
               <Link href="/">Home</Link>
             </li>
+
             <li>
               <span className="separator">
                 <i className="flaticon-right"></i>
               </span>
             </li>
+
             <li>
               <Link href="/past-events">Past Events</Link>
             </li>
+
             <li>
               <span className="separator">
                 <i className="flaticon-right"></i>
               </span>
             </li>
+
             <li>{event.eventName}</li>
           </ul>
         </div>
       </section>
 
       <div className="ul-container ul-section-spacing">
-        {event.gallery && event.gallery.length > 0 && (
+        {hasGallery && (
           <div className="ul-project-details-img-slider swiper">
             <div className="swiper-wrapper">
               {event.gallery.map((image, index) => (
                 <div key={index} className="swiper-slide">
                   <div>
                     <img
-                      src={image.image_url}
+                      src={image.image_url || FALLBACK_IMAGE}
                       alt={image.alt_text || `Event gallery ${index + 1}`}
+                      onError={(e) => {
+                        e.currentTarget.src = FALLBACK_IMAGE;
+                      }}
                     />
                   </div>
                 </div>
@@ -173,6 +250,7 @@ export default function EventPage() {
               <button className="prev">
                 <i className="flaticon-back"></i>
               </button>
+
               <button className="next">
                 <i className="flaticon-next"></i>
               </button>
@@ -180,12 +258,15 @@ export default function EventPage() {
           </div>
         )}
 
-        {(!event.gallery || event.gallery.length === 0) && event.imageUrl && (
+        {!hasGallery && event.imageUrl && (
           <div className="mb-4">
             <img
               src={event.imageUrl}
               alt={event.eventName}
               className="w-full h-96 object-cover rounded-lg"
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_IMAGE;
+              }}
             />
           </div>
         )}
@@ -195,19 +276,15 @@ export default function EventPage() {
             <div className="ul-event-details">
               <h2 className="ul-event-details-title">{event.eventName}</h2>
 
-              {event.eventTitle && (
+              {cleanTitleText && (
                 <h3 className="text-lg text-gray-600 mb-4">
-                  {event.eventTitle}
+                  {cleanTitleText}
                 </h3>
               )}
 
-              {event.miniDescription && (
-                <p className="ul-event-details-descr mb-4">
-                  {event.miniDescription}
-                </p>
+              {event.eventDetails && (
+                <p className="mb-4">{event.eventDetails}</p>
               )}
-
-              {event.eventDetails && <p className="mb-4">{event.eventDetails}</p>}
 
               {event.eventDescriptionHTML && (
                 <div
@@ -225,11 +302,13 @@ export default function EventPage() {
               <h4 className="ul-project-details-infos-title">
                 Event Information
               </h4>
+
               <ul className="ul-project-details-infos-list">
                 <li>
                   <span className="key">TYPE</span>:{" "}
                   <span className="value">{event.eventType}</span>
                 </li>
+
                 <li>
                   <span className="key">DATE</span>:{" "}
                   <span className="value">
@@ -238,30 +317,35 @@ export default function EventPage() {
                       : "—"}
                   </span>
                 </li>
+
                 {event.timeframe && (
                   <li>
                     <span className="key">TIME</span>:{" "}
                     <span className="value">{event.timeframe}</span>
                   </li>
                 )}
+
                 {event.location && (
                   <li>
                     <span className="key">LOCATION</span>:{" "}
                     <span className="value">{event.location}</span>
                   </li>
                 )}
+
                 {event.status && (
                   <li>
                     <span className="key">STATUS</span>:{" "}
                     <span className="value">{event.status}</span>
                   </li>
                 )}
+
                 {event.creatorUsername && (
                   <li>
                     <span className="key">CREATOR</span>:{" "}
                     <span className="value">{event.creatorUsername}</span>
                   </li>
                 )}
+
                 {event.topics && (
                   <li>
                     <span className="key">TOPICS</span>:{" "}
