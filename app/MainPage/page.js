@@ -14,6 +14,7 @@ import MapChart from "./MapChart";
 import * as echarts from "echarts";
 import WorldMapStyled from "./BenifiMAP";
 import Beneficiaries from "./Beneficiaries";
+import { LatestNews } from "./LatestNews";
 
 export function Collect() {
   return (
@@ -26,6 +27,7 @@ export function Collect() {
       <MapChart />
       {/* <WorldMapStyled/> */}
       <Beneficiaries/>
+      <LatestNews />
       <Blogs />
       {/* <Footer /> */}
     </main>

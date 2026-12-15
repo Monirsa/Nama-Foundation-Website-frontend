@@ -169,6 +169,8 @@ export default function Header() {
 
         <Link href="/past-events">Events</Link>
 
+      <Link href="/news">News</Link>
+
 
       <Link href="/our-partner">Our Partners</Link>
 
@@ -180,6 +182,8 @@ export default function Header() {
             <li><Link href="/education-loans">Education Loans</Link></li>
             <li><Link href="/grant">Grant</Link></li>
             <li><Link href="/application">Volunteer and Internship Application</Link></li>
+            <li><a href="https://www.multaqa.namafoundation.org/" target="_blank" rel="noopener noreferrer">Multaqa</a></li>
+            <li><a href="https://namaevents.namafoundation.org/" target="_blank" rel="noopener noreferrer">NAMA Events App</a></li>
           </ul>
         </div>
       </div>
@@ -195,6 +199,7 @@ export default function Header() {
             </li>
             <li><Link href="/nama-index">NAMA Index</Link></li>
             <li><Link href="/Resources">Digital Library</Link></li>
+            <li><a href="https://academy.namafoundation.org/" target="_blank" rel="noopener noreferrer">NAMA Academy</a></li>
           </ul>
         </div>
       </div>

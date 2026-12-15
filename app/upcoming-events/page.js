@@ -9,7 +9,11 @@ const WowInitializer = dynamic(() => import("../components/WowInitializer"), {
   ssr: false,
 });
 
-const API_BASE_URL = "https://api.namafoundation.org";
+const API_BASE_URL =
+  (process.env.NEXT_PUBLIC_BACK_END || "https://api.namafoundation.org").replace(
+    /\/api\/v\d+\/?$/,
+    ""
+  ); // file URLs use the server root, not /api/v1
 const FALLBACK_IMAGE = "/img/event-img.jpg";
 
 const getImageUrl = (path) => {

@@ -1,51 +1,54 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { apiClient } from "@/lib/api-client";
 import {
-  faGraduationCap,
-  faSchool,
-  faUsers,
-  faSeedling,
-  faUserTie,
-  faBuilding,
-} from "@fortawesome/free-solid-svg-icons";
+  DEFAULT_COUNTERS,
+  counterIcon,
+  formatCount,
+  groupCounters,
+} from "@/lib/counters";
 
 export default function Stats() {
-  const stats = [
-    {
-      icon: faSchool,
-      number: "112,784+",
-      label: "School Students",
-    },
-    {
-      icon: faGraduationCap,
-      number: "7,257+",
-      label: "University Students",
-    },
-    {
-      icon: faUsers,
-      number: "6,189+",
-      label: "School Employees",
-    },
-    {
-      icon: faSchool,
-      number: "200+",
-      label: "Schools",
-    },
-    {
-      icon: faSeedling,
-      number: "780+",
-      label: "Community Youth Projects",
-    },
-    {
-      icon: faUserTie,
-      number: "1,228+",
-      label: "NPO and Government Staff",
-    },
-    {
-      icon: faBuilding,
-      number: "200+",
-      label: "NPOs - Non-Profit Organizations",
-    },
-  ];
+  // Numbers come from Admin -> Counters. The defaults show until they load,
+  // and stay if the API cannot be reached.
+  const [counters, setCounters] = useState(DEFAULT_COUNTERS);
+  const [dashboardEnabled, setDashboardEnabled] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [view, setView] = useState("highlights");
+  const [animate, setAnimate] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    apiClient
+      .get("/counters")
+      .then((res) => {
+        const data = res?.data;
+        if (!alive || !data) return;
+        if (Array.isArray(data.counters) && data.counters.length > 0) {
+          setCounters(data.counters);
+        }
+        setDashboardEnabled(Boolean(data.dashboard_enabled));
+        setUpdatedAt(data.updated_at || null);
+      })
+      .catch(() => {
+        /* keep the default numbers */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Let the bars grow in after switching to the dashboard.
+  useEffect(() => {
+    if (view !== "dashboard") return;
+    setAnimate(false);
+    const t = setTimeout(() => setAnimate(true), 50);
+    return () => clearTimeout(t);
+  }, [view]);
+
+  const showDashboard = dashboardEnabled && view === "dashboard";
 
   return (
     <>
@@ -128,6 +131,88 @@ export default function Stats() {
           font-weight: 700;
           line-height: 1.4;
         }
+
+        .stats-switch {
+          display: inline-flex;
+          background: #f5f3ec;
+          border-radius: 999px;
+          padding: 5px;
+          margin: 0 auto 34px;
+          gap: 4px;
+        }
+        .stats-switch button {
+          border: 0;
+          background: transparent;
+          padding: 9px 22px;
+          border-radius: 999px;
+          font-weight: 700;
+          font-size: 15px;
+          color: #5f5f6b;
+          cursor: pointer;
+          transition: 0.25s ease;
+        }
+        .stats-switch button.active {
+          background: #ddba3a;
+          color: #121235;
+          box-shadow: 0 6px 18px rgba(221, 186, 58, 0.35);
+        }
+        .stats-dashboard {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+          gap: 24px;
+          text-align: left;
+        }
+        .stats-panel {
+          background: rgba(255, 255, 255, 0.95);
+          border: 1px solid rgba(221, 186, 58, 0.2);
+          border-radius: 24px;
+          padding: 26px 28px;
+          box-shadow: 0 16px 45px rgba(18, 18, 53, 0.08);
+        }
+        .stats-panel h3 {
+          font-size: 20px;
+          font-weight: 800;
+          color: #121235;
+          margin: 0 0 18px;
+        }
+        .stats-row {
+          display: grid;
+          grid-template-columns: 34px 1fr auto;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 16px;
+        }
+        .stats-row-label {
+          font-weight: 700;
+          color: #3d3d4a;
+          font-size: 15px;
+          margin-bottom: 6px;
+        }
+        .stats-track {
+          height: 10px;
+          background: #f2efe4;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        .stats-fill {
+          height: 100%;
+          background: linear-gradient(90deg, #ddba3a, #f0d36b);
+          border-radius: 999px;
+          transition: width 1s ease;
+        }
+        .stats-row-value {
+          font-family: var(--font-quicksand);
+          font-weight: 900;
+          font-size: 20px;
+          color: #121235;
+          white-space: nowrap;
+        }
+        .stats-updated {
+          margin-top: 18px;
+          text-align: center;
+          color: #8a8a96;
+          font-size: 14px;
+        }
       `}</style>
 
       <div className="ul-stats ul-section-spacing stats-section">
@@ -147,24 +232,100 @@ export default function Stats() {
               </div>
             </div>
 
-            <div className="row g-4 row-cols-1 row-cols-md-4 justify-content-center">
-              {stats.map((item) => (
-                <div className="col" key={item.label}>
-                  <div className="ul-stats-item">
-                    <FontAwesomeIcon
-  icon={item.icon}
-  size="3x"
-  style={{
-    color: "#ddba3a",
-    marginBottom: "10px",
-  }}
-/>
-                    <span className="number stats-number">{item.number}</span>
-                    <span className="txt stats-label">{item.label}</span>
-                  </div>
+            {dashboardEnabled && (
+              <div className="text-center">
+                <div className="stats-switch" role="tablist" aria-label="How to show the numbers">
+                  <button
+                    role="tab"
+                    aria-selected={view === "highlights"}
+                    className={view === "highlights" ? "active" : ""}
+                    onClick={() => setView("highlights")}
+                  >
+                    Highlights
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={view === "dashboard"}
+                    className={view === "dashboard" ? "active" : ""}
+                    onClick={() => setView("dashboard")}
+                  >
+                    Dashboard
+                  </button>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+
+            {showDashboard ? (
+              <>
+                <div className="stats-dashboard">
+                  {groupCounters(counters).map((group) => {
+                    const max = Math.max(...group.items.map((c) => Number(c.value) || 0), 1);
+                    return (
+                      <div className="stats-panel" key={group.name}>
+                        <h3>{group.name}</h3>
+                        {group.items.map((item) => (
+                          <div className="stats-row" key={item.id ?? item.label}>
+                            <FontAwesomeIcon
+                              icon={counterIcon(item.icon)}
+                              style={{ color: "#ddba3a", fontSize: 24 }}
+                            />
+                            <div>
+                              <div className="stats-row-label">{item.label}</div>
+                              <div className="stats-track">
+                                <div
+                                  className="stats-fill"
+                                  style={{
+                                    width: animate
+                                      ? `${Math.max(3, ((Number(item.value) || 0) / max) * 100)}%`
+                                      : 0,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                            <span className="stats-row-value">
+                              {formatCount(item.value)}
+                              {item.suffix}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+                {updatedAt && (
+                  <p className="stats-updated">
+                    Last updated{" "}
+                    {new Date(updatedAt).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="row g-4 row-cols-1 row-cols-md-4 justify-content-center">
+                {counters.map((item) => (
+                  <div className="col" key={item.id ?? item.label}>
+                    <div className="ul-stats-item">
+                      <FontAwesomeIcon
+                        icon={counterIcon(item.icon)}
+                        size="3x"
+                        style={{
+                          color: "#ddba3a",
+                          marginBottom: "10px",
+                        }}
+                      />
+                      <span className="number stats-number">
+                        {formatCount(item.value)}
+                        {item.suffix}
+                      </span>
+                      <span className="txt stats-label">{item.label}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

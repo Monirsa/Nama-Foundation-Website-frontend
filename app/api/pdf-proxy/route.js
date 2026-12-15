@@ -19,6 +19,9 @@ export async function GET(request) {
       "namafoundation.org",
       "www.namafoundation.org",
     ];
+    if (process.env.NEXT_PUBLIC_BACK_END) {
+      allowedHosts.push(new URL(process.env.NEXT_PUBLIC_BACK_END).hostname);
+    }
 
     if (!allowedHosts.includes(targetUrl.hostname)) {
       return new Response("PDF host not allowed", { status: 403 });

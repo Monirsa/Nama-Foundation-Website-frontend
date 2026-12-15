@@ -35,7 +35,11 @@ const Page = dynamic(() => import("react-pdf").then((m) => m.Page), {
   ssr: false,
 });
 
-const API_URL = "https://api.namafoundation.org";
+const API_URL =
+  (process.env.NEXT_PUBLIC_BACK_END || "https://api.namafoundation.org").replace(
+    /\/api\/v\d+\/?$/,
+    ""
+  ); // file URLs use the server root, not /api/v1
 
 const formatFileUrl = (path) => {
   if (!path) return null;

@@ -16,13 +16,11 @@ import { Footer } from "../shared/Footer";
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body className="bg-gray-100">
-        <Header />
-        {children}
-        {/* <ChariticsApp /> */}
-        <Footer />
-      </body>
-    </html>
+    <div className="bg-gray-100">
+      <Header />
+      {children}
+      {/* <ChariticsApp /> */}
+      <Footer />
+    </div>
   );
 }

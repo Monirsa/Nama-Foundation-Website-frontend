@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Calendar,
   Users,
@@ -10,10 +11,13 @@ import {
   LayoutDashboard,
   LogOut,
   ChevronRight,
+  Newspaper,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast as sonnerToast } from "sonner";
+import { NEWS_CHANGED_EVENT, withAdminToken } from "@/lib/news";
 
 const navigation = [
   {
@@ -27,6 +31,19 @@ const navigation = [
     href: "/admin/journal",
     icon: BookOpen,
     description: "Manage articles",
+  },
+  {
+    name: "News",
+    href: "/admin/news",
+    icon: Newspaper,
+    description: "Approve posts & announcements",
+    badgeKey: "news",
+  },
+  {
+    name: "Counters",
+    href: "/admin/counters",
+    icon: BarChart3,
+    description: "Homepage numbers",
   },
   {
     name: "Application",
@@ -45,6 +62,28 @@ const navigation = [
 export default function Sidebar() {
   const pathname = usePathname();
   const { logout } = useAuth();
+  const [badges, setBadges] = useState({});
+
+  // Pending social posts waiting for approval: refresh every minute and after admin actions.
+  useEffect(() => {
+    let alive = true;
+    const loadCount = async () => {
+      try {
+        const res = await withAdminToken().get("/admin/news/pending-count");
+        if (alive) setBadges((b) => ({ ...b, news: res?.data?.count || 0 }));
+      } catch {
+        /* badge is optional */
+      }
+    };
+    loadCount();
+    const timer = setInterval(loadCount, 60000);
+    window.addEventListener(NEWS_CHANGED_EVENT, loadCount);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener(NEWS_CHANGED_EVENT, loadCount);
+    };
+  }, []);
 
   const handleLogout = () => {
     sonnerToast.success("Logged out successfully", {
@@ -99,7 +138,25 @@ export default function Sidebar() {
                 <small>{item.description}</small>
               </span>
 
-              <ChevronRight className="admin-sidebar-arrow h-4 w-4" />
+              {item.badgeKey && badges[item.badgeKey] > 0 ? (
+                <span
+                  className="admin-sidebar-badge"
+                  title={`${badges[item.badgeKey]} waiting for approval`}
+                  style={{
+                    background: "#ddba3a",
+                    color: "#121235",
+                    borderRadius: 999,
+                    padding: "2px 9px",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    marginLeft: "auto",
+                  }}
+                >
+                  {badges[item.badgeKey]}
+                </span>
+              ) : (
+                <ChevronRight className="admin-sidebar-arrow h-4 w-4" />
+              )}
             </Link>
           );
         })}
@@ -113,4 +170,4 @@ export default function Sidebar() {
       </div>
     </aside>
   );
-}
+}

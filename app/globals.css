@@ -71,6 +71,12 @@
   background-position: center;
 }
 
+.News-header {
+  background-image: url("/img/gallery1.jpg");
+  background-size: cover;
+  background-position: center 40%;
+}
+
 .Events-header {
   background-image: url("/img/event.jpg");
   background-size: cover;
