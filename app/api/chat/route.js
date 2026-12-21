@@ -5,9 +5,14 @@ import path from "path";
 
 export const runtime = "nodejs";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Created on first use, so `npm run build` works without the API key.
+let openaiClient;
+function getOpenAI() {
+  if (!openaiClient) {
+    openaiClient = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+  return openaiClient;
+}
 
 async function getNamaKnowledge() {
   try {
@@ -158,7 +163,7 @@ Extra text knowledge:
 ${knowledge}
 `;
 
-    const response = await openai.responses.create({
+    const response = await getOpenAI().responses.create({
       model: "gpt-4o-mini",
       max_output_tokens: 500,
 

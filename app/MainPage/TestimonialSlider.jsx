@@ -83,6 +83,22 @@ const TestimonialSlider = () => {
     },
   ];
 
+  // Draw the Facebook Page box. The SDK only scans the page once when it loads,
+  // so on later visits (e.g. coming back to Home from another page) it stays blank.
+  useEffect(() => {
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (window.FB?.XFBML) {
+        window.FB.XFBML.parse();
+        clearInterval(timer);
+      } else if (tries > 20) {
+        clearInterval(timer);
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     if (paginationRef.current) {
       swiperConfigs[0].options.pagination.el = paginationRef.current;

@@ -32,7 +32,7 @@ const programs = [
     title: "Globerse",
     description:
       "Globerse is an education and scholarship management consulting company that partners with corporations and foundations to design, manage, and scale impactful scholarship programs. It supports scholarship initiatives by designing impactful programs, managing operations, and preparing students for global opportunities through structured governance, transparent processes, and long-term talent development.",
-    href: "https://globerse.com/",
+    href: "https://globerse.org/",
     image: "/img/service-24.jpg",
     logo: "/img/globerse.jpg",
     reverse: false,

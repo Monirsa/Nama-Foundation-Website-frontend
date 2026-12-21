@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import CoPartners from "./CoPartners";
 
 const navy = "#000000";
 
@@ -105,6 +106,8 @@ export default function PartnersPage() {
             `,
           }}
         />
+
+        <CoPartners />
 
         <div className="mb-12" style={{ textAlign: "center" }}>
           <h2
